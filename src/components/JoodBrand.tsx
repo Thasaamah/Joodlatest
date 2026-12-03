@@ -1,0 +1,1170 @@
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight } from 'lucide-react';
+
+interface JoodLogoProps {
+  variant?: 'white' | 'badge' | 'compact' | 'color';
+  className?: string;
+}
+
+/**
+ * English-only 3-color interlocking JOOD brand wordmark (Royal Blue, Magenta Plum, Vibrant Orange).
+ */
+export const JoodWordmark: React.FC<JoodLogoProps> = ({ variant = 'white', className = '' }) => {
+  if (variant === 'color') {
+    return (
+      <div className={`inline-flex flex-col items-start leading-none select-none ${className}`}>
+        <span className="text-[20px] leading-none font-extrabold tracking-[-0.04em]">
+          <span className="text-[#0B4EA2]">J</span>
+          <span className="-ml-0.5 inline-block text-[#9E1F63] mix-blend-multiply">O</span>
+          <span className="-ml-1 inline-block text-[#F57E25] mix-blend-multiply">O</span>
+          <span className="-ml-0.5 text-[#0B4EA2]">D</span>
+        </span>
+        <span className="mt-0.5 text-[6.5px] font-bold tracking-[0.14em] text-slate-500 uppercase">
+          JOOD PRIVILEGE PROGRAM
+        </span>
+      </div>
+    );
+  }
+
+  if (variant === 'badge') {
+    return (
+      <div
+        className={`inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 shadow-sm ${className}`}
+      >
+        <span className="text-sm font-extrabold tracking-tight">
+          <span className="text-[#0B4EA2]">J</span>
+          <span className="text-[#9E1F63]">O</span>
+          <span className="text-[#F57E25]">O</span>
+          <span className="text-[#0B4EA2]">D</span>
+        </span>
+      </div>
+    );
+  }
+
+  if (variant === 'compact') {
+    return (
+      <div className={`inline-flex flex-col items-start leading-none ${className}`}>
+        <span className="text-base font-extrabold tracking-tight">JOOD</span>
+        <span className="mt-0.5 text-[7px] font-semibold tracking-[0.14em] opacity-80 uppercase">
+          PRIVILEGE PROGRAM
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`flex flex-col items-center text-white ${className}`}>
+      <span className="text-4xl font-extrabold tracking-tight">JOOD</span>
+      <p className="mt-1 text-[10px] font-semibold tracking-[0.2em] text-white/85 uppercase">
+        JOOD PRIVILEGE PROGRAM
+      </p>
+      <div className="mt-3 flex items-center gap-1.5">
+        <span className="h-[3px] w-10 rounded-full bg-[#F37021]" />
+        <span className="h-[3px] w-5 rounded-full bg-[#9B145C]" />
+        <span className="h-[3px] w-3 rounded-full bg-[#B2A8E3]" />
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Strips the white JPEG background from the official Qatar Foundation asset on an offscreen canvas
+ * so the Sidra tree and typography sit cleanly with true alpha transparency over any soft backdrop.
+ */
+export const TransparentQfLogo: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const [transparentSrc, setTransparentSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = '/assets/aistudio/download__5__0a6ea649.jpg';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const minChannel = Math.min(r, g, b);
+          if (minChannel > 236) {
+            data[i + 3] = 0;
+          } else if (minChannel > 195) {
+            const alphaFactor = (236 - minChannel) / (236 - 195);
+            data[i + 3] = Math.round(data[i + 3] * alphaFactor);
+          }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        const dataUrl = canvas.toDataURL('image/png');
+        if (active) setTransparentSrc(dataUrl);
+      } catch {
+        // Fallback keeps original image with mix-blend-multiply
+      }
+    };
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <img
+      src={transparentSrc ?? '/assets/aistudio/download__5__0a6ea649.jpg'}
+      alt="Qatar Foundation"
+      className={`${className} ${transparentSrc ? '' : 'mix-blend-multiply'}`}
+      referrerPolicy="no-referrer"
+    />
+  );
+};
+
+interface HangingGiftProps {
+  x: number;
+  branchY: number;
+  cordLength: number;
+  color: string;
+  ribbonColor: string;
+  delay: number;
+  swayDeg: number;
+  duration: number;
+  variant: 'box' | 'tag';
+  isBlasting: boolean;
+  blastVector: { dx: number; dy: number; rot: number };
+}
+
+const HangingGiftOrnament: React.FC<HangingGiftProps> = ({
+  x,
+  branchY,
+  cordLength,
+  color,
+  ribbonColor,
+  delay,
+  swayDeg,
+  duration,
+  variant,
+  isBlasting,
+  blastVector,
+}) => {
+  const giftY = branchY + cordLength;
+
+  return (
+    <motion.g
+      style={{ transformOrigin: `${x}px ${branchY}px` }}
+      initial={{ opacity: 0, y: -12, rotate: -swayDeg, scale: 1 }}
+      animate={
+        isBlasting
+          ? {
+              x: blastVector.dx,
+              y: blastVector.dy,
+              rotate: blastVector.rot,
+              scale: [1, 1.45, 0],
+              opacity: [1, 1, 0],
+            }
+          : {
+              opacity: 1,
+              y: 0,
+              rotate: [-swayDeg, swayDeg, -swayDeg],
+              scale: 1,
+            }
+      }
+      transition={
+        isBlasting
+          ? { duration: 0.62, ease: [0.16, 1, 0.3, 1] }
+          : {
+              opacity: { duration: 0.5, delay },
+              y: { duration: 0.65, delay, ease: [0.16, 1, 0.3, 1] },
+              rotate: {
+                duration,
+                delay: delay + 0.3,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              },
+            }
+      }
+    >
+      {/* Fine gold suspension thread */}
+      {!isBlasting ? (
+        <>
+          <line
+            x1={x}
+            y1={branchY}
+            x2={x}
+            y2={giftY}
+            stroke="#B89B5E"
+            strokeWidth="0.9"
+            strokeOpacity="0.75"
+          />
+          <circle cx={x} cy={branchY} r="1.5" fill="#0E4D3A" opacity="0.5" />
+        </>
+      ) : null}
+
+      {variant === 'box' ? (
+        <g transform={`translate(${x - 8}, ${giftY})`}>
+          <rect x="0" y="3" width="16" height="13" rx="2.5" fill={color} />
+          <rect x="-1" y="1" width="18" height="4" rx="1.5" fill={color} />
+          <rect x="6.8" y="1" width="2.4" height="15" fill={ribbonColor} opacity="0.92" />
+          <rect x="0" y="7.5" width="16" height="2" fill={ribbonColor} opacity="0.75" />
+          <path
+            d="M8 1C5.5-2 3 0.5 6 2M8 1C10.5-2 13 0.5 10 2"
+            fill="none"
+            stroke={ribbonColor}
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </g>
+      ) : (
+        <g transform={`translate(${x - 6}, ${giftY})`}>
+          <path
+            d="M6 0L12 6V16C12 17.1 11.1 18 10 18H2C0.9 18 0 17.1 0 16V6L6 0Z"
+            fill={color}
+          />
+          <circle cx="6" cy="5.5" r="1.4" fill="#FFFFFF" />
+          <path d="M3.5 11.5L6 9L8.5 11.5L6 14L3.5 11.5Z" fill={ribbonColor} opacity="0.9" />
+        </g>
+      )}
+    </motion.g>
+  );
+};
+
+const BLAST_PARTICLES = Array.from({ length: 24 }).map((_, i) => {
+  const angle = (i / 24) * Math.PI * 2;
+  const dist = 62 + (i % 4) * 26;
+  const colors = ['#F57E25', '#9E1F63', '#0B4EA2', '#0E4D3A', '#FBBF24'];
+  return {
+    id: i,
+    tx: Math.cos(angle) * dist,
+    ty: Math.sin(angle) * dist * 0.72,
+    rot: (i % 2 === 0 ? 1 : -1) * (120 + i * 18),
+    color: colors[i % colors.length],
+    size: i % 3 === 0 ? 6 : 4.5,
+    isRect: i % 2 === 0,
+  };
+});
+
+const SidraHangingGiftsCanopy: React.FC<{ isBlasting: boolean }> = ({ isBlasting }) => (
+  <div className="pointer-events-none relative mx-auto h-32 w-full max-w-[300px]">
+    <svg viewBox="0 0 300 124" className="h-full w-full overflow-visible" aria-hidden="true">
+      {/* Soft Sidra Canopy Arch Silhouette */}
+      <motion.path
+        d="M28 48C58 20 102 10 150 10C198 10 242 20 272 48"
+        fill="none"
+        stroke="#0E4D3A"
+        strokeWidth="1.6"
+        strokeOpacity="0.22"
+        strokeLinecap="round"
+        initial={{ pathLength: 0, opacity: 0 }}
+        animate={{ pathLength: 1, opacity: isBlasting ? 0.1 : 1 }}
+        transition={{ duration: 0.9, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+      />
+      <motion.path
+        d="M64 30C95 22 122 21 150 21C178 21 205 22 236 30"
+        fill="none"
+        stroke="#0E4D3A"
+        strokeWidth="1.1"
+        strokeOpacity="0.16"
+        strokeDasharray="3 4"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isBlasting ? 0.1 : 1 }}
+        transition={{ duration: 0.8, delay: 0.4 }}
+      />
+
+      {/* Delicate stylized Sidra leaves */}
+      {[
+        { cx: 52, cy: 32, r: -28 },
+        { cx: 92, cy: 17, r: -14 },
+        { cx: 150, cy: 10, r: 0 },
+        { cx: 208, cy: 17, r: 14 },
+        { cx: 248, cy: 32, r: 28 },
+      ].map((leaf, i) => (
+        <motion.ellipse
+          key={i}
+          cx={leaf.cx}
+          cy={leaf.cy}
+          rx="5.5"
+          ry="2.6"
+          fill="#0E4D3A"
+          fillOpacity="0.2"
+          transform={`rotate(${leaf.r} ${leaf.cx} ${leaf.cy})`}
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: isBlasting ? 1.2 : 1, opacity: 1 }}
+          transition={{ duration: 0.4, delay: 0.35 + i * 0.06 }}
+        />
+      ))}
+
+      {/* 5 Hanging Gift Boxes & Privilege Charms */}
+      <HangingGiftOrnament
+        x={48}
+        branchY={36}
+        cordLength={28}
+        color="#F57E25"
+        ribbonColor="#FFF7ED"
+        delay={0.45}
+        swayDeg={3.5}
+        duration={4.2}
+        variant="box"
+        isBlasting={isBlasting}
+        blastVector={{ dx: -75, dy: -42, rot: -165 }}
+      />
+      <HangingGiftOrnament
+        x={96}
+        branchY={18}
+        cordLength={42}
+        color="#9E1F63"
+        ribbonColor="#FCE7F3"
+        delay={0.55}
+        swayDeg={2.8}
+        duration={4.8}
+        variant="tag"
+        isBlasting={isBlasting}
+        blastVector={{ dx: -44, dy: -68, rot: 140 }}
+      />
+      <HangingGiftOrnament
+        x={150}
+        branchY={11}
+        cordLength={32}
+        color="#0E4D3A"
+        ribbonColor="#FCD34D"
+        delay={0.65}
+        swayDeg={2.4}
+        duration={5.1}
+        variant="box"
+        isBlasting={isBlasting}
+        blastVector={{ dx: 0, dy: -82, rot: 190 }}
+      />
+      <HangingGiftOrnament
+        x={204}
+        branchY={18}
+        cordLength={40}
+        color="#0B4EA2"
+        ribbonColor="#DBEAFE"
+        delay={0.75}
+        swayDeg={3.1}
+        duration={4.5}
+        variant="tag"
+        isBlasting={isBlasting}
+        blastVector={{ dx: 48, dy: -64, rot: -145 }}
+      />
+      <HangingGiftOrnament
+        x={252}
+        branchY={36}
+        cordLength={26}
+        color="#D97706"
+        ribbonColor="#FEF3C7"
+        delay={0.85}
+        swayDeg={3.6}
+        duration={4.0}
+        variant="box"
+        isBlasting={isBlasting}
+        blastVector={{ dx: 78, dy: -40, rot: 170 }}
+      />
+
+      {/* Celebratory Gift Blast Confetti & Shockwave Rings when Continue is pressed */}
+      {isBlasting ? (
+        <g transform="translate(150, 62)">
+          <motion.circle
+            cx={0}
+            cy={0}
+            r={16}
+            fill="none"
+            stroke="#F57E25"
+            strokeWidth="2.5"
+            initial={{ scale: 0.4, opacity: 0.9 }}
+            animate={{ scale: 4.2, opacity: 0 }}
+            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          />
+          <motion.circle
+            cx={0}
+            cy={0}
+            r={12}
+            fill="none"
+            stroke="#9E1F63"
+            strokeWidth="2"
+            initial={{ scale: 0.3, opacity: 0.85 }}
+            animate={{ scale: 3.4, opacity: 0 }}
+            transition={{ duration: 0.58, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+          />
+          {BLAST_PARTICLES.map((p) =>
+            p.isRect ? (
+              <motion.rect
+                key={p.id}
+                x={-p.size / 2}
+                y={-p.size / 2}
+                width={p.size}
+                height={p.size * 0.65}
+                rx={1}
+                fill={p.color}
+                initial={{ x: 0, y: 0, scale: 0.5, opacity: 1, rotate: 0 }}
+                animate={{ x: p.tx, y: p.ty, scale: [1, 1.15, 0], opacity: [1, 1, 0], rotate: p.rot }}
+                transition={{ duration: 0.68, ease: [0.16, 1, 0.3, 1] }}
+              />
+            ) : (
+              <motion.circle
+                key={p.id}
+                cx={0}
+                cy={0}
+                r={p.size / 2}
+                fill={p.color}
+                initial={{ x: 0, y: 0, scale: 0.5, opacity: 1 }}
+                animate={{ x: p.tx, y: p.ty, scale: [1, 1.2, 0], opacity: [1, 1, 0] }}
+                transition={{ duration: 0.66, ease: [0.16, 1, 0.3, 1] }}
+              />
+            )
+          )}
+        </g>
+      ) : (
+        /* Subtle ambient floating particles before Continue */
+        [
+          { cx: 74, cy: 92, d: 0 },
+          { cx: 126, cy: 80, d: 0.9 },
+          { cx: 176, cy: 88, d: 0.4 },
+          { cx: 226, cy: 78, d: 1.3 },
+        ].map((dot, idx) => (
+          <motion.circle
+            key={idx}
+            cx={dot.cx}
+            cy={dot.cy}
+            r="1.6"
+            fill="#F57E25"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: [0, 0.55, 0], y: [8, -14, -22] }}
+            transition={{
+              duration: 3.6,
+              delay: dot.d,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+          />
+        ))
+      )}
+    </svg>
+  </div>
+);
+
+interface LightSplashContentProps {
+  onEnter: () => void;
+  replayKey: number;
+}
+
+const DOT_ROWS = 8;
+const DOT_COLS = 7;
+
+const MARKETING_SLIDES_EN = [
+  {
+    headline: 'Where Generosity Meets Everyday Privilege',
+    sub: 'Curated lifestyle rewards across Qatar’s finest destinations',
+  },
+  {
+    headline: 'Crafted for the Qatar Foundation Community',
+    sub: 'Exclusive dining, retail, wellness & family privileges',
+  },
+  {
+    headline: 'One Digital Pass · Endless Privileges',
+    sub: 'Instant QR verification and seamless member savings',
+  },
+];
+
+export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
+  onEnter,
+  replayKey,
+}) => {
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [isBlasting, setIsBlasting] = useState(false);
+
+  useEffect(() => {
+    setSlideIdx(0);
+    setIsBlasting(false);
+    const interval = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % MARKETING_SLIDES_EN.length);
+    }, 3000);
+    return () => window.clearInterval(interval);
+  }, [replayKey]);
+
+  const handleContinueClick = () => {
+    if (isBlasting) return;
+    setIsBlasting(true);
+    window.setTimeout(() => {
+      onEnter();
+    }, 740);
+  };
+
+  const activeSlide = MARKETING_SLIDES_EN[slideIdx];
+
+  return (
+    <div
+      key={replayKey}
+      className="relative flex flex-1 flex-col justify-between overflow-hidden px-5 pb-5"
+    >
+      {/* Top-right Coral/Orange Dot Matrix */}
+      <svg
+        viewBox="0 0 120 130"
+        className="pointer-events-none absolute -top-2 right-1 h-32 w-28"
+        aria-hidden="true"
+      >
+        {Array.from({ length: DOT_ROWS }).map((_, r) =>
+          Array.from({ length: DOT_COLS }).map((__, c) => {
+            const x = 10 + c * 15;
+            const y = 10 + r * 15;
+            const fade = Math.max(0.16, ((c + (DOT_ROWS - r)) / (DOT_COLS + DOT_ROWS)) * 0.8);
+            return (
+              <motion.rect
+                key={`tr-${r}-${c}`}
+                x={x}
+                y={y}
+                width={3.5}
+                height={3.5}
+                rx={1}
+                fill="#F57E25"
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={{ opacity: fade, scale: 1 }}
+                transition={{
+                  duration: 0.45,
+                  delay: (DOT_COLS - c) * 0.035 + r * 0.025,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+              />
+            );
+          })
+        )}
+      </svg>
+
+      {/* Bottom-left Slate-Blue Dot Matrix */}
+      <svg
+        viewBox="0 0 120 130"
+        className="pointer-events-none absolute bottom-10 left-1 h-32 w-28"
+        aria-hidden="true"
+      >
+        {Array.from({ length: DOT_ROWS }).map((_, r) =>
+          Array.from({ length: DOT_COLS }).map((__, c) => {
+            const x = 10 + c * 15;
+            const y = 10 + r * 15;
+            const fade = Math.max(0.14, (((DOT_COLS - c) + r) / (DOT_COLS + DOT_ROWS)) * 0.58);
+            return (
+              <motion.rect
+                key={`bl-${r}-${c}`}
+                x={x}
+                y={y}
+                width={3.5}
+                height={3.5}
+                rx={1}
+                fill="#94A3B8"
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={{ opacity: fade, scale: 1 }}
+                transition={{
+                  duration: 0.45,
+                  delay: c * 0.035 + (DOT_ROWS - r) * 0.025,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+              />
+            );
+          })
+        )}
+      </svg>
+
+      {/* Soft Breathing Ambient Light Halos */}
+      <div className="pointer-events-none absolute inset-x-0 top-12 flex items-center justify-center">
+        <motion.div
+          className="h-56 w-56 rounded-full border border-[#F57E25]/15 bg-[#F57E25]/[0.025]"
+          initial={{ scale: 0.72, opacity: 0 }}
+          animate={{ scale: [0.96, 1.04, 0.96], opacity: [0.5, 0.85, 0.5] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className="absolute h-40 w-40 rounded-full border border-[#0B4EA2]/12 bg-[#0B4EA2]/[0.02]"
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: [1.02, 0.95, 1.02], opacity: [0.45, 0.8, 0.45] }}
+          transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+        />
+      </div>
+
+      {/* Upper-Center: English 3-Color JOOD Emblem + High-Level Marketing Story */}
+      <div className="relative z-10 flex flex-col items-center pt-10 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 10, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          className="flex items-center select-none"
+          aria-label="JOOD"
+        >
+          <span className="text-[48px] leading-none font-extrabold tracking-[-0.04em]">
+            <span className="text-[#0B4EA2]">J</span>
+            <span className="-ml-1 inline-block text-[#9E1F63] mix-blend-multiply">O</span>
+            <span className="-ml-2 inline-block text-[#F57E25] mix-blend-multiply">O</span>
+            <span className="-ml-1 text-[#0B4EA2]">D</span>
+          </span>
+        </motion.div>
+
+        <motion.p
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.25 }}
+          className="mt-1.5 text-[10px] font-bold tracking-[0.24em] text-slate-600 uppercase"
+        >
+          JOOD PRIVILEGE PROGRAM
+        </motion.p>
+
+        {/* Animated Segmented Accent Line */}
+        <div className="mt-3 h-[3px] w-24 overflow-hidden rounded-full bg-slate-200">
+          <motion.div
+            className="h-full rounded-full bg-gradient-to-r from-[#F57E25] via-[#9E1F63] to-[#0B4EA2]"
+            initial={{ scaleX: 0, originX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.95, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          />
+        </div>
+
+        {/* Rotating High-Level Executive Marketing Storyline */}
+        <div className="mt-4 min-h-[46px] px-2">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={slideIdx}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <p className="text-[13px] font-bold tracking-tight text-[#082B6B]">
+                {activeSlide.headline}
+              </p>
+              <p className="mt-1 text-[11px] leading-snug font-medium text-slate-500">
+                {activeSlide.sub}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Middle-Lower: Sidra Tree Canopy with Hanging Privilege Gifts & Blast */}
+      <div className="relative z-10 -mt-2 flex flex-col items-center">
+        <SidraHangingGiftsCanopy isBlasting={isBlasting} />
+      </div>
+
+      {/* Continue Button + Transparent Qatar Foundation Logo & Procurement Attribution */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.55 }}
+        className="relative z-10 flex flex-col items-center text-center"
+      >
+        <button
+          type="button"
+          onClick={handleContinueClick}
+          disabled={isBlasting}
+          className="group relative mb-4 flex min-h-[46px] w-full max-w-[260px] items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-lg shadow-[#9E1F63]/25 ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.97] disabled:opacity-90"
+        >
+          <span className="relative z-10">
+            {isBlasting ? 'Unlocking Privileges...' : 'Continue'}
+          </span>
+          <ArrowRight className="relative z-10 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+        </button>
+
+        <TransparentQfLogo className="h-11 w-auto object-contain" />
+        <p className="mt-1 text-[10px] font-semibold tracking-tight text-[#0E4D3A]">
+          Powered by Qatar Foundation Procurement
+        </p>
+        <p className="mt-0.5 text-[9px] text-slate-400">
+          © 2026 Qatar Foundation. All rights reserved.
+        </p>
+        <div className="mx-auto mt-2.5 h-1 w-28 rounded-full bg-slate-900/15" />
+      </motion.div>
+    </div>
+  );
+};
+
+export const MicrosoftLogo: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
+  <svg viewBox="0 0 21 21" className={className} aria-hidden="true">
+    <rect x="1" y="1" width="9" height="9" fill="#F25022" rx="0.6" />
+    <rect x="11" y="1" width="9" height="9" fill="#7FBA00" rx="0.6" />
+    <rect x="1" y="11" width="9" height="9" fill="#00A4EF" rx="0.6" />
+    <rect x="11" y="11" width="9" height="9" fill="#FFB900" rx="0.6" />
+  </svg>
+);
+
+interface AnimatedLightLoginHeaderProps {
+  topSlot?: React.ReactNode;
+  onBack: () => void;
+}
+
+/**
+ * Simple, light-themed top section with kinetic JOOD 3-color interlocking rings animation.
+ */
+export const AnimatedLightLoginHeader: React.FC<AnimatedLightLoginHeaderProps> = ({
+  topSlot,
+  onBack,
+}) => {
+  return (
+    <div className="relative overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#F1F5FA] pb-4 text-slate-900">
+      {/* Subtle light pastel ambient glow */}
+      <motion.div
+        className="pointer-events-none absolute -top-12 right-4 h-36 w-36 rounded-full bg-[#F57E25]/10 blur-2xl"
+        animate={{ scale: [1, 1.12, 1], opacity: [0.45, 0.75, 0.45] }}
+        transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className="pointer-events-none absolute -top-8 left-4 h-36 w-36 rounded-full bg-[#0B4EA2]/10 blur-2xl"
+        animate={{ scale: [1.08, 0.95, 1.08], opacity: [0.4, 0.7, 0.4] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+      />
+
+      {topSlot}
+
+      {/* Minimal Back Control Only (no JOOD logo or AD pill) */}
+      <div className="relative z-10 flex items-center px-4 pt-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-700 shadow-2xs transition hover:bg-white"
+          aria-label="Back to Splash"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4.5 w-4.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Simple JOOD Kinetic Interlocking Rings Animation */}
+      <div className="relative z-10 mt-1 flex flex-col items-center px-6 text-center">
+        <div className="relative flex h-24 w-44 items-center justify-center" aria-hidden="true">
+          <svg viewBox="0 0 180 96" className="h-full w-full overflow-visible">
+            {/* Royal Blue JOOD Ring */}
+            <motion.circle
+              cx="60"
+              cy="48"
+              r="23"
+              fill="none"
+              stroke="#0B4EA2"
+              strokeWidth="6.5"
+              strokeOpacity="0.88"
+              initial={{ x: -10, opacity: 0 }}
+              animate={{
+                x: [0, 3, 0],
+                y: [0, -3, 0],
+                opacity: 1,
+              }}
+              transition={{
+                opacity: { duration: 0.45 },
+                x: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
+                y: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
+              }}
+            />
+
+            {/* Magenta Plum JOOD Ring */}
+            <motion.circle
+              cx="90"
+              cy="48"
+              r="23"
+              fill="none"
+              stroke="#9E1F63"
+              strokeWidth="6.5"
+              strokeOpacity="0.86"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{
+                scale: [1, 1.05, 1],
+                y: [0, 3, 0],
+                opacity: 1,
+              }}
+              transition={{
+                opacity: { duration: 0.45, delay: 0.1 },
+                scale: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+                y: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+              }}
+            />
+
+            {/* Vibrant Orange JOOD Ring */}
+            <motion.circle
+              cx="120"
+              cy="48"
+              r="23"
+              fill="none"
+              stroke="#F57E25"
+              strokeWidth="6.5"
+              strokeOpacity="0.9"
+              initial={{ x: 10, opacity: 0 }}
+              animate={{
+                x: [0, -3, 0],
+                y: [0, -3, 0],
+                opacity: 1,
+              }}
+              transition={{
+                opacity: { duration: 0.45, delay: 0.2 },
+                x: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
+                y: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
+              }}
+            />
+
+            {/* Soft floating privilege dot under the right ring echoing JOOD's accent dot */}
+            <motion.circle
+              cx="120"
+              cy="82"
+              r="3.8"
+              fill="#F57E25"
+              animate={{ y: [0, -4, 0], opacity: [0.7, 1, 0.7] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          </svg>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1 }}
+        >
+          <h1 className="text-[22px] leading-tight font-extrabold tracking-tight text-[#082B6B]">
+            Sign in to JOOD
+          </h1>
+          <p className="mt-1 text-[11px] font-medium text-slate-500">
+            Qatar Foundation Privilege Program
+          </p>
+        </motion.div>
+      </div>
+    </div>
+  );
+};
+
+interface ModernMallOfQatarBannerProps {
+  onExplore: () => void;
+}
+
+const MOQ_BARS = [
+  { color: '#F57E25', h: 14, delay: 0 },
+  { color: '#9E1F63', h: 19, delay: 0.12 },
+  { color: '#0B4EA2', h: 12, delay: 0.24 },
+  { color: '#7FBA00', h: 18, delay: 0.36 },
+  { color: '#FBBF24', h: 15, delay: 0.48 },
+  { color: '#E11D48', h: 20, delay: 0.6 },
+];
+
+/**
+ * Fixed, ultra-modern animated Mall of Qatar x JOOD partnership banner styled in the light Splash/Login palette.
+ */
+export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = ({ onExplore }) => {
+  return (
+    <div
+      onClick={onExplore}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') onExplore();
+      }}
+      className="group relative mt-3.5 cursor-pointer overflow-hidden rounded-[24px] border border-slate-200/85 bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFF] to-[#FFF6E5] p-4 shadow-[0_12px_28px_rgba(11,78,162,0.08)] transition hover:border-[#F57E25]/40 active:scale-[0.99]"
+    >
+      {/* Subtle diagonal glass sheen sweep */}
+      <motion.div
+        className="pointer-events-none absolute inset-y-0 -left-24 w-20 -skew-x-18 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+        animate={{ left: ['-25%', '130%'] }}
+        transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 3.4, ease: 'easeInOut' }}
+      />
+
+      {/* Light Splash-style dot matrix micro-accent */}
+      <svg
+        viewBox="0 0 70 50"
+        className="pointer-events-none absolute bottom-1 left-2 h-12 w-16 opacity-30"
+        aria-hidden="true"
+      >
+        {[0, 1, 2].map((r) =>
+          [0, 1, 2, 3].map((c) => (
+            <circle key={`mb-${r}-${c}`} cx={8 + c * 14} cy={8 + r * 14} r={1.5} fill="#0B4EA2" />
+          ))
+        )}
+      </svg>
+
+      {/* Top Row: Partner Tag + Animated Mall of Qatar Chromatic Bars */}
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F57E25]/25 bg-white/90 px-2.5 py-0.5 text-[9.5px] font-bold text-[#082B6B] shadow-2xs">
+          <motion.span
+            className="h-1.5 w-1.5 rounded-full bg-[#F57E25]"
+            animate={{ scale: [1, 1.45, 1], opacity: [0.7, 1, 0.7] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          You have a JOOD card!
+        </span>
+
+        {/* Animated Mall of Qatar Colorful Architectural Ribbons */}
+        <div className="flex flex-col items-end">
+          <div className="flex items-end gap-[2.5px] h-5">
+            {MOQ_BARS.map((bar, idx) => (
+              <motion.span
+                key={idx}
+                className="w-[3.5px] rounded-t-sm"
+                style={{ backgroundColor: bar.color, height: bar.h }}
+                animate={{ scaleY: [1, 0.65, 1] }}
+                transition={{
+                  duration: 2.2,
+                  delay: bar.delay,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }}
+              />
+            ))}
+          </div>
+          <span className="mt-0.5 text-[7px] font-extrabold tracking-[0.16em] text-slate-600 uppercase">
+            MALL OF QATAR
+          </span>
+        </div>
+      </div>
+
+      {/* Main Content Split: Editorial Left + Kinetic Shopping & % Visuals Right */}
+      <div className="relative z-10 mt-2.5 flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-1.5">
+            <span className="bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] bg-clip-text text-[22px] leading-none font-extrabold tracking-tight text-transparent">
+              100+
+            </span>
+            <span className="text-[13px] font-extrabold tracking-tight text-[#082B6B]">
+              Stores
+            </span>
+          </div>
+          <p className="mt-1 text-[10.5px] leading-snug font-medium text-slate-600">
+            Enjoy exclusive discounts across Mall of Qatar
+          </p>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onExplore();
+            }}
+            className="mt-2.5 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3.5 py-1 text-[10.5px] font-bold text-white shadow-sm shadow-[#9E1F63]/20 transition hover:brightness-105 active:scale-95"
+          >
+            <span>Explore Discounts</span>
+            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+          </button>
+        </div>
+
+        {/* Right Stage: Floating Stylized Shopping Bags + Animated % Orbs */}
+        <div className="relative flex h-[92px] w-[108px] shrink-0 items-center justify-center">
+          {/* Soft pastel halo */}
+          <div className="absolute h-20 w-20 rounded-full bg-gradient-to-tr from-[#F57E25]/20 via-[#9E1F63]/15 to-[#0B4EA2]/15 blur-md" />
+
+          {/* Floating % Badge Top-Left */}
+          <motion.div
+            className="absolute top-0 left-1 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#F57E25] text-[10px] font-extrabold text-white shadow-sm"
+            animate={{ y: [0, -5, 0], rotate: [-8, 6, -8] }}
+            transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            %
+          </motion.div>
+
+          {/* Floating % Badge Bottom-Right */}
+          <motion.div
+            className="absolute right-0 bottom-1 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-white bg-[#0B4EA2] text-[9px] font-extrabold text-white shadow-sm"
+            animate={{ y: [0, 4, 0], rotate: [10, -8, 10] }}
+            transition={{ duration: 3.8, delay: 0.5, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            %
+          </motion.div>
+
+          {/* Animated Stylized Tri-Color Shopping Bags Cluster */}
+          <motion.svg
+            viewBox="0 0 96 84"
+            className="relative z-10 h-20 w-24 overflow-visible"
+            animate={{ y: [0, -3.5, 0] }}
+            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            aria-hidden="true"
+          >
+            {/* Back Left Blue Bag */}
+            <g transform="translate(8, 22) rotate(-8 16 24)">
+              <path
+                d="M10 10C10 3 22 3 22 10"
+                fill="none"
+                stroke="#0B4EA2"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+              <rect x="4" y="10" width="24" height="30" rx="5" fill="#0B4EA2" />
+              <rect x="4" y="10" width="24" height="7" rx="3" fill="#1D64C2" opacity="0.55" />
+            </g>
+
+            {/* Back Right Orange Bag */}
+            <g transform="translate(56, 20) rotate(9 16 24)">
+              <path
+                d="M10 10C10 3 22 3 22 10"
+                fill="none"
+                stroke="#F57E25"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+              <rect x="4" y="10" width="24" height="30" rx="5" fill="#F57E25" />
+              <rect x="4" y="10" width="24" height="7" rx="3" fill="#FDBA74" opacity="0.45" />
+            </g>
+
+            {/* Center Front Magenta Premium JOOD Bag */}
+            <g transform="translate(30, 14)">
+              <path
+                d="M11 12C11 3 25 3 25 12"
+                fill="none"
+                stroke="#082B6B"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+              />
+              <rect
+                x="2"
+                y="12"
+                width="32"
+                height="40"
+                rx="6.5"
+                fill="url(#joodBagGrad)"
+                stroke="#FFFFFF"
+                strokeWidth="1.5"
+              />
+              <text
+                x="18"
+                y="36"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="8.5"
+                fontWeight="800"
+                letterSpacing="-0.3"
+              >
+                JOOD
+              </text>
+            </g>
+
+            <defs>
+              <linearGradient id="joodBagGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#9E1F63" />
+                <stop offset="100%" stopColor="#F57E25" />
+              </linearGradient>
+            </defs>
+          </motion.svg>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface GeometricRingsProps {
+  theme: 'splash' | 'home' | 'offer' | 'card';
+}
+
+export const GeometricRingsBackdrop: React.FC<GeometricRingsProps> = ({ theme }) => {
+  if (theme === 'offer') {
+    return (
+      <svg
+        viewBox="0 0 360 220"
+        className="pointer-events-none absolute top-0 left-0 h-56 w-full"
+        aria-hidden="true"
+      >
+        <circle cx="312" cy="96" r="66" fill="none" stroke="#F37021" strokeWidth="22" />
+        <circle cx="250" cy="40" r="46" fill="none" stroke="#B2A8E3" strokeWidth="18" />
+        <circle cx="44" cy="176" r="48" fill="none" stroke="#9B145C" strokeWidth="18" opacity="0.85" />
+      </svg>
+    );
+  }
+
+  if (theme === 'card') {
+    return (
+      <svg
+        viewBox="0 0 360 680"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <circle cx="336" cy="340" r="56" fill="none" stroke="#F37021" strokeWidth="20" />
+        <circle cx="24" cy="285" r="50" fill="none" stroke="#B2A8E3" strokeWidth="18" opacity="0.22" />
+        <circle cx="312" cy="150" r="36" fill="none" stroke="#9B145C" strokeWidth="16" opacity="0.85" />
+      </svg>
+    );
+  }
+
+  if (theme === 'home') {
+    return (
+      <svg
+        viewBox="0 0 360 200"
+        className="pointer-events-none absolute top-0 left-0 h-48 w-full"
+        aria-hidden="true"
+      >
+        <circle cx="292" cy="46" r="64" fill="none" stroke="#184DA8" strokeWidth="24" />
+        <circle cx="40" cy="116" r="42" fill="none" stroke="#9B145C" strokeWidth="16" opacity="0.4" />
+      </svg>
+    );
+  }
+
+  // splash
+  return (
+    <svg
+      viewBox="0 0 360 320"
+      className="pointer-events-none absolute top-0 left-0 h-72 w-full"
+      aria-hidden="true"
+    >
+      <circle cx="36" cy="128" r="68" fill="none" stroke="#9B145C" strokeWidth="24" />
+      <circle cx="222" cy="70" r="78" fill="none" stroke="#B2A8E3" strokeWidth="28" />
+      <circle cx="328" cy="132" r="58" fill="none" stroke="#F37021" strokeWidth="22" />
+    </svg>
+  );
+};
+
+interface QrCodeSvgProps {
+  seed: number;
+  className?: string;
+}
+
+/**
+ * Deterministic 21x21 QR-style matrix SVG that updates subtly whenever the timer refreshes.
+ */
+export const QrCodeSvg: React.FC<QrCodeSvgProps> = ({ seed, className = 'w-36 h-36' }) => {
+  const size = 21;
+  const cells: boolean[][] = [];
+
+  const isFinder = (r: number, c: number) => {
+    const inTopLeft = r < 7 && c < 7;
+    const inTopRight = r < 7 && c >= size - 7;
+    const inBottomLeft = r >= size - 7 && c < 7;
+    return inTopLeft || inTopRight || inBottomLeft;
+  };
+
+  const finderValue = (r: number, c: number) => {
+    const lr = r < 7 ? r : r - (size - 7);
+    const lc = c < 7 ? c : c - (size - 7);
+    if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+    if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
+    return false;
+  };
+
+  for (let r = 0; r < size; r++) {
+    const row: boolean[] = [];
+    for (let c = 0; c < size; c++) {
+      if (isFinder(r, c)) {
+        row.push(finderValue(r, c));
+      } else if (
+        (r === 7 && (c < 8 || c >= size - 8)) ||
+        (c === 7 && (r < 8 || r >= size - 8))
+      ) {
+        row.push(false);
+      } else if (r === 6 || c === 6) {
+        row.push((r + c) % 2 === 0);
+      } else {
+        const hash = ((r * 31 + c * 17 + seed * 13) ^ (r * c + seed * 7)) % 11;
+        row.push(hash < 5);
+      }
+    }
+    cells.push(row);
+  }
+
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} className={className} role="img" aria-label="Digital JOOD QR code">
+      <rect width={size} height={size} fill="#FFFFFF" />
+      {cells.map((row, r) =>
+        row.map((filled, c) =>
+          filled ? (
+            <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#082B6B" />
+          ) : null
+        )
+      )}
+    </svg>
+  );
+};

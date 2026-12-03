@@ -1,0 +1,6 @@
+{
+  "name": "JOOD Privilege Program — Interactive Prototype",
+  "description": "Interactive mobile application demo prototype and client review studio for the JOOD Privilege Program.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
