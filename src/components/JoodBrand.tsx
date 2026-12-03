@@ -5,23 +5,46 @@ import { ArrowRight } from 'lucide-react';
 interface JoodLogoProps {
   variant?: 'white' | 'badge' | 'compact' | 'color';
   className?: string;
+  dark?: boolean;
+  subtitle?: string;
 }
 
 /**
  * English-only 3-color interlocking JOOD brand wordmark (Royal Blue, Magenta Plum, Vibrant Orange).
  */
-export const JoodWordmark: React.FC<JoodLogoProps> = ({ variant = 'white', className = '' }) => {
+export const JoodWordmark: React.FC<JoodLogoProps> = ({
+  variant = 'white',
+  className = '',
+  dark = false,
+  subtitle,
+}) => {
   if (variant === 'color') {
     return (
-      <div className={`inline-flex flex-col items-start leading-none select-none ${className}`}>
+      <div className={`inline-flex flex-col items-start leading-none select-none ${className}`} dir="ltr">
         <span className="text-[20px] leading-none font-extrabold tracking-[-0.04em]">
-          <span className="text-[#0B4EA2]">J</span>
-          <span className="-ml-0.5 inline-block text-[#9E1F63] mix-blend-multiply">O</span>
-          <span className="-ml-1 inline-block text-[#F57E25] mix-blend-multiply">O</span>
-          <span className="-ml-0.5 text-[#0B4EA2]">D</span>
+          <span className={dark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}>J</span>
+          <span
+            className={`-ml-0.5 inline-block ${
+              dark ? 'text-[#F472B6]' : 'text-[#9E1F63] mix-blend-multiply'
+            }`}
+          >
+            O
+          </span>
+          <span
+            className={`-ml-1 inline-block ${
+              dark ? 'text-[#FB923C]' : 'text-[#F57E25] mix-blend-multiply'
+            }`}
+          >
+            O
+          </span>
+          <span className={`-ml-0.5 ${dark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}`}>D</span>
         </span>
-        <span className="mt-0.5 text-[6.5px] font-bold tracking-[0.14em] text-slate-500 uppercase">
-          JOOD PRIVILEGE PROGRAM
+        <span
+          className={`mt-0.5 text-[6.5px] font-bold tracking-[0.14em] uppercase ${
+            dark ? 'text-slate-300' : 'text-slate-500'
+          }`}
+        >
+          {subtitle ?? 'JOOD PRIVILEGE PROGRAM'}
         </span>
       </div>
     );
@@ -249,55 +272,60 @@ const BLAST_PARTICLES = Array.from({ length: 24 }).map((_, i) => {
   };
 });
 
-const SidraHangingGiftsCanopy: React.FC<{ isBlasting: boolean }> = ({ isBlasting }) => (
-  <div className="pointer-events-none relative mx-auto h-32 w-full max-w-[300px]">
-    <svg viewBox="0 0 300 124" className="h-full w-full overflow-visible" aria-hidden="true">
-      {/* Soft Sidra Canopy Arch Silhouette */}
-      <motion.path
-        d="M28 48C58 20 102 10 150 10C198 10 242 20 272 48"
-        fill="none"
-        stroke="#0E4D3A"
-        strokeWidth="1.6"
-        strokeOpacity="0.22"
-        strokeLinecap="round"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: isBlasting ? 0.1 : 1 }}
-        transition={{ duration: 0.9, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      />
-      <motion.path
-        d="M64 30C95 22 122 21 150 21C178 21 205 22 236 30"
-        fill="none"
-        stroke="#0E4D3A"
-        strokeWidth="1.1"
-        strokeOpacity="0.16"
-        strokeDasharray="3 4"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: isBlasting ? 0.1 : 1 }}
-        transition={{ duration: 0.8, delay: 0.4 }}
-      />
-
-      {/* Delicate stylized Sidra leaves */}
-      {[
-        { cx: 52, cy: 32, r: -28 },
-        { cx: 92, cy: 17, r: -14 },
-        { cx: 150, cy: 10, r: 0 },
-        { cx: 208, cy: 17, r: 14 },
-        { cx: 248, cy: 32, r: 28 },
-      ].map((leaf, i) => (
-        <motion.ellipse
-          key={i}
-          cx={leaf.cx}
-          cy={leaf.cy}
-          rx="5.5"
-          ry="2.6"
-          fill="#0E4D3A"
-          fillOpacity="0.2"
-          transform={`rotate(${leaf.r} ${leaf.cx} ${leaf.cy})`}
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: isBlasting ? 1.2 : 1, opacity: 1 }}
-          transition={{ duration: 0.4, delay: 0.35 + i * 0.06 }}
+const SidraHangingGiftsCanopy: React.FC<{ isBlasting: boolean; isDark?: boolean }> = ({
+  isBlasting,
+  isDark = false,
+}) => {
+  const canopyStroke = isDark ? '#34D399' : '#0E4D3A';
+  return (
+    <div className="pointer-events-none relative mx-auto h-32 w-full max-w-[300px]">
+      <svg viewBox="0 0 300 124" className="h-full w-full overflow-visible" aria-hidden="true">
+        {/* Soft Sidra Canopy Arch Silhouette */}
+        <motion.path
+          d="M28 48C58 20 102 10 150 10C198 10 242 20 272 48"
+          fill="none"
+          stroke={canopyStroke}
+          strokeWidth="1.6"
+          strokeOpacity={isDark ? '0.35' : '0.22'}
+          strokeLinecap="round"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: isBlasting ? 0.1 : 1 }}
+          transition={{ duration: 0.9, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
         />
-      ))}
+        <motion.path
+          d="M64 30C95 22 122 21 150 21C178 21 205 22 236 30"
+          fill="none"
+          stroke={canopyStroke}
+          strokeWidth="1.1"
+          strokeOpacity={isDark ? '0.24' : '0.16'}
+          strokeDasharray="3 4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: isBlasting ? 0.1 : 1 }}
+          transition={{ duration: 0.8, delay: 0.4 }}
+        />
+
+        {/* Delicate stylized Sidra leaves */}
+        {[
+          { cx: 52, cy: 32, r: -28 },
+          { cx: 92, cy: 17, r: -14 },
+          { cx: 150, cy: 10, r: 0 },
+          { cx: 208, cy: 17, r: 14 },
+          { cx: 248, cy: 32, r: 28 },
+        ].map((leaf, i) => (
+          <motion.ellipse
+            key={i}
+            cx={leaf.cx}
+            cy={leaf.cy}
+            rx="5.5"
+            ry="2.6"
+            fill={canopyStroke}
+            fillOpacity={isDark ? '0.35' : '0.2'}
+            transform={`rotate(${leaf.r} ${leaf.cx} ${leaf.cy})`}
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: isBlasting ? 1.2 : 1, opacity: 1 }}
+            transition={{ duration: 0.4, delay: 0.35 + i * 0.06 }}
+          />
+        ))}
 
       {/* 5 Hanging Gift Boxes & Privilege Charms */}
       <HangingGiftOrnament
@@ -446,11 +474,14 @@ const SidraHangingGiftsCanopy: React.FC<{ isBlasting: boolean }> = ({ isBlasting
       )}
     </svg>
   </div>
-);
+  );
+};
 
 interface LightSplashContentProps {
   onEnter: () => void;
   replayKey: number;
+  theme?: 'light' | 'dark';
+  language?: 'en' | 'ar';
 }
 
 const DOT_ROWS = 8;
@@ -471,21 +502,42 @@ const MARKETING_SLIDES_EN = [
   },
 ];
 
+const MARKETING_SLIDES_AR = [
+  {
+    headline: 'حيث يلتقي الكرم بامتيازات الحياة اليومية',
+    sub: 'مكافآت ومزايا مختارة عبر أرقى الوجهات في قطر',
+  },
+  {
+    headline: 'مصمم لمجتمع مؤسسة قطر',
+    sub: 'عروض حصرية في المطاعم والتسوق والعافية والعائلة',
+  },
+  {
+    headline: 'بطاقة رقمية واحدة · امتيازات لا تنتهي',
+    sub: 'تحقق فوري برمز QR وتوفير سلس للأعضاء',
+  },
+];
+
 export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
   onEnter,
   replayKey,
+  theme = 'light',
+  language = 'en',
 }) => {
   const [slideIdx, setSlideIdx] = useState(0);
   const [isBlasting, setIsBlasting] = useState(false);
+
+  const isDark = theme === 'dark';
+  const isAr = language === 'ar';
+  const slides = isAr ? MARKETING_SLIDES_AR : MARKETING_SLIDES_EN;
 
   useEffect(() => {
     setSlideIdx(0);
     setIsBlasting(false);
     const interval = window.setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % MARKETING_SLIDES_EN.length);
+      setSlideIdx((prev) => (prev + 1) % slides.length);
     }, 3000);
     return () => window.clearInterval(interval);
-  }, [replayKey]);
+  }, [replayKey, slides.length]);
 
   const handleContinueClick = () => {
     if (isBlasting) return;
@@ -495,7 +547,7 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
     }, 740);
   };
 
-  const activeSlide = MARKETING_SLIDES_EN[slideIdx];
+  const activeSlide = slides[slideIdx % slides.length];
 
   return (
     <div
@@ -523,7 +575,7 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
                 rx={1}
                 fill="#F57E25"
                 initial={{ opacity: 0, scale: 0.4 }}
-                animate={{ opacity: fade, scale: 1 }}
+                animate={{ opacity: isDark ? fade * 0.65 : fade, scale: 1 }}
                 transition={{
                   duration: 0.45,
                   delay: (DOT_COLS - c) * 0.035 + r * 0.025,
@@ -554,9 +606,9 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
                 width={3.5}
                 height={3.5}
                 rx={1}
-                fill="#94A3B8"
+                fill={isDark ? '#60A5FA' : '#94A3B8'}
                 initial={{ opacity: 0, scale: 0.4 }}
-                animate={{ opacity: fade, scale: 1 }}
+                animate={{ opacity: isDark ? fade * 0.45 : fade, scale: 1 }}
                 transition={{
                   duration: 0.45,
                   delay: c * 0.035 + (DOT_ROWS - r) * 0.025,
@@ -568,16 +620,20 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
         )}
       </svg>
 
-      {/* Soft Breathing Ambient Light Halos */}
+      {/* Soft Breathing Ambient Halos */}
       <div className="pointer-events-none absolute inset-x-0 top-12 flex items-center justify-center">
         <motion.div
-          className="h-56 w-56 rounded-full border border-[#F57E25]/15 bg-[#F57E25]/[0.025]"
+          className={`h-56 w-56 rounded-full border ${
+            isDark ? 'border-[#F57E25]/25 bg-[#F57E25]/[0.05]' : 'border-[#F57E25]/15 bg-[#F57E25]/[0.025]'
+          }`}
           initial={{ scale: 0.72, opacity: 0 }}
           animate={{ scale: [0.96, 1.04, 0.96], opacity: [0.5, 0.85, 0.5] }}
           transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
-          className="absolute h-40 w-40 rounded-full border border-[#0B4EA2]/12 bg-[#0B4EA2]/[0.02]"
+          className={`absolute h-40 w-40 rounded-full border ${
+            isDark ? 'border-[#60A5FA]/20 bg-[#60A5FA]/[0.04]' : 'border-[#0B4EA2]/12 bg-[#0B4EA2]/[0.02]'
+          }`}
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: [1.02, 0.95, 1.02], opacity: [0.45, 0.8, 0.45] }}
           transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
@@ -592,12 +648,25 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           className="flex items-center select-none"
           aria-label="JOOD"
+          dir="ltr"
         >
           <span className="text-[48px] leading-none font-extrabold tracking-[-0.04em]">
-            <span className="text-[#0B4EA2]">J</span>
-            <span className="-ml-1 inline-block text-[#9E1F63] mix-blend-multiply">O</span>
-            <span className="-ml-2 inline-block text-[#F57E25] mix-blend-multiply">O</span>
-            <span className="-ml-1 text-[#0B4EA2]">D</span>
+            <span className={isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}>J</span>
+            <span
+              className={`-ml-1 inline-block ${
+                isDark ? 'text-[#F472B6]' : 'text-[#9E1F63] mix-blend-multiply'
+              }`}
+            >
+              O
+            </span>
+            <span
+              className={`-ml-2 inline-block ${
+                isDark ? 'text-[#FB923C]' : 'text-[#F57E25] mix-blend-multiply'
+              }`}
+            >
+              O
+            </span>
+            <span className={`-ml-1 ${isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}`}>D</span>
           </span>
         </motion.div>
 
@@ -605,13 +674,19 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.25 }}
-          className="mt-1.5 text-[10px] font-bold tracking-[0.24em] text-slate-600 uppercase"
+          className={`mt-1.5 text-[10px] font-bold uppercase ${
+            isAr ? 'tracking-normal' : 'tracking-[0.24em]'
+          } ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
         >
-          JOOD PRIVILEGE PROGRAM
+          {isAr ? 'برنامج جود للامتيازات' : 'JOOD PRIVILEGE PROGRAM'}
         </motion.p>
 
         {/* Animated Segmented Accent Line */}
-        <div className="mt-3 h-[3px] w-24 overflow-hidden rounded-full bg-slate-200">
+        <div
+          className={`mt-3 h-[3px] w-24 overflow-hidden rounded-full ${
+            isDark ? 'bg-white/15' : 'bg-slate-200'
+          }`}
+        >
           <motion.div
             className="h-full rounded-full bg-gradient-to-r from-[#F57E25] via-[#9E1F63] to-[#0B4EA2]"
             initial={{ scaleX: 0, originX: 0 }}
@@ -624,16 +699,24 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
         <div className="mt-4 min-h-[46px] px-2">
           <AnimatePresence mode="wait">
             <motion.div
-              key={slideIdx}
+              key={`${language}-${slideIdx}`}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
             >
-              <p className="text-[13px] font-bold tracking-tight text-[#082B6B]">
+              <p
+                className={`text-[13px] font-bold tracking-tight ${
+                  isDark ? 'text-white' : 'text-[#082B6B]'
+                }`}
+              >
                 {activeSlide.headline}
               </p>
-              <p className="mt-1 text-[11px] leading-snug font-medium text-slate-500">
+              <p
+                className={`mt-1 text-[11px] leading-snug font-medium ${
+                  isDark ? 'text-slate-300' : 'text-slate-500'
+                }`}
+              >
                 {activeSlide.sub}
               </p>
             </motion.div>
@@ -643,7 +726,7 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
 
       {/* Middle-Lower: Sidra Tree Canopy with Hanging Privilege Gifts & Blast */}
       <div className="relative z-10 -mt-2 flex flex-col items-center">
-        <SidraHangingGiftsCanopy isBlasting={isBlasting} />
+        <SidraHangingGiftsCanopy isBlasting={isBlasting} isDark={isDark} />
       </div>
 
       {/* Continue Button + Transparent Qatar Foundation Logo & Procurement Attribution */}
@@ -660,19 +743,39 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
           className="group relative mb-4 flex min-h-[46px] w-full max-w-[260px] items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-lg shadow-[#9E1F63]/25 ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.97] disabled:opacity-90"
         >
           <span className="relative z-10">
-            {isBlasting ? 'Unlocking Privileges...' : 'Continue'}
+            {isBlasting
+              ? isAr
+                ? 'جاري فتح الامتيازات...'
+                : 'Unlocking Privileges...'
+              : isAr
+                ? 'متابعة'
+                : 'Continue'}
           </span>
-          <ArrowRight className="relative z-10 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="relative z-10 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
         </button>
 
-        <TransparentQfLogo className="h-11 w-auto object-contain" />
-        <p className="mt-1 text-[10px] font-semibold tracking-tight text-[#0E4D3A]">
-          Powered by Qatar Foundation Procurement
+        <div className={isDark ? 'rounded-2xl bg-white/95 px-3 py-1 shadow-xs' : ''}>
+          <TransparentQfLogo className="h-10 w-auto object-contain" />
+        </div>
+        <p
+          className={`mt-1.5 text-[10px] font-semibold tracking-tight ${
+            isDark ? 'text-emerald-300' : 'text-[#0E4D3A]'
+          }`}
+        >
+          {isAr
+            ? 'بدعم من إدارة المشتريات في مؤسسة قطر'
+            : 'Powered by Qatar Foundation Procurement'}
         </p>
         <p className="mt-0.5 text-[9px] text-slate-400">
-          © 2026 Qatar Foundation. All rights reserved.
+          {isAr
+            ? '© 2026 مؤسسة قطر. جميع الحقوق محفوظة.'
+            : '© 2026 Qatar Foundation. All rights reserved.'}
         </p>
-        <div className="mx-auto mt-2.5 h-1 w-28 rounded-full bg-slate-900/15" />
+        <div
+          className={`mx-auto mt-2.5 h-1 w-28 rounded-full ${
+            isDark ? 'bg-white/25' : 'bg-slate-900/15'
+          }`}
+        />
       </motion.div>
     </div>
   );
@@ -690,42 +793,63 @@ export const MicrosoftLogo: React.FC<{ className?: string }> = ({ className = 'h
 interface AnimatedLightLoginHeaderProps {
   topSlot?: React.ReactNode;
   onBack: () => void;
+  theme?: 'light' | 'dark';
+  language?: 'en' | 'ar';
 }
 
 /**
- * Simple, light-themed top section with kinetic JOOD 3-color interlocking rings animation.
+ * Simple top section with kinetic JOOD 3-color interlocking rings animation.
  */
 export const AnimatedLightLoginHeader: React.FC<AnimatedLightLoginHeaderProps> = ({
   topSlot,
   onBack,
+  theme = 'light',
+  language = 'en',
 }) => {
+  const isDark = theme === 'dark';
+  const isAr = language === 'ar';
+
   return (
-    <div className="relative overflow-hidden bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#F1F5FA] pb-4 text-slate-900">
-      {/* Subtle light pastel ambient glow */}
+    <div
+      className={`relative overflow-hidden pb-4 transition-colors duration-300 ${
+        isDark
+          ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
+          : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#F1F5FA] text-slate-900'
+      }`}
+    >
+      {/* Subtle ambient glow */}
       <motion.div
-        className="pointer-events-none absolute -top-12 right-4 h-36 w-36 rounded-full bg-[#F57E25]/10 blur-2xl"
+        className={`pointer-events-none absolute -top-12 right-4 h-36 w-36 rounded-full blur-2xl ${
+          isDark ? 'bg-[#F57E25]/18' : 'bg-[#F57E25]/10'
+        }`}
         animate={{ scale: [1, 1.12, 1], opacity: [0.45, 0.75, 0.45] }}
         transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
-        className="pointer-events-none absolute -top-8 left-4 h-36 w-36 rounded-full bg-[#0B4EA2]/10 blur-2xl"
+        className={`pointer-events-none absolute -top-8 left-4 h-36 w-36 rounded-full blur-2xl ${
+          isDark ? 'bg-[#60A5FA]/15' : 'bg-[#0B4EA2]/10'
+        }`}
         animate={{ scale: [1.08, 0.95, 1.08], opacity: [0.4, 0.7, 0.4] }}
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
       />
 
       {topSlot}
 
-      {/* Minimal Back Control Only (no JOOD logo or AD pill) */}
+      {/* Minimal Back Control Only */}
       <div className="relative z-10 flex items-center px-4 pt-2">
         <button
           type="button"
           onClick={onBack}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-700 shadow-2xs transition hover:bg-white"
-          aria-label="Back to Splash"
+          className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-2xs transition ${
+            isDark
+              ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
+              : 'border-slate-200/90 bg-white/90 text-slate-700 hover:bg-white'
+          }`}
+          aria-label={isAr ? 'العودة للبداية' : 'Back to Splash'}
         >
           <svg
             viewBox="0 0 24 24"
-            className="h-4.5 w-4.5"
+            className="h-4.5 w-4.5 rtl:rotate-180"
             fill="none"
             stroke="currentColor"
             strokeWidth="2.2"
@@ -824,11 +948,19 @@ export const AnimatedLightLoginHeader: React.FC<AnimatedLightLoginHeaderProps> =
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.1 }}
         >
-          <h1 className="text-[22px] leading-tight font-extrabold tracking-tight text-[#082B6B]">
-            Sign in to JOOD
+          <h1
+            className={`text-[22px] leading-tight font-extrabold tracking-tight ${
+              isDark ? 'text-white' : 'text-[#082B6B]'
+            }`}
+          >
+            {isAr ? 'تسجيل الدخول إلى جود' : 'Sign in to JOOD'}
           </h1>
-          <p className="mt-1 text-[11px] font-medium text-slate-500">
-            Qatar Foundation Privilege Program
+          <p
+            className={`mt-1 text-[11px] font-medium ${
+              isDark ? 'text-slate-300' : 'text-slate-500'
+            }`}
+          >
+            {isAr ? 'برنامج جود للامتيازات · مؤسسة قطر' : 'Qatar Foundation Privilege Program'}
           </p>
         </motion.div>
       </div>
@@ -838,6 +970,8 @@ export const AnimatedLightLoginHeader: React.FC<AnimatedLightLoginHeaderProps> =
 
 interface ModernMallOfQatarBannerProps {
   onExplore: () => void;
+  theme?: 'light' | 'dark';
+  language?: 'en' | 'ar';
 }
 
 const MOQ_BARS = [
@@ -850,9 +984,16 @@ const MOQ_BARS = [
 ];
 
 /**
- * Fixed, ultra-modern animated Mall of Qatar x JOOD partnership banner styled in the light Splash/Login palette.
+ * Fixed, ultra-modern animated Mall of Qatar x JOOD partnership banner styled in light or dark theme.
  */
-export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = ({ onExplore }) => {
+export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = ({
+  onExplore,
+  theme = 'light',
+  language = 'en',
+}) => {
+  const isDark = theme === 'dark';
+  const isAr = language === 'ar';
+
   return (
     <div
       onClick={onExplore}
@@ -861,11 +1002,17 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onExplore();
       }}
-      className="group relative mt-3.5 cursor-pointer overflow-hidden rounded-[24px] border border-slate-200/85 bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFF] to-[#FFF6E5] p-4 shadow-[0_12px_28px_rgba(11,78,162,0.08)] transition hover:border-[#F57E25]/40 active:scale-[0.99]"
+      className={`group relative mt-3.5 cursor-pointer overflow-hidden rounded-[24px] border p-4 transition active:scale-[0.99] ${
+        isDark
+          ? 'border-white/15 bg-gradient-to-br from-[#0E2452] via-[#13295E] to-[#231942] shadow-[0_14px_30px_rgba(2,8,23,0.45)] hover:border-[#F57E25]/50'
+          : 'border-slate-200/85 bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFF] to-[#FFF6E5] shadow-[0_12px_28px_rgba(11,78,162,0.08)] hover:border-[#F57E25]/40'
+      }`}
     >
       {/* Subtle diagonal glass sheen sweep */}
       <motion.div
-        className="pointer-events-none absolute inset-y-0 -left-24 w-20 -skew-x-18 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+        className={`pointer-events-none absolute inset-y-0 -left-24 w-20 -skew-x-18 bg-gradient-to-r from-transparent to-transparent ${
+          isDark ? 'via-white/15' : 'via-white/75'
+        }`}
         animate={{ left: ['-25%', '130%'] }}
         transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 3.4, ease: 'easeInOut' }}
       />
@@ -873,30 +1020,44 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
       {/* Light Splash-style dot matrix micro-accent */}
       <svg
         viewBox="0 0 70 50"
-        className="pointer-events-none absolute bottom-1 left-2 h-12 w-16 opacity-30"
+        className={`pointer-events-none absolute bottom-1 left-2 h-12 w-16 ${
+          isDark ? 'opacity-20' : 'opacity-30'
+        }`}
         aria-hidden="true"
       >
         {[0, 1, 2].map((r) =>
           [0, 1, 2, 3].map((c) => (
-            <circle key={`mb-${r}-${c}`} cx={8 + c * 14} cy={8 + r * 14} r={1.5} fill="#0B4EA2" />
+            <circle
+              key={`mb-${r}-${c}`}
+              cx={8 + c * 14}
+              cy={8 + r * 14}
+              r={1.5}
+              fill={isDark ? '#60A5FA' : '#0B4EA2'}
+            />
           ))
         )}
       </svg>
 
       {/* Top Row: Partner Tag + Animated Mall of Qatar Chromatic Bars */}
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F57E25]/25 bg-white/90 px-2.5 py-0.5 text-[9.5px] font-bold text-[#082B6B] shadow-2xs">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[9.5px] font-bold shadow-2xs ${
+            isDark
+              ? 'border-white/15 bg-white/10 text-white'
+              : 'border-[#F57E25]/25 bg-white/90 text-[#082B6B]'
+          }`}
+        >
           <motion.span
             className="h-1.5 w-1.5 rounded-full bg-[#F57E25]"
             animate={{ scale: [1, 1.45, 1], opacity: [0.7, 1, 0.7] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
           />
-          You have a JOOD card!
+          {isAr ? 'لديك بطاقة جود!' : 'You have a JOOD card!'}
         </span>
 
         {/* Animated Mall of Qatar Colorful Architectural Ribbons */}
         <div className="flex flex-col items-end">
-          <div className="flex items-end gap-[2.5px] h-5">
+          <div className="flex h-5 items-end gap-[2.5px]">
             {MOQ_BARS.map((bar, idx) => (
               <motion.span
                 key={idx}
@@ -912,8 +1073,12 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
               />
             ))}
           </div>
-          <span className="mt-0.5 text-[7px] font-extrabold tracking-[0.16em] text-slate-600 uppercase">
-            MALL OF QATAR
+          <span
+            className={`mt-0.5 text-[7px] font-extrabold uppercase ${
+              isAr ? 'tracking-normal' : 'tracking-[0.16em]'
+            } ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
+          >
+            {isAr ? 'مول قطر' : 'MALL OF QATAR'}
           </span>
         </div>
       </div>
@@ -922,15 +1087,31 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
       <div className="relative z-10 mt-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1.5">
-            <span className="bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] bg-clip-text text-[22px] leading-none font-extrabold tracking-tight text-transparent">
+            <span
+              className={`bg-gradient-to-r bg-clip-text text-[22px] leading-none font-extrabold tracking-tight text-transparent ${
+                isDark
+                  ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
+                  : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
+              }`}
+            >
               100+
             </span>
-            <span className="text-[13px] font-extrabold tracking-tight text-[#082B6B]">
-              Stores
+            <span
+              className={`text-[13px] font-extrabold tracking-tight ${
+                isDark ? 'text-white' : 'text-[#082B6B]'
+              }`}
+            >
+              {isAr ? 'متجر' : 'Stores'}
             </span>
           </div>
-          <p className="mt-1 text-[10.5px] leading-snug font-medium text-slate-600">
-            Enjoy exclusive discounts across Mall of Qatar
+          <p
+            className={`mt-1 text-[10.5px] leading-snug font-medium ${
+              isDark ? 'text-slate-300' : 'text-slate-600'
+            }`}
+          >
+            {isAr
+              ? 'استمتع بخصومات حصرية في جميع أنحاء مول قطر'
+              : 'Enjoy exclusive discounts across Mall of Qatar'}
           </p>
 
           <button
@@ -941,8 +1122,8 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
             }}
             className="mt-2.5 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3.5 py-1 text-[10.5px] font-bold text-white shadow-sm shadow-[#9E1F63]/20 transition hover:brightness-105 active:scale-95"
           >
-            <span>Explore Discounts</span>
-            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+            <span>{isAr ? 'استكشف الخصومات' : 'Explore Discounts'}</span>
+            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
           </button>
         </div>
 
