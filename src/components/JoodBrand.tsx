@@ -620,7 +620,10 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
         )}
       </svg>
 
-      {/* Soft Breathing Ambient Halos */}
+      {/* Soft Breathing Ambient Halos & Chromatic Glass Orbs */}
+      <div className="pointer-events-none absolute -top-6 -left-10 h-44 w-44 rounded-full bg-[#0B4EA2]/16 blur-3xl" />
+      <div className="pointer-events-none absolute top-28 -right-10 h-44 w-44 rounded-full bg-[#F57E25]/18 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-16 left-8 h-40 w-40 rounded-full bg-[#9E1F63]/14 blur-3xl" />
       <div className="pointer-events-none absolute inset-x-0 top-12 flex items-center justify-center">
         <motion.div
           className={`h-56 w-56 rounded-full border ${
@@ -695,8 +698,14 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
           />
         </div>
 
-        {/* Rotating High-Level Executive Marketing Storyline */}
-        <div className="mt-4 min-h-[46px] px-2">
+        {/* Rotating High-Level Executive Marketing Storyline inside Frosted Glass Pill Card */}
+        <div
+          className={`mt-4 w-full max-w-[276px] rounded-2xl border px-3.5 py-2.5 backdrop-blur-xl transition-colors ${
+            isDark
+              ? 'border-white/18 bg-white/[0.08] shadow-[0_10px_28px_rgba(2,6,23,0.45),inset_0_1px_0_rgba(255,255,255,0.18)]'
+              : 'border-white/85 bg-white/55 shadow-[0_10px_26px_rgba(11,78,162,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]'
+          }`}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={`${language}-${slideIdx}`}
@@ -714,7 +723,7 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
               </p>
               <p
                 className={`mt-1 text-[11px] leading-snug font-medium ${
-                  isDark ? 'text-slate-300' : 'text-slate-500'
+                  isDark ? 'text-slate-300' : 'text-slate-600'
                 }`}
               >
                 {activeSlide.sub}
@@ -812,38 +821,36 @@ export const AnimatedLightLoginHeader: React.FC<AnimatedLightLoginHeaderProps> =
   return (
     <div
       className={`relative overflow-hidden pb-4 transition-colors duration-300 ${
-        isDark
-          ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
-          : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#F1F5FA] text-slate-900'
+        isDark ? 'text-white' : 'text-slate-900'
       }`}
     >
       {/* Subtle ambient glow */}
       <motion.div
         className={`pointer-events-none absolute -top-12 right-4 h-36 w-36 rounded-full blur-2xl ${
-          isDark ? 'bg-[#F57E25]/18' : 'bg-[#F57E25]/10'
+          isDark ? 'bg-[#F57E25]/22' : 'bg-[#F57E25]/16'
         }`}
-        animate={{ scale: [1, 1.12, 1], opacity: [0.45, 0.75, 0.45] }}
+        animate={{ scale: [1, 1.12, 1], opacity: [0.5, 0.8, 0.5] }}
         transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
         className={`pointer-events-none absolute -top-8 left-4 h-36 w-36 rounded-full blur-2xl ${
-          isDark ? 'bg-[#60A5FA]/15' : 'bg-[#0B4EA2]/10'
+          isDark ? 'bg-[#60A5FA]/20' : 'bg-[#0B4EA2]/14'
         }`}
-        animate={{ scale: [1.08, 0.95, 1.08], opacity: [0.4, 0.7, 0.4] }}
+        animate={{ scale: [1.08, 0.95, 1.08], opacity: [0.45, 0.75, 0.45] }}
         transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
       />
 
       {topSlot}
 
-      {/* Minimal Back Control Only */}
+      {/* Minimal Glass Back Control Only */}
       <div className="relative z-10 flex items-center px-4 pt-2">
         <button
           type="button"
           onClick={onBack}
-          className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-2xs transition ${
+          className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md shadow-xs transition ${
             isDark
-              ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-              : 'border-slate-200/90 bg-white/90 text-slate-700 hover:bg-white'
+              ? 'border-white/20 bg-white/12 text-white hover:bg-white/20'
+              : 'border-white/85 bg-white/65 text-[#082B6B] hover:bg-white/85'
           }`}
           aria-label={isAr ? 'العودة للبداية' : 'Back to Splash'}
         >
@@ -1002,10 +1009,10 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onExplore();
       }}
-      className={`group relative mt-3.5 cursor-pointer overflow-hidden rounded-[24px] border p-4 transition active:scale-[0.99] ${
+      className={`group relative mt-3.5 cursor-pointer overflow-hidden rounded-[24px] border p-4 backdrop-blur-xl transition active:scale-[0.99] ${
         isDark
-          ? 'border-white/15 bg-gradient-to-br from-[#0E2452] via-[#13295E] to-[#231942] shadow-[0_14px_30px_rgba(2,8,23,0.45)] hover:border-[#F57E25]/50'
-          : 'border-slate-200/85 bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFF] to-[#FFF6E5] shadow-[0_12px_28px_rgba(11,78,162,0.08)] hover:border-[#F57E25]/40'
+          ? 'border-white/20 bg-gradient-to-br from-[#0E2452]/75 via-[#13295E]/70 to-[#231942]/75 shadow-[0_14px_32px_rgba(2,8,23,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] hover:border-[#F57E25]/50'
+          : 'border-white/85 bg-gradient-to-br from-white/70 via-[#F7FAFF]/60 to-[#FFF3E3]/70 shadow-[0_14px_32px_rgba(11,78,162,0.1),inset_0_1px_0_rgba(255,255,255,0.95)] hover:border-[#F57E25]/45'
       }`}
     >
       {/* Subtle diagonal glass sheen sweep */}

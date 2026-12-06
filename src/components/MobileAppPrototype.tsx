@@ -215,6 +215,53 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const isAr = appLanguage === 'ar';
   const activeProfile = isAr ? { ...MEMBER_PROFILE, ...AR_MEMBER_COPY } : MEMBER_PROFILE;
 
+  // Cohesive Liquid Glassmorphism Tokens (Light & Dark)
+  const screenMeshClass = isDark
+    ? 'bg-gradient-to-br from-[#051029] via-[#0B1E47] to-[#1A1138] text-white'
+    : 'bg-gradient-to-br from-[#EBF3FF] via-[#FCF0F8] to-[#FFF2E5] text-slate-900';
+
+  const glassCardClass = isDark
+    ? 'border-white/18 bg-white/[0.08] backdrop-blur-xl shadow-[0_14px_32px_-8px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.18)]'
+    : 'border-white/85 bg-white/58 backdrop-blur-xl shadow-[0_12px_28px_-6px_rgba(11,78,162,0.11),inset_0_1px_0_rgba(255,255,255,0.95)]';
+
+  const glassSubtleClass = isDark
+    ? 'border-white/14 bg-white/[0.06] backdrop-blur-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+    : 'border-white/80 bg-white/46 backdrop-blur-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]';
+
+  const glassPillClass = isDark
+    ? 'border-white/20 bg-white/[0.11] backdrop-blur-md shadow-xs'
+    : 'border-white/85 bg-white/62 backdrop-blur-md shadow-xs';
+
+  const glassSheetClass = isDark
+    ? 'border-t border-white/20 bg-[#0B1E47]/80 backdrop-blur-2xl text-white shadow-[0_-16px_42px_rgba(2,6,23,0.65),inset_0_1px_0_rgba(255,255,255,0.18)]'
+    : 'border-t border-white/90 bg-white/78 backdrop-blur-2xl text-slate-900 shadow-[0_-16px_42px_rgba(11,78,162,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]';
+
+  const renderGlassOrbs = () => (
+    <>
+      <motion.div
+        className={`pointer-events-none absolute -top-10 -right-10 h-48 w-48 rounded-full blur-3xl ${
+          isDark ? 'bg-[#F57E25]/22' : 'bg-[#F57E25]/20'
+        }`}
+        animate={{ scale: [1, 1.09, 1], opacity: [0.55, 0.85, 0.55] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className={`pointer-events-none absolute top-28 -left-12 h-44 w-44 rounded-full blur-3xl ${
+          isDark ? 'bg-[#38BDF8]/18' : 'bg-[#0B4EA2]/16'
+        }`}
+        animate={{ scale: [1.05, 0.96, 1.05], opacity: [0.48, 0.78, 0.48] }}
+        transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className={`pointer-events-none absolute right-2 bottom-20 h-44 w-44 rounded-full blur-3xl ${
+          isDark ? 'bg-[#EC4899]/18' : 'bg-[#9E1F63]/14'
+        }`}
+        animate={{ scale: [0.96, 1.06, 0.96], opacity: [0.45, 0.72, 0.45] }}
+        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+      />
+    </>
+  );
+
   const activeOfferRaw: OfferItem =
     OFFERS_DATA.find((o) => o.id === selectedOfferId) || OFFERS_DATA[0];
   const activeOffer = getLocalizedOffer(activeOfferRaw, appLanguage);
@@ -824,10 +871,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     return (
       <div
-        className={`relative z-20 border-t px-2.5 pt-2 pb-3 backdrop-blur-md transition-colors ${
+        className={`relative z-20 border-t px-2.5 pt-2 pb-3 backdrop-blur-2xl transition-colors ${
           isDark
-            ? 'border-white/10 bg-[#09183B]/95 text-slate-200'
-            : 'border-slate-200/75 bg-white/95 text-slate-900'
+            ? 'border-white/18 bg-[#08173A]/68 text-slate-200 shadow-[0_-10px_28px_rgba(2,6,23,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]'
+            : 'border-white/85 bg-white/62 text-slate-900 shadow-[0_-10px_28px_rgba(11,78,162,0.08),inset_0_1px_0_rgba(255,255,255,0.95)]'
         }`}
       >
         <div className="grid grid-cols-5 items-center gap-1">
@@ -921,11 +968,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
   const renderSplash = () => (
     <div
-      className={`relative flex h-full flex-col justify-between overflow-hidden transition-colors duration-300 ${
-        isDark
-          ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
-          : 'bg-gradient-to-b from-[#FFFFFF] via-[#F9FAFC] to-[#EEF3F9] text-slate-900'
-      }`}
+      className={`relative flex h-full flex-col justify-between overflow-hidden transition-colors duration-300 ${screenMeshClass}`}
     >
       {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
       <AnimatedLightSplashContent
@@ -965,10 +1008,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     return (
       <div
-        className={`relative flex h-full flex-col transition-colors duration-300 ${
-          isDark ? 'bg-[#081633] text-white' : 'bg-[#F1F5FA] text-slate-900'
-        }`}
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
       >
+        {renderGlassOrbs()}
+
         {/* JOOD Animated Header */}
         <AnimatedLightLoginHeader
           topSlot={renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
@@ -985,10 +1028,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           <div className="space-y-3">
             {loginError ? (
               <div
-                className={`flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 ${
+                className={`flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 backdrop-blur-lg ${
                   isDark
-                    ? 'border-rose-400/30 bg-rose-500/15 text-rose-200'
-                    : 'border-rose-200 bg-rose-50 text-rose-800'
+                    ? 'border-rose-400/35 bg-rose-500/20 text-rose-100'
+                    : 'border-rose-200/90 bg-rose-50/80 text-rose-800'
                 }`}
               >
                 <AlertCircle
@@ -1002,11 +1045,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
             <form
               onSubmit={handleLoginContinue}
-              className={`space-y-3.5 rounded-[24px] border p-4 ${
-                isDark
-                  ? 'border-white/15 bg-[#0D214A] shadow-[0_10px_28px_rgba(2,8,23,0.4)]'
-                  : 'border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(11,78,162,0.05)]'
-              }`}
+              className={`space-y-3.5 rounded-[24px] border p-4 ${glassCardClass}`}
             >
               <div>
                 <label
@@ -1017,10 +1056,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   {isAr ? 'البريد الإلكتروني' : 'Email'}
                 </label>
                 <div
-                  className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${
+                  className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${glassSubtleClass} ${
                     isDark
-                      ? 'border-white/15 bg-[#09193A] focus-within:border-[#60A5FA] focus-within:ring-[#60A5FA]/20'
-                      : 'border-slate-200 bg-[#F8FAFD] focus-within:border-[#0B4EA2] focus-within:bg-white focus-within:ring-[#0B4EA2]/15'
+                      ? 'focus-within:border-[#60A5FA] focus-within:ring-[#60A5FA]/20'
+                      : 'focus-within:border-[#0B4EA2] focus-within:bg-white/80 focus-within:ring-[#0B4EA2]/15'
                   }`}
                 >
                   <Mail
@@ -1069,10 +1108,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   </button>
                 </div>
                 <div
-                  className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${
+                  className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${glassSubtleClass} ${
                     isDark
-                      ? 'border-white/15 bg-[#09193A] focus-within:border-[#60A5FA] focus-within:ring-[#60A5FA]/20'
-                      : 'border-slate-200 bg-[#F8FAFD] focus-within:border-[#0B4EA2] focus-within:bg-white focus-within:ring-[#0B4EA2]/15'
+                      ? 'focus-within:border-[#60A5FA] focus-within:ring-[#60A5FA]/20'
+                      : 'focus-within:border-[#0B4EA2] focus-within:bg-white/80 focus-within:ring-[#0B4EA2]/15'
                   }`}
                 >
                   <Lock
@@ -1105,10 +1144,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
               {forgotResetSent ? (
                 <div
-                  className={`rounded-xl px-3 py-2 text-[11px] font-medium ${
+                  className={`rounded-xl border px-3 py-2 text-[11px] font-medium backdrop-blur-md ${
                     isDark
-                      ? 'bg-emerald-500/20 text-emerald-200'
-                      : 'bg-emerald-50 text-emerald-800'
+                      ? 'border-emerald-400/25 bg-emerald-500/20 text-emerald-200'
+                      : 'border-emerald-200/80 bg-emerald-50/75 text-emerald-800'
                   }`}
                 >
                   {isAr
@@ -1119,7 +1158,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
               <button
                 type="submit"
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 transition hover:brightness-105 active:scale-[0.98]"
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
               >
                 <span>{isAr ? 'متابعة' : 'Continue'}</span>
                 <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -1130,10 +1169,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="button"
               onClick={handleMicrosoftSso}
-              className={`flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border px-4 text-xs font-bold shadow-2xs transition active:scale-[0.98] ${
+              className={`flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border px-4 text-xs font-bold transition active:scale-[0.98] ${glassCardClass} ${
                 isDark
-                  ? 'border-white/15 bg-[#0D214A] text-white hover:bg-[#132B5E]'
-                  : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
+                  ? 'text-white hover:bg-white/[0.14]'
+                  : 'text-slate-800 hover:bg-white/80'
               }`}
             >
               <MicrosoftLogo className="h-4.5 w-4.5" />
@@ -1226,27 +1265,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     return (
       <div
-        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${
-          isDark
-            ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
-            : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#EFF4FB] text-slate-900'
-        }`}
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
       >
-        {/* Soft Ambient Accents matching Splash & Login */}
-        <motion.div
-          className={`pointer-events-none absolute -top-10 -right-10 h-44 w-44 rounded-full blur-2xl ${
-            isDark ? 'bg-[#F57E25]/15' : 'bg-[#F57E25]/10'
-          }`}
-          animate={{ scale: [1, 1.1, 1], opacity: [0.5, 0.8, 0.5] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className={`pointer-events-none absolute top-16 -left-10 h-36 w-36 rounded-full blur-2xl ${
-            isDark ? 'bg-[#60A5FA]/15' : 'bg-[#0B4EA2]/8'
-          }`}
-          animate={{ scale: [1.06, 0.96, 1.06], opacity: [0.45, 0.7, 0.45] }}
-          transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        {renderGlassOrbs()}
 
         {/* Subtle Top-Right Coral Dot Matrix echoing Splash */}
         <svg
@@ -1324,8 +1345,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             className="mt-3 rounded-2xl bg-gradient-to-r from-[#0B4EA2]/45 via-[#9E1F63]/45 to-[#F57E25]/55 p-[1.5px] shadow-[0_8px_20px_rgba(11,78,162,0.08)]"
           >
             <div
-              className={`flex items-center gap-2 rounded-[14.5px] px-2.5 py-1.5 transition ${
-                isDark ? 'bg-[#0D214A]' : 'bg-white'
+              className={`flex items-center gap-2 rounded-[14.5px] px-2.5 py-1.5 backdrop-blur-xl transition ${
+                isDark ? 'bg-[#0D214A]/72' : 'bg-white/75'
               }`}
             >
               <button
@@ -1420,10 +1441,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   setSearchQuery('');
                   onNavigate('offers');
                 }}
-                className={`group flex flex-col overflow-hidden rounded-2xl border p-1 text-center transition active:scale-95 ${
-                  isDark
-                    ? 'border-white/15 bg-[#0D214A] shadow-[0_8px_20px_rgba(2,8,23,0.35)] hover:border-white/30'
-                    : 'border-slate-200/85 bg-white shadow-[0_6px_16px_rgba(11,78,162,0.05)] hover:border-[#0B4EA2]/35'
+                className={`group flex flex-col overflow-hidden rounded-2xl border p-1 text-center transition active:scale-95 ${glassCardClass} ${
+                  isDark ? 'hover:border-white/30' : 'hover:border-[#0B4EA2]/35'
                 }`}
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">
@@ -1599,10 +1618,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           }}
                           className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10.5px] font-bold transition ${
                             active
-                              ? 'bg-[#0B4EA2] text-white shadow-xs shadow-[#0B4EA2]/20'
+                              ? 'bg-[#0B4EA2] text-white shadow-xs shadow-[#0B4EA2]/25'
                               : isDark
-                                ? 'border border-white/15 bg-[#0D214A] text-slate-200 hover:border-white/30'
-                                : 'border border-slate-200/85 bg-white text-slate-600 hover:border-[#0B4EA2]/30'
+                                ? `border text-slate-200 hover:border-white/30 ${glassPillClass}`
+                                : `border text-slate-700 hover:border-[#0B4EA2]/35 ${glassPillClass}`
                           }`}
                         >
                           <span style={{ color: active ? '#FFFFFF' : tab.accent }}>{tab.icon}</span>
@@ -1705,10 +1724,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 >
                   {visibleOffers.length === 0 ? (
                     <div
-                      className={`w-full rounded-[22px] border p-4 text-center ${
-                        isDark
-                          ? 'border-white/15 bg-[#0D214A] text-white'
-                          : 'border-slate-200/85 bg-white shadow-[0_8px_22px_rgba(11,78,162,0.05)]'
+                      className={`w-full rounded-[22px] border p-4 text-center ${glassCardClass} ${
+                        isDark ? 'text-white' : ''
                       }`}
                     >
                       <WifiOff
@@ -1753,10 +1770,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           }}
                           className={`group relative w-[256px] shrink-0 snap-start overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${
                             isAr ? 'text-right' : 'text-left'
-                          } ${
-                            isDark
-                              ? 'border-white/15 bg-[#0D214A] shadow-[0_10px_24px_rgba(2,8,23,0.4)] hover:border-white/30'
-                              : 'border-slate-200/85 bg-white shadow-[0_8px_22px_rgba(11,78,162,0.07)] hover:border-[#0B4EA2]/35'
+                          } ${glassCardClass} ${
+                            isDark ? 'hover:border-white/30' : 'hover:border-[#0B4EA2]/35'
                           }`}
                         >
                           {/* Store Visual Header */}
@@ -1879,20 +1894,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     return (
       <div
-        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${
-          isDark
-            ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
-            : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#EFF4FB] text-slate-900'
-        }`}
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
       >
-        {/* Ambient Lighting & Coral Dot Matrix matching Home & Offers */}
-        <motion.div
-          className={`pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full blur-2xl ${
-            isDark ? 'bg-[#F57E25]/15' : 'bg-[#F57E25]/10'
-          }`}
-          animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.7, 0.45] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        {renderGlassOrbs()}
         <svg
           viewBox="0 0 90 70"
           className={`pointer-events-none absolute top-9 right-1 h-20 w-24 ${
@@ -1923,10 +1927,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border shadow-xs transition ${
+            className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border transition ${glassPillClass} ${
               isDark
-                ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-                : 'border-slate-200/90 bg-white text-[#082B6B] hover:border-[#0B4EA2]/35'
+                ? 'text-white hover:bg-white/20'
+                : 'text-[#082B6B] hover:border-[#0B4EA2]/35'
             }`}
             aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
           >
@@ -1947,12 +1951,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="button"
               onClick={() => toggleFavorite(activeOffer.id)}
-              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border shadow-xs transition ${
+              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border transition ${
                 isFav
-                  ? 'border-[#9E1F63] bg-[#9E1F63] text-white'
-                  : isDark
-                    ? 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
-                    : 'border-slate-200/90 bg-white text-slate-600 hover:border-[#9E1F63]/40 hover:text-[#9E1F63]'
+                  ? 'border-[#9E1F63] bg-[#9E1F63] text-white shadow-xs'
+                  : `${glassPillClass} ${
+                      isDark
+                        ? 'text-slate-200 hover:bg-white/20'
+                        : 'text-slate-600 hover:border-[#9E1F63]/40 hover:text-[#9E1F63]'
+                    }`
               }`}
               aria-label={isAr ? 'تبديل المفضلة' : 'Toggle favorite'}
             >
@@ -1961,12 +1967,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="button"
               onClick={() => toggleSaveOffline(activeOffer.id)}
-              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border shadow-xs transition ${
+              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border transition ${
                 isSaved
-                  ? 'border-[#0B4EA2] bg-[#0B4EA2] text-white'
-                  : isDark
-                    ? 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
-                    : 'border-slate-200/90 bg-white text-slate-600 hover:border-[#0B4EA2]/40 hover:text-[#0B4EA2]'
+                  ? 'border-[#0B4EA2] bg-[#0B4EA2] text-white shadow-xs'
+                  : `${glassPillClass} ${
+                      isDark
+                        ? 'text-slate-200 hover:bg-white/20'
+                        : 'text-slate-600 hover:border-[#0B4EA2]/40 hover:text-[#0B4EA2]'
+                    }`
               }`}
               aria-label={isAr ? 'حفظ دون إنترنت' : 'Toggle offline save'}
             >
@@ -1996,14 +2004,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             </div>
           </div>
 
-          {/* Merchant Identity & Live Location Card */}
-          <div
-            className={`rounded-[20px] border p-3.5 ${
-              isDark
-                ? 'border-white/10 bg-[#0D214A]'
-                : 'border-slate-200/85 bg-white shadow-[0_6px_18px_rgba(11,78,162,0.05)]'
-            }`}
-          >
+          {/* Merchant Identity & Live Location Glass Card */}
+          <div className={`rounded-[20px] border p-3.5 ${glassCardClass}`}>
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
@@ -2032,8 +2034,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               </div>
 
               <div
-                className={`flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-[10px] font-extrabold ${
-                  isDark ? 'bg-white/10 text-[#93C5FD]' : 'bg-[#EFF5FF] text-[#0B4EA2]'
+                className={`flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-[10px] font-extrabold backdrop-blur-md ${
+                  isDark
+                    ? 'border-white/15 bg-white/10 text-[#93C5FD]'
+                    : 'border-white/80 bg-[#EFF5FF]/80 text-[#0B4EA2]'
                 }`}
               >
                 <Globe className="h-3 w-3" />
@@ -2050,11 +2054,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               {activeOffer.description}
             </p>
 
-            {/* Store Location Navigation Card */}
+            {/* Store Location Navigation Glass Card */}
             <div
-              className={`mt-3.5 flex items-center justify-between rounded-2xl border p-3 ${
-                isDark ? 'border-white/10 bg-white/5' : 'border-slate-200/90 bg-[#F8FAFD]'
-              }`}
+              className={`mt-3.5 flex items-center justify-between rounded-2xl border p-3 ${glassSubtleClass}`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F57E25]/15 text-[#F57E25]">
@@ -2079,11 +2081,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               </button>
             </div>
 
-            {/* Official PDF Brochure Card (Qatar Foundation x Caribou Coffee) */}
+            {/* Official PDF Brochure Glass Card */}
             <div
-              className={`mt-3 flex items-center justify-between rounded-2xl border p-3 ${
-                isDark ? 'border-white/10 bg-white/5' : 'border-slate-200/90 bg-[#F8FAFD]'
-              }`}
+              className={`mt-3 flex items-center justify-between rounded-2xl border p-3 ${glassSubtleClass}`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E66517]/15 text-[#E66517]">
@@ -2109,13 +2109,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             </div>
           </div>
 
-          {/* 3-Column Validity & Privilege Metrics */}
+          {/* 3-Column Validity & Privilege Glass Metrics */}
           <div className="grid grid-cols-3 gap-2">
-            <div
-              className={`rounded-2xl border p-2.5 text-center ${
-                isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white'
-              }`}
-            >
+            <div className={`rounded-2xl border p-2.5 text-center ${glassCardClass}`}>
               <p className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {isAr ? 'صالح حتى' : 'Valid Till'}
               </p>
@@ -2127,11 +2123,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 {activeOffer.validTill}
               </p>
             </div>
-            <div
-              className={`rounded-2xl border p-2.5 text-center ${
-                isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white'
-              }`}
-            >
+            <div className={`rounded-2xl border p-2.5 text-center ${glassCardClass}`}>
               <p className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {isAr ? 'الوقت المتبقي' : 'Days Left'}
               </p>
@@ -2143,11 +2135,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 {activeOffer.daysLeft}
               </p>
             </div>
-            <div
-              className={`rounded-2xl border p-2.5 text-center ${
-                isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white'
-              }`}
-            >
+            <div className={`rounded-2xl border p-2.5 text-center ${glassCardClass}`}>
               <p className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {isAr ? 'نوع الامتياز' : 'Privilege'}
               </p>
@@ -2161,12 +2149,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             </div>
           </div>
 
-          {/* Terms & Conditions */}
-          <div
-            className={`rounded-2xl border p-3 ${
-              isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white'
-            }`}
-          >
+          {/* Terms & Conditions Glass Card */}
+          <div className={`rounded-2xl border p-3 ${glassCardClass}`}>
             <p
               className={`text-[10px] font-extrabold tracking-wide uppercase ${
                 isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
@@ -2180,31 +2164,35 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </div>
         </div>
 
-        {/* Sticky Action Footer */}
+        {/* Sticky Frosted Glass Action Footer */}
         <div
-          className={`relative z-10 border-t p-4 ${
-            isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white shadow-lg'
+          className={`relative z-10 border-t p-4 backdrop-blur-2xl ${
+            isDark
+              ? 'border-white/18 bg-[#08173A]/70 shadow-[0_-10px_28px_rgba(2,6,23,0.45)]'
+              : 'border-white/85 bg-white/65 shadow-[0_-10px_28px_rgba(11,78,162,0.08)]'
           }`}
         >
           <button
             type="button"
             onClick={() => setShowRedeemSheet(true)}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md shadow-[#0B4EA2]/25 transition hover:brightness-105 active:scale-[0.98]"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md shadow-[#0B4EA2]/25 ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.98]"
           >
             <QrCode className="h-4 w-4" />
             <span>{isAr ? 'استخدم العرض الآن' : 'Redeem Offer Now'}</span>
           </button>
         </div>
 
-        {/* Official PDF Brochure Viewer Modal */}
+        {/* Official PDF Brochure Viewer Glass Modal */}
         {showVendorFlierModal ? (
           <div
-            className="absolute inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
             onClick={() => setShowVendorFlierModal(false)}
           >
             <div
-              className={`w-full max-w-sm rounded-[28px] p-5 shadow-2xl ${
-                isDark ? 'border border-white/20 bg-[#0D214A] text-white' : 'bg-white text-slate-900'
+              className={`w-full max-w-sm rounded-[28px] border p-5 backdrop-blur-2xl shadow-2xl ${
+                isDark
+                  ? 'border-white/22 bg-[#0B1E47]/85 text-white'
+                  : 'border-white/90 bg-white/82 text-slate-900'
               }`}
               onClick={(e) => e.stopPropagation()}
             >
@@ -2285,7 +2273,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25"
           aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
         >
           <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
@@ -2296,22 +2284,22 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         <button
           type="button"
           onClick={() => setShowCardMenu((v) => !v)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25"
           aria-label={isAr ? 'خيارات البطاقة' : 'Card options'}
         >
           <MoreVertical className="h-4.5 w-4.5" />
         </button>
       </div>
 
-      {/* Optional Card Menu Dropdown */}
+      {/* Optional Card Menu Glass Dropdown */}
       {showCardMenu ? (
         <div
-          className={`absolute top-24 z-30 w-48 rounded-2xl border p-1.5 shadow-xl ${
+          className={`absolute top-24 z-30 w-48 rounded-2xl border p-1.5 backdrop-blur-2xl shadow-xl ${
             isAr ? 'left-4' : 'right-4'
           } ${
             isDark
-              ? 'border-white/15 bg-[#0D214A] text-white'
-              : 'border-slate-200 bg-white text-slate-900'
+              ? 'border-white/20 bg-[#0D214A]/85 text-white'
+              : 'border-white/85 bg-white/85 text-slate-900'
           }`}
         >
           <button
@@ -2348,12 +2336,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         </div>
       ) : null}
 
-      {/* Membership Pass Card */}
+      {/* Frosted Crystal Membership Pass Card */}
       <div
-        className={`relative z-10 mx-4 my-auto rounded-[28px] p-5 shadow-2xl transition-colors duration-300 ${
+        className={`relative z-10 mx-4 my-auto rounded-[28px] border p-5 backdrop-blur-2xl transition-colors duration-300 ${
           isDark
-            ? 'border border-white/15 bg-[#0D214A] text-white'
-            : 'bg-white text-slate-900'
+            ? 'border-white/22 bg-[#0D214A]/70 text-white shadow-[0_24px_48px_rgba(2,6,23,0.6),inset_0_1px_0_rgba(255,255,255,0.2)]'
+            : 'border-white/75 bg-white/85 text-slate-900 shadow-[0_24px_48px_rgba(6,24,64,0.42),inset_0_1px_0_rgba(255,255,255,0.95)]'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
@@ -2467,7 +2455,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         <button
           type="button"
           onClick={() => setShowWalletSheet('google')}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#334F8C] text-xs font-bold text-white transition hover:bg-[#3e5da1] active:scale-[0.98]"
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/15 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25 active:scale-[0.98]"
         >
           <Wallet className="h-4 w-4" />
           <span>{isAr ? 'إضافة إلى Google Wallet' : 'Add to Google Wallet'}</span>
@@ -2673,20 +2661,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     return (
       <div
-        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${
-          isDark
-            ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
-            : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#EFF4FB] text-slate-900'
-        }`}
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
       >
-        {/* Ambient Lighting & Coral Dot Matrix matching Home & Profile */}
-        <motion.div
-          className={`pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full blur-2xl ${
-            isDark ? 'bg-[#F57E25]/15' : 'bg-[#F57E25]/10'
-          }`}
-          animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.7, 0.45] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        {renderGlassOrbs()}
         <svg
           viewBox="0 0 90 70"
           className={`pointer-events-none absolute top-9 right-1 h-20 w-24 ${
@@ -2720,10 +2697,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               setCatalogCollection('all');
               onNavigate('home');
             }}
-            className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border shadow-xs transition ${
+            className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border transition ${glassPillClass} ${
               isDark
-                ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-                : 'border-slate-200/90 bg-white text-[#082B6B] hover:border-[#0B4EA2]/35'
+                ? 'text-white hover:bg-white/20'
+                : 'text-[#082B6B] hover:border-[#0B4EA2]/35 hover:bg-white/80'
             }`}
             aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
           >
@@ -2748,12 +2725,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="button"
               onClick={() => setFavoritesOnly((v) => !v)}
-              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border shadow-xs transition ${
+              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border transition ${
                 favoritesOnly
-                  ? 'border-[#9E1F63] bg-[#9E1F63] text-white'
-                  : isDark
-                    ? 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
-                    : 'border-slate-200/90 bg-white text-slate-600 hover:border-[#9E1F63]/40 hover:text-[#9E1F63]'
+                  ? 'border-[#9E1F63] bg-[#9E1F63] text-white shadow-xs'
+                  : `${glassPillClass} ${
+                      isDark
+                        ? 'text-slate-200 hover:bg-white/20'
+                        : 'text-slate-600 hover:border-[#9E1F63]/40 hover:text-[#9E1F63]'
+                    }`
               }`}
               aria-label={isAr ? 'تصفية المفضلة فقط' : 'Filter favorites only'}
               aria-pressed={favoritesOnly}
@@ -2763,10 +2742,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="button"
               onClick={() => setCatalogView((v) => (v === 'cards' ? 'list' : 'cards'))}
-              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border shadow-xs transition ${
+              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border transition ${glassPillClass} ${
                 isDark
-                  ? 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
-                  : 'border-slate-200/90 bg-white text-[#082B6B] hover:border-[#0B4EA2]/35'
+                  ? 'text-slate-200 hover:bg-white/20'
+                  : 'text-[#082B6B] hover:border-[#0B4EA2]/35 hover:bg-white/80'
               }`}
               aria-label={
                 catalogView === 'cards'
@@ -2795,11 +2774,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               e.preventDefault();
               void runAiJoodSearch(searchQuery);
             }}
-            className="rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] p-[1.5px] shadow-[0_8px_22px_rgba(11,78,162,0.12)]"
+            className="rounded-2xl bg-gradient-to-r from-[#0B4EA2]/80 via-[#9E1F63]/80 to-[#F57E25]/80 p-[1.5px] shadow-[0_10px_26px_rgba(11,78,162,0.14)] backdrop-blur-xl"
           >
             <div
-              className={`flex items-center gap-2 rounded-[14.5px] px-2.5 py-1.5 transition ${
-                isDark ? 'bg-[#0D214A]' : 'bg-white'
+              className={`flex items-center gap-2 rounded-[14.5px] px-2.5 py-1.5 backdrop-blur-xl transition ${
+                isDark ? 'bg-[#0B1E47]/75' : 'bg-white/78'
               }`}
             >
               <button
@@ -2899,10 +2878,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   }}
                   className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold whitespace-nowrap transition active:scale-95 ${
                     aiSearchResult?.query === prompt
-                      ? 'border-[#9E1F63] bg-[#9E1F63]/10 text-[#9E1F63]'
-                      : isDark
-                        ? 'border-white/15 bg-[#0D214A] text-slate-200 hover:border-[#60A5FA]/50'
-                        : 'border-slate-200/90 bg-white text-[#082B6B] hover:border-[#9E1F63]/40'
+                      ? 'border-[#9E1F63] bg-[#9E1F63]/15 text-[#9E1F63] backdrop-blur-md'
+                      : `${glassPillClass} ${
+                          isDark
+                            ? 'text-slate-200 hover:border-[#60A5FA]/50'
+                            : 'text-[#082B6B] hover:border-[#9E1F63]/40'
+                        }`
                   }`}
                 >
                   <Sparkles className="h-2.5 w-2.5 text-[#F57E25]" />
@@ -2915,8 +2896,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <div
                 className={`pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r to-transparent pr-3 pb-0.5 pl-1.5 ${
                   isDark
-                    ? 'from-[#091B41] via-[#091B41]/90'
-                    : 'from-[#F6F9FE] via-[#F6F9FE]/90'
+                    ? 'from-[#091B41]/90 via-[#091B41]/60'
+                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/60'
                 }`}
               >
                 <button
@@ -2924,10 +2905,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onClick={() =>
                     intentPromptsRef.current?.scrollBy({ left: -140, behavior: 'smooth' })
                   }
-                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border shadow-sm transition active:scale-95 ${
+                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
                     isDark
-                      ? 'border-white/15 bg-[#0D214A] text-white hover:bg-[#132B5E]'
-                      : 'border-slate-200/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-[#EFF5FF]'
+                      ? 'text-white hover:bg-white/20'
+                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-white/85'
                   }`}
                   aria-label="Scroll mood prompts left"
                 >
@@ -2940,8 +2921,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <div
                 className={`pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l to-transparent pr-1.5 pb-0.5 pl-4 ${
                   isDark
-                    ? 'from-[#091B41] via-[#091B41]/90'
-                    : 'from-[#F6F9FE] via-[#F6F9FE]/90'
+                    ? 'from-[#091B41]/90 via-[#091B41]/60'
+                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/60'
                 }`}
               >
                 <button
@@ -2949,10 +2930,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onClick={() =>
                     intentPromptsRef.current?.scrollBy({ left: 140, behavior: 'smooth' })
                   }
-                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border shadow-sm transition active:scale-95 ${
+                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
                     isDark
-                      ? 'border-white/15 bg-[#0D214A] text-white hover:bg-[#132B5E]'
-                      : 'border-slate-200/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-[#EFF5FF]'
+                      ? 'text-white hover:bg-white/20'
+                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-white/85'
                   }`}
                   aria-label="Scroll mood prompts right"
                 >
@@ -3033,10 +3014,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     }}
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10.5px] font-bold whitespace-nowrap transition ${
                       active
-                        ? 'bg-[#0B4EA2] text-white shadow-xs shadow-[#0B4EA2]/20'
-                        : isDark
-                          ? 'border border-white/15 bg-[#0D214A] text-slate-200 hover:border-white/30'
-                          : 'border border-slate-200/85 bg-white text-slate-600 hover:border-[#0B4EA2]/30'
+                        ? 'bg-[#0B4EA2]/90 text-white shadow-sm backdrop-blur-md'
+                        : `border ${glassPillClass} ${
+                            isDark
+                              ? 'text-slate-200 hover:border-white/30'
+                              : 'text-slate-600 hover:border-[#0B4EA2]/30'
+                          }`
                     }`}
                   >
                     <span style={{ color: active ? '#FFFFFF' : tab.accent }}>{tab.icon}</span>
@@ -3061,8 +3044,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <div
                 className={`pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r to-transparent pr-3 pb-0.5 pl-1.5 ${
                   isDark
-                    ? 'from-[#091B41] via-[#091B41]/90'
-                    : 'from-[#F6F9FE] via-[#F6F9FE]/90'
+                    ? 'from-[#091B41]/90 via-[#091B41]/60'
+                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/60'
                 }`}
               >
                 <button
@@ -3070,10 +3053,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onClick={() =>
                     catalogTabsRef.current?.scrollBy({ left: -140, behavior: 'smooth' })
                   }
-                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border shadow-sm transition active:scale-95 ${
+                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
                     isDark
-                      ? 'border-white/15 bg-[#0D214A] text-white hover:bg-[#132B5E]'
-                      : 'border-slate-200/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-[#EFF5FF]'
+                      ? 'text-white hover:bg-white/20'
+                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-white/85'
                   }`}
                   aria-label="Scroll offer collections left"
                 >
@@ -3086,8 +3069,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <div
                 className={`pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l to-transparent pr-1.5 pb-0.5 pl-4 ${
                   isDark
-                    ? 'from-[#091B41] via-[#091B41]/90'
-                    : 'from-[#F6F9FE] via-[#F6F9FE]/90'
+                    ? 'from-[#091B41]/90 via-[#091B41]/60'
+                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/60'
                 }`}
               >
                 <button
@@ -3095,10 +3078,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onClick={() =>
                     catalogTabsRef.current?.scrollBy({ left: 140, behavior: 'smooth' })
                   }
-                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border shadow-sm transition active:scale-95 ${
+                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
                     isDark
-                      ? 'border-white/15 bg-[#0D214A] text-white hover:bg-[#132B5E]'
-                      : 'border-slate-200/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-[#EFF5FF]'
+                      ? 'text-white hover:bg-white/20'
+                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-white/85'
                   }`}
                   aria-label="Scroll offer collections right"
                 >
@@ -3109,11 +3092,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </div>
 
           {/* Layer 2: Category Filtration Strip (All, Dining, Shopping, Wellness, Travel) */}
-          <div
-            className={`relative overflow-hidden rounded-xl ${
-              isDark ? 'border border-white/10 bg-[#0D214A]' : 'bg-slate-200/70'
-            }`}
-          >
+          <div className={`relative overflow-hidden rounded-xl border ${glassSubtleClass}`}>
             <div
               ref={categoryTabsRef}
               onScroll={updateCategoryTabsScrollState}
@@ -3202,8 +3181,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <div
                 className={`pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r to-transparent pr-2.5 pl-1 ${
                   isDark
-                    ? 'from-[#0D214A] via-[#0D214A]/95'
-                    : 'from-[#E2E8F0] via-[#E2E8F0]/95'
+                    ? 'from-[#0D214A]/90 via-[#0D214A]/65'
+                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/65'
                 }`}
               >
                 <button
@@ -3211,10 +3190,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onClick={() =>
                     categoryTabsRef.current?.scrollBy({ left: -120, behavior: 'smooth' })
                   }
-                  className={`pointer-events-auto flex h-5.5 w-5.5 items-center justify-center rounded-full border shadow-xs transition active:scale-95 ${
+                  className={`pointer-events-auto flex h-5.5 w-5.5 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
                     isDark
-                      ? 'border-white/20 bg-[#071636] text-white hover:bg-[#132B5E]'
-                      : 'border-slate-300/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/40'
+                      ? 'text-white hover:bg-white/20'
+                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40'
                   }`}
                   aria-label="Scroll categories left"
                 >
@@ -3227,8 +3206,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <div
                 className={`pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l to-transparent pr-1 pl-2.5 ${
                   isDark
-                    ? 'from-[#0D214A] via-[#0D214A]/95'
-                    : 'from-[#E2E8F0] via-[#E2E8F0]/95'
+                    ? 'from-[#0D214A]/90 via-[#0D214A]/65'
+                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/65'
                 }`}
               >
                 <button
@@ -3236,10 +3215,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onClick={() =>
                     categoryTabsRef.current?.scrollBy({ left: 120, behavior: 'smooth' })
                   }
-                  className={`pointer-events-auto flex h-5.5 w-5.5 items-center justify-center rounded-full border shadow-xs transition active:scale-95 ${
+                  className={`pointer-events-auto flex h-5.5 w-5.5 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
                     isDark
-                      ? 'border-white/20 bg-[#071636] text-white hover:bg-[#132B5E]'
-                      : 'border-slate-300/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/40'
+                      ? 'text-white hover:bg-white/20'
+                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40'
                   }`}
                   aria-label="Scroll categories right"
                 >
@@ -3293,10 +3272,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           {/* AI JOOD Live Loading State */}
           {aiSearchLoading ? (
             <div
-              className={`rounded-[20px] border p-3.5 ${
+              className={`rounded-[20px] border p-3.5 backdrop-blur-xl ${
                 isDark
-                  ? 'border-[#60A5FA]/30 bg-gradient-to-r from-[#0B4EA2]/25 via-[#9E1F63]/20 to-[#F57E25]/20'
-                  : 'border-[#0B4EA2]/20 bg-gradient-to-r from-[#EFF5FF] via-[#FDF2F8] to-[#FFF7ED]'
+                  ? 'border-[#60A5FA]/35 bg-gradient-to-r from-[#0B4EA2]/30 via-[#9E1F63]/25 to-[#F57E25]/25'
+                  : 'border-white/85 bg-gradient-to-r from-[#EFF5FF]/75 via-[#FDF2F8]/75 to-[#FFF7ED]/75 shadow-[0_10px_24px_rgba(11,78,162,0.08)]'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -3331,10 +3310,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           {/* AI JOOD Honest Error State */}
           {aiSearchError && !aiSearchLoading ? (
             <div
-              className={`rounded-[20px] border p-3.5 ${
+              className={`rounded-[20px] border p-3.5 backdrop-blur-xl ${
                 isDark
-                  ? 'border-rose-400/30 bg-rose-950/35 text-rose-100'
-                  : 'border-rose-200 bg-rose-50 text-rose-900'
+                  ? 'border-rose-400/35 bg-rose-950/45 text-rose-100'
+                  : 'border-rose-200/90 bg-rose-50/75 text-rose-900'
               }`}
             >
               <div className="flex items-start gap-2">
@@ -3365,10 +3344,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           {/* AI JOOD Insight Summary Card */}
           {aiSearchResult && !aiSearchLoading && !aiSearchError ? (
             <div
-              className={`rounded-[20px] border p-3 ${
+              className={`rounded-[20px] border p-3 backdrop-blur-xl ${
                 isDark
-                  ? 'border-[#60A5FA]/30 bg-gradient-to-r from-[#0B4EA2]/25 via-[#9E1F63]/20 to-[#F57E25]/20'
-                  : 'border-[#0B4EA2]/20 bg-gradient-to-r from-[#EFF5FF] via-[#FDF2F8] to-[#FFF7ED]'
+                  ? 'border-[#60A5FA]/35 bg-gradient-to-r from-[#0B4EA2]/30 via-[#9E1F63]/25 to-[#F57E25]/25'
+                  : 'border-white/85 bg-gradient-to-r from-[#EFF5FF]/75 via-[#FDF2F8]/75 to-[#FFF7ED]/75 shadow-[0_10px_24px_rgba(11,78,162,0.08)]'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -3410,10 +3389,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
           {!aiSearchLoading && filtered.length === 0 ? (
             <div
-              className={`mt-2 rounded-[22px] border p-6 text-center ${
-                isDark
-                  ? 'border-white/10 bg-[#0D214A] text-slate-200'
-                  : 'border-slate-200/85 bg-white text-slate-600 shadow-[0_8px_22px_rgba(11,78,162,0.05)]'
+              className={`mt-2 rounded-[22px] border p-6 text-center ${glassCardClass} ${
+                isDark ? 'text-slate-200' : 'text-slate-600'
               }`}
             >
               <div
@@ -3467,12 +3444,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') handleOpenOffer(offer.id);
                   }}
-                  className={`group relative cursor-pointer overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${
+                  className={`group relative cursor-pointer overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${glassCardClass} ${
                     isAr ? 'text-right' : 'text-left'
                   } ${
                     isDark
-                      ? 'border-white/15 bg-[#0D214A] shadow-[0_10px_24px_rgba(2,8,23,0.4)] hover:border-white/30'
-                      : 'border-slate-200/85 bg-white shadow-[0_8px_22px_rgba(11,78,162,0.06)] hover:border-[#0B4EA2]/35'
+                      ? 'hover:border-white/30'
+                      : 'hover:border-[#0B4EA2]/35'
                   }`}
                 >
                   {/* Visual Store Hero with Measured Contrast Scrim */}
@@ -3595,12 +3572,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') handleOpenOffer(offer.id);
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl border p-2.5 shadow-xs transition active:scale-[0.99] ${
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl border p-2.5 transition active:scale-[0.99] ${glassCardClass} ${
                     isAr ? 'text-right' : 'text-left'
                   } ${
                     isDark
-                      ? 'border-white/10 bg-[#0D214A] text-white hover:border-white/25'
-                      : 'border-slate-200/80 bg-white text-slate-900 hover:border-[#0B4EA2]/35'
+                      ? 'text-white hover:border-white/25'
+                      : 'text-slate-900 hover:border-[#0B4EA2]/35'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -3691,27 +3668,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     return (
       <div
-        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${
-          isDark
-            ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
-            : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#EFF4FB] text-slate-900'
-        }`}
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
       >
-        {/* Soft Ambient Accents matching Home, Offers & Profile */}
-        <motion.div
-          className={`pointer-events-none absolute -top-10 -right-10 h-44 w-44 rounded-full blur-2xl ${
-            isDark ? 'bg-[#F57E25]/15' : 'bg-[#F57E25]/10'
-          }`}
-          animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.72, 0.45] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className={`pointer-events-none absolute top-24 -left-10 h-36 w-36 rounded-full blur-2xl ${
-            isDark ? 'bg-[#60A5FA]/15' : 'bg-[#0B4EA2]/8'
-          }`}
-          animate={{ scale: [1.04, 0.96, 1.04], opacity: [0.4, 0.65, 0.4] }}
-          transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        {renderGlassOrbs()}
         <svg
           viewBox="0 0 90 70"
           className={`pointer-events-none absolute top-9 right-1 h-20 w-24 ${
@@ -3742,10 +3701,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-xs transition active:scale-95 ${
+            className={`flex h-9 w-9 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
               isDark
-                ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-                : 'border-slate-200/90 bg-white text-[#082B6B] hover:border-[#0B4EA2]/35'
+                ? 'text-white hover:bg-white/20'
+                : 'text-[#082B6B] hover:border-[#0B4EA2]/35 hover:bg-white/80'
             }`}
             aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
           >
@@ -3782,18 +3741,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* Simple Filter & Live Pop-up Preview Bar */}
         <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-2 pb-2">
           <div
-            className={`flex items-center gap-1 rounded-xl border p-1 ${
-              isDark
-                ? 'border-white/10 bg-[#0D214A]/80'
-                : 'border-slate-200/80 bg-white/80'
-            }`}
+            className={`flex items-center gap-1 rounded-xl border p-1 ${glassSubtleClass}`}
           >
             <button
               type="button"
               onClick={() => setAlertsFilter('all')}
               className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
                 alertsFilter === 'all'
-                  ? 'bg-[#0B4EA2] text-white shadow-xs'
+                  ? 'bg-[#0B4EA2]/90 text-white shadow-xs backdrop-blur-md'
                   : isDark
                     ? 'text-slate-300 hover:text-white'
                     : 'text-slate-600 hover:text-slate-900'
@@ -3806,7 +3761,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               onClick={() => setAlertsFilter('unread')}
               className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold tabular-nums transition ${
                 alertsFilter === 'unread'
-                  ? 'bg-[#0B4EA2] text-white shadow-xs'
+                  ? 'bg-[#0B4EA2]/90 text-white shadow-xs backdrop-blur-md'
                   : isDark
                     ? 'text-slate-300 hover:text-white'
                     : 'text-slate-600 hover:text-slate-900'
@@ -3821,10 +3776,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           <button
             type="button"
             onClick={triggerLivePopupAlert}
-            className={`flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold shadow-xs transition active:scale-95 ${
+            className={`flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95 ${glassPillClass} ${
               isDark
-                ? 'border-[#38BDF8]/30 bg-[#0B4EA2]/25 text-[#93C5FD] hover:bg-[#0B4EA2]/40'
-                : 'border-slate-200/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/35'
+                ? 'border-[#38BDF8]/35 text-[#93C5FD] hover:bg-white/15'
+                : 'text-[#0B4EA2] hover:border-[#0B4EA2]/35 hover:bg-white/80'
             }`}
           >
             <Bell className="h-3.5 w-3.5" />
@@ -3836,11 +3791,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         <div className="no-scrollbar relative z-10 flex-1 space-y-2.5 overflow-y-auto px-4 pt-1 pb-4">
           {visibleAlerts.length === 0 ? (
             <div
-              className={`flex flex-col items-center justify-center rounded-2xl border px-5 py-10 text-center ${
-                isDark
-                  ? 'border-white/10 bg-[#0D214A]/70'
-                  : 'border-slate-200/80 bg-white shadow-xs'
-              }`}
+              className={`flex flex-col items-center justify-center rounded-2xl border px-5 py-10 text-center ${glassCardClass}`}
             >
               <div
                 className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
@@ -3895,16 +3846,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   key={alert.id}
                   type="button"
                   onClick={() => handleAlertClick(alert)}
-                  className={`group flex w-full items-start gap-3 rounded-2xl border p-3.5 transition active:scale-[0.99] ${
+                  className={`group flex w-full items-start gap-3 rounded-2xl border p-3.5 backdrop-blur-xl transition active:scale-[0.99] ${
                     isAr ? 'text-right' : 'text-left'
                   } ${
                     alert.unread
                       ? isDark
-                        ? 'border-[#38BDF8]/30 bg-[#0D214A]/95 shadow-sm hover:border-[#38BDF8]/50'
-                        : 'border-[#0B4EA2]/20 bg-white shadow-[0_8px_22px_rgba(11,78,162,0.06)] hover:border-[#0B4EA2]/35'
+                        ? 'border-[#38BDF8]/40 bg-[#0B4EA2]/22 shadow-[0_14px_30px_-8px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] hover:border-[#38BDF8]/60'
+                        : 'border-white/95 bg-white/74 shadow-[0_12px_28px_-6px_rgba(11,78,162,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:border-[#0B4EA2]/35'
                       : isDark
-                        ? 'border-white/10 bg-[#0B1C40]/70 hover:border-white/20'
-                        : 'border-slate-200/80 bg-white/80 hover:border-slate-300'
+                        ? 'border-white/14 bg-white/[0.06] hover:border-white/25'
+                        : 'border-white/75 bg-white/48 hover:border-white/95'
                   }`}
                 >
                   <div className="relative shrink-0">
@@ -4085,35 +4036,15 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       isDark ? 'text-slate-400' : 'text-slate-400'
     }`;
 
-    const groupCardClass = `mt-1.5 overflow-hidden rounded-[22px] border divide-y ${
-      isDark
-        ? 'border-white/10 bg-[#0D214A]/90 divide-white/10 shadow-[0_10px_28px_rgba(2,8,23,0.35)]'
-        : 'border-slate-200/85 bg-white divide-slate-100 shadow-[0_8px_22px_rgba(11,78,162,0.05)]'
+    const groupCardClass = `mt-1.5 overflow-hidden rounded-[22px] border divide-y ${glassCardClass} ${
+      isDark ? 'divide-white/12' : 'divide-white/75'
     }`;
 
     return (
       <div
-        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${
-          isDark
-            ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
-            : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#EFF4FB] text-slate-900'
-        }`}
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
       >
-        {/* Soft Ambient Light Accents */}
-        <motion.div
-          className={`pointer-events-none absolute -top-10 -right-10 h-44 w-44 rounded-full blur-2xl ${
-            isDark ? 'bg-[#F57E25]/15' : 'bg-[#F57E25]/10'
-          }`}
-          animate={{ scale: [1, 1.08, 1], opacity: [0.5, 0.78, 0.5] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.div
-          className={`pointer-events-none absolute top-28 -left-10 h-36 w-36 rounded-full blur-2xl ${
-            isDark ? 'bg-[#9E1F63]/20' : 'bg-[#9E1F63]/8'
-          }`}
-          animate={{ scale: [1.05, 0.96, 1.05], opacity: [0.4, 0.65, 0.4] }}
-          transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        {renderGlassOrbs()}
 
         {/* Subtle Top-Right Coral Dot Matrix */}
         <svg
@@ -4146,10 +4077,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-xs transition ${
+            className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${glassPillClass} ${
               isDark
-                ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
-                : 'border-slate-200/90 bg-white text-[#082B6B] hover:border-[#0B4EA2]/35'
+                ? 'text-white hover:bg-white/20'
+                : 'text-[#082B6B] hover:border-[#0B4EA2]/35 hover:bg-white/80'
             }`}
             aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
           >
@@ -4163,8 +4094,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             {isAr ? 'الملف الشخصي' : 'Profile'}
           </h1>
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${
-              isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[#ECFDF5] text-[#0E4D3A]'
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold ${glassPillClass} ${
+              isDark ? 'text-emerald-300' : 'text-[#0E4D3A]'
             }`}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -4175,11 +4106,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         <div className="no-scrollbar relative z-10 flex-1 space-y-4 overflow-x-clip overflow-y-auto px-4 pt-2 pb-5">
           {/* 1. Digital JOOD Card View (No employee photo) + Add to Wallet */}
           <div
-            className={`overflow-hidden rounded-[24px] border p-2.5 transition-colors ${
-              isDark
-                ? 'border-white/15 bg-[#0D214A]/95 shadow-[0_14px_30px_rgba(2,8,23,0.45)]'
-                : 'border-slate-200/90 bg-white shadow-[0_12px_28px_rgba(11,78,162,0.08)]'
-            }`}
+            className={`overflow-hidden rounded-[24px] border p-2.5 transition-colors ${glassCardClass}`}
           >
             {/* Interactive Digital Pass Surface matching Corporate QF + JOOD Card Layout */}
             <div
@@ -4189,10 +4116,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') onNavigate('digital-card');
               }}
-              className={`group relative cursor-pointer overflow-hidden rounded-[18px] border p-3.5 transition active:scale-[0.99] ${
+              className={`group relative cursor-pointer overflow-hidden rounded-[18px] border p-3.5 backdrop-blur-xl transition active:scale-[0.99] ${
                 isDark
-                  ? 'border-white/15 bg-gradient-to-br from-[#0F2758] via-[#13214B] to-[#1D1545] text-white shadow-md'
-                  : 'border-slate-200/90 bg-gradient-to-br from-[#FFFFFF] via-[#F4F6FA] to-[#E8EDF5] text-slate-900 shadow-sm'
+                  ? 'border-white/20 bg-gradient-to-br from-[#0F2758]/78 via-[#13214B]/74 to-[#1D1545]/78 text-white shadow-[0_12px_28px_rgba(2,6,23,0.45),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                  : 'border-white/90 bg-gradient-to-br from-white/75 via-[#F4F8FF]/68 to-[#EBF2FC]/70 text-slate-900 shadow-[0_10px_24px_rgba(11,78,162,0.09),inset_0_1px_0_rgba(255,255,255,0.95)]'
               }`}
             >
               {/* Subtle Chromatic Top Hairline & Soft Geometric Accent */}
@@ -4206,8 +4133,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               {/* Top Row: Digital Card Tag (start) + QF Logo & 3-Color JOOD Logo (end) */}
               <div className="relative z-10 flex items-center justify-between gap-2 pt-0.5">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase ${
-                    isDark ? 'bg-white/15 text-white/90' : 'bg-[#EFF5FF] text-[#0B4EA2]'
+                  className={`rounded-full border px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase backdrop-blur-md ${
+                    isDark
+                      ? 'border-white/20 bg-white/15 text-white/90'
+                      : 'border-white/85 bg-[#EFF5FF]/80 text-[#0B4EA2]'
                   }`}
                 >
                   {isAr ? 'البطاقة الرقمية' : 'Digital Card'}
@@ -4280,10 +4209,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <button
                 type="button"
                 onClick={() => setShowWalletSheet('google')}
-                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[10.5px] font-bold transition active:scale-[0.98] ${
+                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[10.5px] font-bold transition active:scale-[0.98] ${glassSubtleClass} ${
                   isDark
-                    ? 'border-white/15 bg-white/10 text-white hover:bg-white/15'
-                    : 'border-slate-200 bg-[#F8FAFE] text-[#0B4EA2] hover:border-[#0B4EA2]/35 hover:bg-[#EFF5FF]'
+                    ? 'text-white hover:bg-white/15'
+                    : 'text-[#0B4EA2] hover:border-[#0B4EA2]/35 hover:bg-white/75'
                 }`}
               >
                 <Wallet className="h-3.5 w-3.5 text-[#0B4EA2]" />
@@ -4294,10 +4223,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             {/* Compact Activity Metrics */}
             <div
               className={`mt-2.5 grid grid-cols-3 gap-2 border-t pt-2.5 text-center ${
-                isDark ? 'border-white/10' : 'border-slate-100'
+                isDark ? 'border-white/12' : 'border-white/80'
               }`}
             >
-              <div className={`rounded-xl py-1.5 ${isDark ? 'bg-white/5' : 'bg-[#F8FAFE]'}`}>
+              <div className={`rounded-xl border py-1.5 ${glassSubtleClass}`}>
                 <p
                   className={`font-mono-num text-sm font-extrabold ${
                     isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
@@ -4309,7 +4238,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   {isAr ? 'محفوظة' : 'Offline'}
                 </p>
               </div>
-              <div className={`rounded-xl py-1.5 ${isDark ? 'bg-white/5' : 'bg-[#FDF7FA]'}`}>
+              <div className={`rounded-xl border py-1.5 ${glassSubtleClass}`}>
                 <p
                   className={`font-mono-num text-sm font-extrabold ${
                     isDark ? 'text-[#F472B6]' : 'text-[#9E1F63]'
@@ -4321,7 +4250,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   {isAr ? 'المفضلة' : 'Favorites'}
                 </p>
               </div>
-              <div className={`rounded-xl py-1.5 ${isDark ? 'bg-white/5' : 'bg-[#FFF8F3]'}`}>
+              <div className={`rounded-xl border py-1.5 ${glassSubtleClass}`}>
                 <p className="font-mono-num text-sm font-extrabold text-[#F57E25]">
                   {activeProfile.redemptionsCount}
                 </p>
@@ -4407,9 +4336,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   </div>
                 </div>
                 <div
-                  className={`flex shrink-0 items-center rounded-xl p-0.5 ${
-                    isDark ? 'bg-white/10' : 'bg-slate-100'
-                  }`}
+                  className={`flex shrink-0 items-center rounded-xl border p-0.5 ${glassSubtleClass}`}
                 >
                   <button
                     type="button"
@@ -4484,9 +4411,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   </div>
                 </div>
                 <div
-                  className={`flex shrink-0 items-center rounded-xl p-0.5 ${
-                    isDark ? 'bg-white/10' : 'bg-slate-100'
-                  }`}
+                  className={`flex shrink-0 items-center rounded-xl border p-0.5 ${glassSubtleClass}`}
                 >
                   <button
                     type="button"
@@ -4644,10 +4569,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 showToast(isAr ? 'تم تسجيل الخروج' : 'Signed out');
                 onNavigate('splash');
               }}
-              className={`flex w-full items-center justify-center gap-2 rounded-2xl border py-2.5 text-xs font-bold shadow-xs transition active:scale-[0.99] ${
+              className={`flex w-full items-center justify-center gap-2 rounded-2xl border py-2.5 text-xs font-bold shadow-xs backdrop-blur-lg transition active:scale-[0.99] ${
                 isDark
-                  ? 'border-rose-400/25 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
-                  : 'border-rose-200/80 bg-white text-[#9E1F63] hover:border-rose-300 hover:bg-rose-50/70'
+                  ? 'border-rose-400/30 bg-rose-500/18 text-rose-200 hover:bg-rose-500/28'
+                  : 'border-rose-200/80 bg-white/62 text-[#9E1F63] hover:border-rose-300 hover:bg-rose-50/75'
               }`}
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -4742,10 +4667,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         e.currentTarget.click();
                       }
                     }}
-                    className={`w-full cursor-pointer rounded-[22px] border p-3 shadow-[0_18px_40px_-10px_rgba(8,25,60,0.45)] backdrop-blur-xl transition active:scale-[0.98] ${
+                    className={`w-full cursor-pointer rounded-[22px] border p-3 backdrop-blur-2xl transition active:scale-[0.98] ${
                       isDark
-                        ? 'border-white/20 bg-[#0F234D]/95 text-white'
-                        : 'border-slate-200/90 bg-white/95 text-slate-900'
+                        ? 'border-white/25 bg-[#0F234D]/78 text-white shadow-[0_18px_40px_-10px_rgba(2,6,23,0.65),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                        : 'border-white/90 bg-white/78 text-slate-900 shadow-[0_18px_40px_-10px_rgba(11,78,162,0.22),inset_0_1px_0_rgba(255,255,255,0.95)]'
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -4825,7 +4750,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
         {/* Toast Notification inside Phone */}
         {toastMessage ? (
-          <div className="pointer-events-none absolute top-14 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/95 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-lg">
+          <div className="pointer-events-none absolute top-14 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/20 bg-slate-950/78 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-xl">
             {toastMessage}
           </div>
         ) : null}
@@ -4833,20 +4758,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* Redeem Offer Modal Sheet */}
         {showRedeemSheet ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[2px]"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setShowRedeemSheet(false)}
           >
             <div
-              className={`w-full rounded-t-[28px] p-5 shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
-              }`}
+              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <div
                 className={`mx-auto mb-3 h-1 w-10 rounded-full ${
-                  isDark ? 'bg-white/25' : 'bg-slate-300'
+                  isDark ? 'bg-white/25' : 'bg-slate-300/80'
                 }`}
               />
               <div className="flex items-center justify-between">
@@ -4859,13 +4780,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   className={`rounded-full p-1 ${
                     isDark
                       ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                      : 'text-slate-500 hover:bg-white/70 hover:text-slate-800'
                   }`}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {isAr ? 'أبرز رمز التحقق هذا للكاشير في ' : 'Present this cashier verification code at '}
                 <strong className={isDark ? 'text-white' : 'text-slate-800'}>
                   {activeOffer.brand}
@@ -4873,9 +4794,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 .
               </p>
               <div
-                className={`mt-4 flex flex-col items-center rounded-2xl p-4 ${
-                  isDark ? 'border border-white/10 bg-[#081633]' : 'bg-[#F5F7FA]'
-                }`}
+                className={`mt-4 flex flex-col items-center rounded-2xl border p-4 ${glassSubtleClass}`}
               >
                 <div className="rounded-xl bg-white p-2">
                   <QrCodeSvg seed={qrSeed + 3} className="h-32 w-32" />
@@ -4905,20 +4824,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* Gift Offer Sheet */}
         {showGiftSheet ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[2px]"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setShowGiftSheet(false)}
           >
             <div
-              className={`w-full rounded-t-[28px] p-5 shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
-              }`}
+              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <div
                 className={`mx-auto mb-3 h-1 w-10 rounded-full ${
-                  isDark ? 'bg-white/25' : 'bg-slate-300'
+                  isDark ? 'bg-white/25' : 'bg-slate-300/80'
                 }`}
               />
               <div className="flex items-center justify-between">
@@ -4931,13 +4846,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   className={`rounded-full p-1 ${
                     isDark
                       ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-400 hover:bg-slate-100'
+                      : 'text-slate-500 hover:bg-white/70'
                   }`}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {isAr
                   ? `شارك قسيمة لمرة واحدة (${activeOffer.headline}) لدى ${activeOffer.brand} مع أحد أفراد العائلة والأصدقاء.`
                   : `Share a one-time ${activeOffer.headline} pass for ${activeOffer.brand} with a Family & Friends member.`}
@@ -4951,10 +4866,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     ? 'البريد الإلكتروني أو رقم عضوية جود للمستلم'
                     : 'Recipient email or JOOD Member ID'
                 }
-                className={`mt-3 w-full rounded-xl border px-3 py-2.5 text-xs focus:outline-none ${
+                className={`mt-3 w-full rounded-xl border px-3 py-2.5 text-xs focus:outline-none ${glassSubtleClass} ${
                   isDark
-                    ? 'border-white/15 bg-[#081633] text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
-                    : 'border-slate-200 bg-white text-slate-900 focus:border-[#0B3B8C]'
+                    ? 'text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
+                    : 'text-slate-900 placeholder:text-slate-400 focus:border-[#0B3B8C]'
                 }`}
               />
               <button
@@ -4984,20 +4899,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* Wallet Preview Sheet */}
         {showWalletSheet ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[2px]"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setShowWalletSheet(null)}
           >
             <div
-              className={`w-full rounded-t-[28px] p-5 shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
-              }`}
+              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <div
                 className={`mx-auto mb-3 h-1 w-10 rounded-full ${
-                  isDark ? 'bg-white/25' : 'bg-slate-300'
+                  isDark ? 'bg-white/25' : 'bg-slate-300/80'
                 }`}
               />
               <div className="flex items-center justify-between">
@@ -5016,17 +4927,17 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   className={`rounded-full p-1 ${
                     isDark
                       ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-400 hover:bg-slate-100'
+                      : 'text-slate-500 hover:bg-white/70'
                   }`}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <div
-                className={`mt-3 rounded-2xl border p-4 ${
+                className={`mt-3 rounded-2xl border p-4 backdrop-blur-xl ${
                   isDark
-                    ? 'border-white/15 bg-gradient-to-br from-[#0F2758] via-[#13214B] to-[#1D1545] text-white'
-                    : 'border-slate-200/90 bg-gradient-to-br from-[#FFFFFF] via-[#F4F6FA] to-[#E8EDF5] text-slate-900'
+                    ? 'border-white/20 bg-gradient-to-br from-[#0F2758]/78 via-[#13214B]/74 to-[#1D1545]/78 text-white'
+                    : 'border-white/90 bg-gradient-to-br from-white/75 via-[#F4F8FF]/68 to-[#EBF2FC]/70 text-slate-900'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -5091,21 +5002,17 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* AI JOOD Simple Conversational Concierge Sheet */}
         {showAiFinder ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[3px]"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setShowAiFinder(false)}
           >
             <div
-              className={`flex h-[82%] w-full flex-col overflow-hidden rounded-t-[30px] shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-gradient-to-b from-[#0D214A] to-[#081633] text-white'
-                  : 'bg-gradient-to-b from-[#FFFFFF] to-[#F6F9FE] text-slate-900'
-              }`}
+              className={`flex h-[82%] w-full flex-col overflow-hidden rounded-t-[30px] ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Compact Sticky Sheet Header */}
               <div
                 className={`flex items-center justify-between border-b px-4 pt-3 pb-2.5 ${
-                  isDark ? 'border-white/10' : 'border-slate-200/70'
+                  isDark ? 'border-white/15' : 'border-white/80'
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -5135,10 +5042,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     <button
                       type="button"
                       onClick={clearAiSearch}
-                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                      className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${glassPillClass} ${
                         isDark
-                          ? 'bg-white/10 text-slate-200 hover:bg-white/20'
-                          : 'bg-slate-100 text-[#0B4EA2] hover:bg-slate-200'
+                          ? 'text-slate-200 hover:bg-white/20'
+                          : 'text-[#0B4EA2] hover:bg-white/80'
                       }`}
                     >
                       {isAr ? 'جديد' : 'New'}
@@ -5150,7 +5057,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     className={`rounded-full p-1.5 transition ${
                       isDark
                         ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                        : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                        : 'text-slate-500 hover:bg-white/70 hover:text-slate-800'
                     }`}
                     aria-label={isAr ? 'إغلاق' : 'Close'}
                   >
@@ -5211,10 +5118,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           key={opt.label}
                           type="button"
                           onClick={() => void runAiJoodSearch(opt.prompt)}
-                          className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-[11px] font-bold transition active:scale-95 ${
+                          className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-[11px] font-bold transition active:scale-95 ${glassSubtleClass} ${
                             isDark
-                              ? 'border-white/10 bg-white/5 text-slate-100 hover:border-white/25 hover:bg-white/10'
-                              : 'border-slate-200/90 bg-white text-[#082B6B] shadow-2xs hover:border-[#9E1F63]/40'
+                              ? 'text-slate-100 hover:border-white/25 hover:bg-white/12'
+                              : 'text-[#082B6B] hover:border-[#9E1F63]/40 hover:bg-white/75'
                           }`}
                         >
                           <span className="text-sm leading-none">{opt.emoji}</span>
@@ -5243,10 +5150,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         <div className="flex items-start gap-2">
                           <JoodRoboMascot size="xs" state="happy" className="mt-0.5 h-6 w-6" />
                           <div
-                            className={`max-w-[86%] rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-[11.5px] leading-relaxed font-medium whitespace-pre-line ${
-                              isDark
-                                ? 'border border-white/10 bg-white/10 text-slate-100'
-                                : 'border border-slate-200/80 bg-white text-[#082B6B] shadow-2xs'
+                            className={`max-w-[86%] rounded-2xl rounded-tl-sm border px-3.5 py-2.5 text-[11.5px] leading-relaxed font-medium whitespace-pre-line ${glassSubtleClass} ${
+                              isDark ? 'text-slate-100' : 'text-[#082B6B]'
                             }`}
                           >
                             {msg.text}
@@ -5267,13 +5172,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                                     setShowAiFinder(false);
                                     handleOpenOffer(rec.id);
                                   }}
-                                  className={`flex w-full items-center justify-between gap-2 rounded-2xl border p-2.5 transition hover:border-[#F57E25] active:scale-[0.99] ${
+                                  className={`flex w-full items-center justify-between gap-2 rounded-2xl border p-2.5 transition hover:border-[#F57E25] active:scale-[0.99] ${glassCardClass} ${
                                     isAr ? 'text-right' : 'text-left'
-                                  } ${
-                                    isDark
-                                      ? 'border-white/10 bg-[#0D214A] text-white'
-                                      : 'border-slate-200/90 bg-white text-slate-900 shadow-2xs'
-                                  }`}
+                                  } ${isDark ? 'text-white' : 'text-slate-900'}`}
                                 >
                                   <div className="flex min-w-0 items-center gap-2.5">
                                     <span
@@ -5318,10 +5219,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                                 key={q}
                                 type="button"
                                 onClick={() => void runAiJoodSearch(q)}
-                                className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition active:scale-95 ${
+                                className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition active:scale-95 ${glassPillClass} ${
                                   isDark
-                                    ? 'border-[#60A5FA]/30 bg-[#0B4EA2]/25 text-[#93C5FD] hover:bg-[#0B4EA2]/40'
-                                    : 'border-[#0B4EA2]/20 bg-[#EFF5FF] text-[#0B4EA2] hover:border-[#0B4EA2]/50'
+                                    ? 'border-[#60A5FA]/35 text-[#93C5FD] hover:bg-[#0B4EA2]/30'
+                                    : 'text-[#0B4EA2] hover:border-[#0B4EA2]/50'
                                 }`}
                               >
                                 {q}
@@ -5338,8 +5239,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   <div className="flex items-center gap-2">
                     <JoodRoboMascot size="xs" state="thinking" className="h-6 w-6" />
                     <div
-                      className={`rounded-2xl rounded-tl-sm px-3.5 py-2 text-[11px] font-semibold ${
-                        isDark ? 'bg-white/10 text-slate-200' : 'bg-white text-[#082B6B] shadow-2xs'
+                      className={`rounded-2xl rounded-tl-sm border px-3.5 py-2 text-[11px] font-semibold ${glassSubtleClass} ${
+                        isDark ? 'text-slate-200' : 'text-[#082B6B]'
                       }`}
                     >
                       {isAr ? 'جود الذكي يكتب...' : 'AI JOOD is checking...'}
@@ -5350,8 +5251,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
               {/* Sticky Bottom Chat Input */}
               <div
-                className={`border-t p-3 ${
-                  isDark ? 'border-white/10 bg-[#081633]' : 'border-slate-200/80 bg-white'
+                className={`border-t p-3 backdrop-blur-xl ${
+                  isDark ? 'border-white/15 bg-[#081633]/65' : 'border-white/80 bg-white/55'
                 }`}
               >
                 <form
@@ -5360,11 +5261,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     if (!aiChatInput.trim()) return;
                     void runAiJoodSearch(aiChatInput);
                   }}
-                  className="rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] p-[1.5px]"
+                  className="rounded-2xl bg-gradient-to-r from-[#0B4EA2]/85 via-[#9E1F63]/85 to-[#F57E25]/85 p-[1.5px]"
                 >
                   <div
-                    className={`flex items-center gap-2 rounded-[14.5px] px-3 py-1.5 ${
-                      isDark ? 'bg-[#0D214A]' : 'bg-white'
+                    className={`flex items-center gap-2 rounded-[14.5px] px-3 py-1.5 backdrop-blur-xl ${
+                      isDark ? 'bg-[#0B1E47]/78' : 'bg-white/80'
                     }`}
                   >
                     <input
@@ -5404,15 +5305,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* Family & Friends Sheet */}
         {showFamilySheet ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-slate-950/55"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setShowFamilySheet(false)}
           >
             <div
-              className={`w-full rounded-t-[28px] p-5 shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
-              }`}
+              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
@@ -5428,24 +5325,20 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   className={`rounded-full p-1 ${
                     isDark
                       ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-400 hover:bg-slate-100'
+                      : 'text-slate-500 hover:bg-white/70'
                   }`}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {isAr
                   ? 'شارك مزايا جود مع ما يصل إلى 3 من أفراد عائلتك المؤهلين ضمن حسابك في مؤسسة قطر.'
                   : 'Share JOOD privileges with up to 3 eligible family members under your QF account.'}
               </p>
               <div className="mt-3 space-y-2">
                 <div
-                  className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 ${
-                    isDark
-                      ? 'border-white/10 bg-[#081633]'
-                      : 'border-slate-200/80 bg-[#F8FAFD]'
-                  }`}
+                  className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 ${glassSubtleClass}`}
                 >
                   <div>
                     <p className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -5484,15 +5377,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* JOOD Games / Bonus Privilege Sheet */}
         {showGamesSheet ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-slate-950/55"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setShowGamesSheet(false)}
           >
             <div
-              className={`w-full rounded-t-[28px] p-5 shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
-              }`}
+              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
@@ -5508,23 +5397,19 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   className={`rounded-full p-1 ${
                     isDark
                       ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-400 hover:bg-slate-100'
+                      : 'text-slate-500 hover:bg-white/70'
                   }`}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {isAr
                   ? 'جرب السحب الأسبوعي للأعضاء للحصول على مكافأة فورية للضيافة أو القهوة.'
                   : 'Try your weekly member spin for an instant bonus dining or coffee perk.'}
               </p>
               <div
-                className={`mt-3 rounded-2xl border p-4 text-center ${
-                  isDark
-                    ? 'border-white/10 bg-gradient-to-br from-[#081633] via-[#0B1E45] to-[#171238]'
-                    : 'border-slate-200/80 bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFE] to-[#EEF4FB]'
-                }`}
+                className={`mt-3 rounded-2xl border p-4 text-center ${glassSubtleClass}`}
               >
                 <p className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
                   {bonusWon
@@ -5558,20 +5443,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* Support Request Sheet */}
         {showSupportSheet ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-slate-950/55"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setShowSupportSheet(false)}
           >
             <div
-              className={`w-full rounded-t-[28px] p-5 shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
-              }`}
+              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <div
                 className={`mx-auto mb-3 h-1 w-10 rounded-full ${
-                  isDark ? 'bg-white/25' : 'bg-slate-300'
+                  isDark ? 'bg-white/25' : 'bg-slate-300/80'
                 }`}
               />
               <div className="flex items-center justify-between">
@@ -5587,13 +5468,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   className={`rounded-full p-1 ${
                     isDark
                       ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-400 hover:bg-slate-100'
+                      : 'text-slate-500 hover:bg-white/70'
                   }`}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className={`mt-1 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className={`mt-1 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {isAr
                   ? `هل تحتاج إلى مساعدة بشأن عرض أو بطاقة جود (${activeProfile.memberId})؟`
                   : `Need assistance with a merchant offer or your JOOD card (${activeProfile.memberId})?`}
@@ -5611,12 +5492,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     key={topic.id}
                     type="button"
                     onClick={() => setSupportTopic(topic.id)}
-                    className={`rounded-xl px-2.5 py-1.5 text-[10.5px] font-bold transition ${
+                    className={`rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold transition ${
                       supportTopic === topic.id
-                        ? 'bg-[#0B4EA2] text-white'
-                        : isDark
-                          ? 'bg-white/10 text-slate-200 hover:bg-white/15'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        ? 'border-[#0B4EA2] bg-[#0B4EA2]/90 text-white'
+                        : `${glassPillClass} ${
+                            isDark
+                              ? 'text-slate-200 hover:bg-white/15'
+                              : 'text-slate-600 hover:bg-white/80'
+                          }`
                     }`}
                   >
                     {topic.label}
@@ -5632,10 +5515,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     ? 'اشرح كيف يمكن لفريق دعم جود مساعدتك...'
                     : 'Describe how our JOOD support team can assist you...'
                 }
-                className={`mt-3 w-full resize-none rounded-2xl border p-3 text-xs focus:outline-none ${
+                className={`mt-3 w-full resize-none rounded-2xl border p-3 text-xs focus:outline-none ${glassSubtleClass} ${
                   isDark
-                    ? 'border-white/15 bg-[#081633] text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
-                    : 'border-slate-200 bg-white text-slate-800 placeholder:text-slate-400 focus:border-[#0B4EA2]'
+                    ? 'text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
+                    : 'text-slate-800 placeholder:text-slate-400 focus:border-[#0B4EA2]'
                 }`}
               />
               <button
@@ -5661,20 +5544,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* About JOOD / Privacy Policy / Terms of Service Sheet */}
         {profileDocSheet ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-slate-950/55"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setProfileDocSheet(null)}
           >
             <div
-              className={`w-full rounded-t-[28px] p-5 shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
-              }`}
+              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <div
                 className={`mx-auto mb-3 h-1 w-10 rounded-full ${
-                  isDark ? 'bg-white/25' : 'bg-slate-300'
+                  isDark ? 'bg-white/25' : 'bg-slate-300/80'
                 }`}
               />
               <div className="flex items-center justify-between">
@@ -5801,15 +5680,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {/* Internal Advertisement Detail Sheet */}
         {activeInternalAd ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-slate-950/55"
+            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setActiveInternalAd(null)}
           >
             <div
-              className={`w-full rounded-t-[28px] p-5 shadow-2xl ${
-                isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
-              }`}
+              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
