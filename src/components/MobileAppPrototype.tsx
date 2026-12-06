@@ -25,6 +25,7 @@ import {
   QrCodeSvg,
   TransparentQfLogo,
 } from './JoodBrand';
+import { OfflineIndicator, PWAInstallButton } from './PWAInstallButton';
 import {
   AlertCircle,
   ArrowRight,
@@ -830,28 +831,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
   const statusTextColor = isDarkStatus ? 'text-white' : 'text-slate-900';
 
-  const renderStatusBar = (customTextClass?: string) => (
-    <div
-      dir="ltr"
-      className={`relative z-20 flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-semibold select-none ${
-        customTextClass ?? statusTextColor
-      }`}
-    >
-      <span className="font-mono-num tracking-tight">9:41</span>
-      {/* Dynamic Island notch */}
-      <div className="h-[22px] w-[86px] rounded-full bg-black/95 shadow-inner" />
-      <div className="flex items-center gap-1.5">
-        <div className="flex items-end gap-[1.5px]">
-          <span className="h-1.5 w-[2px] rounded-full bg-current" />
-          <span className="h-2 w-[2px] rounded-full bg-current" />
-          <span className="h-2.5 w-[2px] rounded-full bg-current" />
-          <span className="h-3 w-[2px] rounded-full bg-current opacity-60" />
-        </div>
-        <div className="flex h-2.5 w-4.5 items-center rounded-[3px] border border-current p-[1.5px]">
-          <div className="h-full w-3 rounded-[1px] bg-current" />
-        </div>
-      </div>
-    </div>
+  const renderStatusBar = (_customTextClass?: string) => (
+    <div className="relative z-20 shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))]" />
   );
 
   const renderBottomNav = () => {
@@ -871,7 +852,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     return (
       <div
-        className={`relative z-20 border-t px-2.5 pt-2 pb-3 backdrop-blur-2xl transition-colors ${
+        className={`relative z-20 border-t px-2.5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-2xl transition-colors ${
           isDark
             ? 'border-white/18 bg-[#08173A]/68 text-slate-200 shadow-[0_-10px_28px_rgba(2,6,23,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]'
             : 'border-white/85 bg-white/62 text-slate-900 shadow-[0_-10px_28px_rgba(11,78,162,0.08),inset_0_1px_0_rgba(255,255,255,0.95)]'
@@ -956,12 +937,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             );
           })}
         </div>
-        {/* iOS Home indicator */}
-        <div
-          className={`mx-auto mt-2 h-1 w-28 rounded-full ${
-            isDark ? 'bg-white/25' : 'bg-slate-900/15'
-          }`}
-        />
       </div>
     );
   };
@@ -1194,11 +1169,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 ? 'بدعم من إدارة المشتريات في مؤسسة قطر'
                 : 'Powered by Qatar Foundation Procurement'}
             </p>
-            <div
-              className={`mx-auto mt-2.5 h-1 w-28 rounded-full ${
-                isDark ? 'bg-white/25' : 'bg-slate-900/15'
-              }`}
-            />
           </div>
         </div>
       </div>
@@ -1297,8 +1267,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
         {/* Scrollable Content */}
         <div className="no-scrollbar relative z-10 flex-1 overflow-x-clip overflow-y-auto px-4 pt-3 pb-4">
-          {/* Dynamic Time-Based Greeting with Inline JOOD Logo */}
-          <div className="relative flex items-center">
+          {/* Dynamic Time-Based Greeting with Inline JOOD Logo + Optional PWA Install */}
+          <div className="relative flex items-center justify-between gap-2">
             <h1
               className={`flex flex-wrap items-baseline gap-2 text-[22px] leading-tight font-extrabold tracking-tight ${
                 isDark ? 'text-white' : 'text-[#082B6B]'
@@ -1330,6 +1300,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 {getJoodTimePeriod()} {activeProfile.firstName}
               </span>
             </h1>
+            <PWAInstallButton
+              variant="pill"
+              isDark={isDark}
+              isAr={isAr}
+              onToast={showToast}
+            />
           </div>
 
           {/* AI JOOD Smart Search Bar */}
@@ -2460,7 +2436,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           <Wallet className="h-4 w-4" />
           <span>{isAr ? 'إضافة إلى Google Wallet' : 'Add to Google Wallet'}</span>
         </button>
-        <div className="mx-auto mt-2 h-1 w-28 rounded-full bg-white/30" />
       </div>
     </div>
   );
@@ -4518,6 +4493,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   />
                 </button>
               </div>
+
+              <PWAInstallButton
+                variant="row"
+                isDark={isDark}
+                isAr={isAr}
+                onToast={showToast}
+              />
             </div>
           </div>
 
@@ -4604,13 +4586,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className={`relative mx-auto h-[740px] w-[356px] overflow-clip rounded-[48px] border-[10px] border-[#111318] bg-[#082B6B] shadow-[0_28px_70px_-15px_rgba(8,25,60,0.45)] select-none ${
+      className={`relative mx-auto h-[100dvh] w-full overflow-clip bg-[#082B6B] select-none sm:h-[min(812px,94dvh)] sm:w-[390px] sm:rounded-[36px] sm:border sm:border-white/75 sm:shadow-[0_28px_70px_-15px_rgba(8,25,60,0.32)] ${
         isAr ? 'font-arabic' : ''
       } ${pinMode ? 'cursor-crosshair' : ''}`}
       onClick={handlePhoneClickForPin}
     >
       {/* Screen Content */}
-      <div className="relative h-full w-full overflow-clip rounded-[38px]">
+      <div className="relative h-full w-full overflow-clip sm:rounded-[35px]">
         {currentScreen === 'splash' && renderSplash()}
         {currentScreen === 'login' && renderLogin()}
         {currentScreen === 'home' && renderHome()}
@@ -4619,6 +4601,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {currentScreen === 'offers' && renderOffersCatalog()}
         {currentScreen === 'alerts' && renderAlerts()}
         {currentScreen === 'profile' && renderProfile()}
+
+        <OfflineIndicator isAr={isAr} />
 
         {/* Live Popping Push Notification Banner */}
         <AnimatePresence>
@@ -4636,7 +4620,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   animate={{ y: 0, opacity: 1, scale: 1 }}
                   exit={{ y: -96, opacity: 0, scale: 0.96 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  className="absolute inset-x-3 top-10 z-50"
+                  className="absolute inset-x-3 top-3 z-50"
                 >
                   <div
                     role="button"
@@ -4750,7 +4734,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
         {/* Toast Notification inside Phone */}
         {toastMessage ? (
-          <div className="pointer-events-none absolute top-14 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/20 bg-slate-950/78 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-xl">
+          <div className="pointer-events-none absolute top-5 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/20 bg-slate-950/78 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-xl">
             {toastMessage}
           </div>
         ) : null}

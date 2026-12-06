@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#082B6B" />
+      <stop offset="55%" stop-color="#0B4EA2" />
+      <stop offset="100%" stop-color="#1E1B4B" />
+    </linearGradient>
+    <radialGradient id="glowOrange" cx="85%" cy="15%" r="55%">
+      <stop offset="0%" stop-color="#F57E25" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#F57E25" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowPlum" cx="15%" cy="85%" r="55%">
+      <stop offset="0%" stop-color="#9E1F63" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#9E1F63" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0B4EA2" />
+      <stop offset="50%" stop-color="#9E1F63" />
+      <stop offset="100%" stop-color="#F57E25" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <rect width="512" height="512" rx="112" fill="url(#glowOrange)" />
+  <rect width="512" height="512" rx="112" fill="url(#glowPlum)" />
+
+  <!-- Frosted Glass Card Surface -->
+  <rect x="64" y="96" width="384" height="320" rx="56" fill="#FFFFFF" fill-opacity="0.96" />
+  <rect x="116" y="344" width="280" height="12" rx="6" fill="url(#accentBar)" />
+
+  <!-- Interlocking Tri-Color JOOD Rings -->
+  <circle cx="208" cy="212" r="56" fill="none" stroke="#9E1F63" stroke-width="26" />
+  <circle cx="304" cy="212" r="56" fill="none" stroke="#F57E25" stroke-width="26" />
+  <circle cx="256" cy="212" r="18" fill="#0B4EA2" />
+
+  <!-- Wordmark Accent -->
+  <text x="256" y="318" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="60" font-weight="800" letter-spacing="-2" fill="#082B6B">JOOD</text>
+</svg>
