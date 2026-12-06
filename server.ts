@@ -42,6 +42,12 @@ async function startServer() {
       const savedIds = Array.isArray(req.body?.savedIds)
         ? (req.body.savedIds.filter((id: unknown) => typeof id === 'string') as string[])
         : [];
+      const contextOfferIds = Array.isArray(req.body?.contextOfferIds)
+        ? (req.body.contextOfferIds.filter((id: unknown) => typeof id === 'string') as string[])
+        : [];
+      const chatHistory = Array.isArray(req.body?.chatHistory)
+        ? (req.body.chatHistory.slice(-6) as { role: string; text: string }[])
+        : [];
 
       if (!rawQuery || rawQuery.length > 280) {
         return res.status(400).json({
@@ -70,10 +76,12 @@ async function startServer() {
           headline: offer.headline,
           subline: `${offer.subline} / ${loc.subline}`,
           location: `${offer.location} / ${loc.location}`,
+          distance: offer.distanceLabel ?? offer.nearbyLabel ?? '',
+          openingHours: offer.hours ?? 'Daily 9:00 AM – 11:00 PM',
+          terms: `${offer.terms} / ${loc.terms}`,
           description: offer.description,
           tags: offer.collectionTags ?? [],
           highlightMeta: offer.highlightMeta ?? '',
-          nearbyLabel: offer.nearbyLabel ?? '',
           isSavedOffline: savedIds.includes(offer.id),
         };
       });
@@ -81,15 +89,15 @@ async function startServer() {
       const requestConfig = {
         systemInstruction:
           language === 'ar'
-            ? 'أنت مساعد جود الذكي (AI JOOD) لبرنامج امتيازات مؤسسة قطر. حلّل طلب المستخدم باللغة العربية أو الإنجليزية واختر أفضل العروض المطابقة فقط من قائمة availableOffers باستخدام معرفاتها الدقيقة (id). اكتب ملخصاً موجزاً ودافئاً من جملة واحدة باللغة العربية، واذكر سبباً مختصراً (3 إلى 7 كلمات) لكل عرض مختار، واقترح 3 عبارات بحث قصيرة للمتابعة باللغة العربية. إذا لم يوجد تطابق مباشر فأرجع قائمة matches فارغة مع نصيحة لطيفة.'
-            : 'You are AI JOOD, the smart privilege concierge for Qatar Foundation members. Analyze the user natural-language query and pick the best matching offers strictly from availableOffers using their exact id values, ranked by relevance. Write a concise 1-sentence summary in English, a short 3-to-7-word match reason for each chosen offer, and 3 short follow-up search prompts. If nothing matches, return an empty matches array with a helpful 1-sentence summary.',
+            ? 'أنت مساعد جود الذكي (AI JOOD) لبرنامج امتيازات مؤسسة قطر. قد يطلب المستخدم توصية حسب مزاجه، ثم يسأل أسئلة متابعة مباشرة مثل: كم يبعد المتجر؟ أو ما هي ساعات العمل؟ أو كيف أستخدم العرض؟. إذا كان سؤال المستخدم متابعةً عن العروض النشطة في activeContextOfferIds (مثل المسافة أو أوقات الدوام أو طريقة الاسترداد)، فأجب مباشرة وباختصار ووضوح في حقل summary باستخدام بيانات distance و openingHours و terms من availableOffers، ويمكنك ترك قائمة matches فارغة إذا لم يطلب عروضاً جديدة. أما إذا طلب عروضاً جديدة فاختر أفضل العروض المطابقة باستخدام معرفاتها الدقيقة (id)، واقترح 2 إلى 3 أسئلة متابعة قصيرة.'
+            : 'You are AI JOOD, a simple conversational privilege concierge for Qatar Foundation members. A user may first ask by mood/need (e.g. stressed, coffee, shopping), and then ask natural follow-up questions like "how far is the shop?", "what is the branch timing?", or "how do I redeem?". If the user is asking a follow-up question about the activeContextOfferIds (such as distance, opening hours, location, or redemption terms), answer directly and concisely in summary using the exact distance, openingHours, location, and terms from availableOffers (you may leave matches empty if no new offers are requested). If they ask for offer recommendations, pick matching offers strictly from availableOffers using exact id values. Always provide 2-3 helpful short followUpSuggestions.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
             summary: {
               type: Type.STRING,
-              description: 'One concise sentence summarizing the AI search results.',
+              description: 'Concise conversational answer or summary (1-3 short sentences or bullet lines).',
             },
             suggestedCategory: {
               type: Type.STRING,
@@ -116,7 +124,7 @@ async function startServer() {
               items: {
                 type: Type.STRING,
               },
-              description: 'Up to 3 short natural-language follow-up search queries.',
+              description: 'Up to 3 short natural-language follow-up questions.',
             },
           },
         },
@@ -125,6 +133,8 @@ async function startServer() {
       const contentsPayload = JSON.stringify({
         userQuery: rawQuery,
         preferredLanguage: language,
+        activeContextOfferIds: contextOfferIds,
+        recentConversation: chatHistory,
         availableOffers: catalogContext,
       });
 

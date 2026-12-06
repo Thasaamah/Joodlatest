@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AR_MEMBER_COPY,
   AlertItem,
   ClientComment,
   INITIAL_ALERTS,
+  LIVE_DEMO_ALERTS,
   MEMBER_PROFILE,
   OFFERS_DATA,
   OfferItem,
@@ -17,6 +18,7 @@ import {
   AnimatedLightLoginHeader,
   AnimatedLightSplashContent,
   GeometricRingsBackdrop,
+  JoodRoboMascot,
   JoodWordmark,
   MicrosoftLogo,
   ModernMallOfQatarBanner,
@@ -112,6 +114,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   ]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(['nike-store']);
   const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
+  const [alertsFilter, setAlertsFilter] = useState<'all' | 'unread'>('all');
+  const [livePopupAlert, setLivePopupAlert] = useState<AlertItem | null>(null);
+  const livePopupIndexRef = useRef(0);
+  const autoPoppedOnAlertsRef = useRef(false);
+  const livePopupTimerRef = useRef<number | null>(null);
   const [countdown, setCountdown] = useState(42);
   const [qrSeed, setQrSeed] = useState(1);
   const [homeOfferTab, setHomeOfferTab] = useState<
@@ -173,6 +180,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   );
   const [showCardMenu, setShowCardMenu] = useState(false);
   const [giftRecipient, setGiftRecipient] = useState('');
+  const [showVendorFlierModal, setShowVendorFlierModal] = useState(false);
+  const [showNavigationModal, setShowNavigationModal] = useState(false);
   const [aiSearchResult, setAiSearchResult] = useState<{
     query: string;
     summary: string;
@@ -183,6 +192,18 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   } | null>(null);
   const [aiSearchLoading, setAiSearchLoading] = useState(false);
   const [aiSearchError, setAiSearchError] = useState<string | null>(null);
+  const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatContextOfferIds, setAiChatContextOfferIds] = useState<string[]>([]);
+  const [aiChatMessages, setAiChatMessages] = useState<
+    {
+      id: string;
+      role: 'user' | 'assistant';
+      text: string;
+      matches?: { offerId: string; reason: string }[];
+      followUps?: string[];
+    }[]
+  >([]);
+  const aiChatScrollRef = useRef<HTMLDivElement | null>(null);
   const aiRequestSeqRef = useRef(0);
   const [loginIdentifier, setLoginIdentifier] = useState(MEMBER_PROFILE.email);
   const [loginPassword, setLoginPassword] = useState('••••••••••');
@@ -222,6 +243,41 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  const triggerLivePopupAlert = () => {
+    if (livePopupTimerRef.current) {
+      window.clearTimeout(livePopupTimerRef.current);
+    }
+    const template = LIVE_DEMO_ALERTS[livePopupIndexRef.current % LIVE_DEMO_ALERTS.length];
+    livePopupIndexRef.current += 1;
+
+    const nextAlert: AlertItem = { ...template, unread: true };
+    setAlerts((prev) => [nextAlert, ...prev.filter((a) => a.id !== nextAlert.id)]);
+    setLivePopupAlert(nextAlert);
+
+    livePopupTimerRef.current = window.setTimeout(() => {
+      setLivePopupAlert(null);
+      livePopupTimerRef.current = null;
+    }, 6000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (livePopupTimerRef.current) {
+        window.clearTimeout(livePopupTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (currentScreen === 'alerts' && !autoPoppedOnAlertsRef.current) {
+      autoPoppedOnAlertsRef.current = true;
+      const t = window.setTimeout(() => {
+        triggerLivePopupAlert();
+      }, 600);
+      return () => window.clearTimeout(t);
+    }
+  }, [currentScreen]);
 
   // Auto-advance Our Offers carousel on Home every 3.5 seconds
   useEffect(() => {
@@ -383,12 +439,23 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     onNavigate('offer-details');
   };
 
+  useEffect(() => {
+    if (!showAiFinder) return;
+    const el = aiChatScrollRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
+  }, [aiChatMessages, aiSearchLoading, showAiFinder]);
+
   const clearAiSearch = () => {
     aiRequestSeqRef.current += 1;
     setSearchQuery('');
+    setAiChatInput('');
     setAiSearchResult(null);
     setAiSearchError(null);
     setAiSearchLoading(false);
+    setAiChatMessages([]);
+    setAiChatContextOfferIds([]);
   };
 
   const runAiJoodSearch = async (
@@ -408,8 +475,17 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     }
 
     const requestSeq = ++aiRequestSeqRef.current;
+    const activeContextIds =
+      aiChatContextOfferIds.length > 0
+        ? aiChatContextOfferIds
+        : aiSearchResult?.matches.map((m) => m.offerId) ?? [];
+
     setSearchQuery(trimmed);
+    setAiChatInput('');
     setAiSearchError(null);
+
+    const userMsgId = `u-${Date.now()}-${requestSeq}`;
+    setAiChatMessages((prev) => [...prev, { id: userMsgId, role: 'user', text: trimmed }]);
 
     if (options?.navigateToOffers) {
       setCatalogCollection('all');
@@ -418,21 +494,44 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       onNavigate('offers');
     }
 
-    const demoMatch = matchClientDemoMood(trimmed, targetLang);
+    const demoMatch = matchClientDemoMood(trimmed, targetLang, activeContextIds);
     if (demoMatch) {
       setAiSearchLoading(false);
       setCatalogCollection('all');
       setCategoryFilter('All');
       setFavoritesOnly(false);
       setCatalogSort('curated');
-      setAiSearchResult({
-        query: trimmed,
-        summary: demoMatch.summary,
-        suggestedCategory: demoMatch.suggestedCategory,
-        matches: demoMatch.matches,
-        followUpSuggestions: demoMatch.followUpSuggestions,
-        source: 'demo',
-      });
+
+      if (demoMatch.matches.length > 0) {
+        setAiChatContextOfferIds(demoMatch.matches.map((m) => m.offerId));
+        setAiSearchResult({
+          query: trimmed,
+          summary: demoMatch.summary,
+          suggestedCategory: demoMatch.suggestedCategory,
+          matches: demoMatch.matches,
+          followUpSuggestions: demoMatch.followUpSuggestions,
+          source: 'demo',
+        });
+      } else if (aiSearchResult) {
+        setAiSearchResult({
+          ...aiSearchResult,
+          query: trimmed,
+          summary: demoMatch.summary,
+          followUpSuggestions: demoMatch.followUpSuggestions,
+          source: 'demo',
+        });
+      }
+
+      setAiChatMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}-${requestSeq}`,
+          role: 'assistant',
+          text: demoMatch.summary,
+          matches: demoMatch.matches,
+          followUps: demoMatch.followUpSuggestions,
+        },
+      ]);
       return;
     }
 
@@ -446,6 +545,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           query: trimmed,
           language: targetLang,
           savedIds,
+          contextOfferIds: activeContextIds,
+          chatHistory: aiChatMessages.slice(-4).map((m) => ({ role: m.role, text: m.text })),
         }),
       });
 
@@ -453,39 +554,72 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       if (requestSeq !== aiRequestSeqRef.current) return;
 
       if (!response.ok) {
-        setAiSearchResult(null);
-        setAiSearchError(
+        const errMsg =
           typeof data?.error === 'string' && data.error
             ? data.error
             : targetLang === 'ar'
               ? 'تعذر الاتصال بخدمة البحث الذكي.'
-              : 'Unable to reach AI JOOD search.'
-        );
+              : 'Unable to reach AI JOOD search.';
+        setAiSearchError(errMsg);
+        setAiChatMessages((prev) => [
+          ...prev,
+          { id: `e-${Date.now()}-${requestSeq}`, role: 'assistant', text: errMsg },
+        ]);
         return;
       }
+
+      const nextMatches = Array.isArray(data.matches) ? data.matches : [];
+      const nextFollowUps = Array.isArray(data.followUpSuggestions)
+        ? data.followUpSuggestions
+        : [];
+      const nextSummary = typeof data.summary === 'string' ? data.summary : '';
 
       setCatalogCollection('all');
       setCategoryFilter('All');
       setFavoritesOnly(false);
       setCatalogSort('curated');
-      setAiSearchResult({
-        query: trimmed,
-        summary: typeof data.summary === 'string' ? data.summary : '',
-        suggestedCategory: data.suggestedCategory ?? 'All',
-        matches: Array.isArray(data.matches) ? data.matches : [],
-        followUpSuggestions: Array.isArray(data.followUpSuggestions)
-          ? data.followUpSuggestions
-          : [],
-        source: 'ai',
-      });
+
+      if (nextMatches.length > 0) {
+        setAiChatContextOfferIds(nextMatches.map((m: { offerId: string }) => m.offerId));
+        setAiSearchResult({
+          query: trimmed,
+          summary: nextSummary,
+          suggestedCategory: data.suggestedCategory ?? 'All',
+          matches: nextMatches,
+          followUpSuggestions: nextFollowUps,
+          source: 'ai',
+        });
+      } else if (aiSearchResult) {
+        setAiSearchResult({
+          ...aiSearchResult,
+          query: trimmed,
+          summary: nextSummary,
+          followUpSuggestions: nextFollowUps,
+          source: 'ai',
+        });
+      }
+
+      setAiChatMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}-${requestSeq}`,
+          role: 'assistant',
+          text: nextSummary,
+          matches: nextMatches,
+          followUps: nextFollowUps,
+        },
+      ]);
     } catch {
       if (requestSeq !== aiRequestSeqRef.current) return;
-      setAiSearchResult(null);
-      setAiSearchError(
+      const netErr =
         targetLang === 'ar'
           ? 'تعذر الاتصال بخدمة جود الذكية. يرجى المحاولة مجدداً.'
-          : 'Network error reaching AI JOOD. Please try again.'
-      );
+          : 'Network error reaching AI JOOD. Please try again.';
+      setAiSearchError(netErr);
+      setAiChatMessages((prev) => [
+        ...prev,
+        { id: `e-${Date.now()}-${requestSeq}`, role: 'assistant', text: netErr },
+      ]);
     } finally {
       if (requestSeq === aiRequestSeqRef.current) {
         setAiSearchLoading(false);
@@ -526,6 +660,111 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     );
   };
 
+  const renderBrandEmblem = (offerId: string, initials: string, className = 'h-3.5 w-3.5') => {
+    switch (offerId) {
+      case 'caribou-coffee':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {/* Caribou Antlers & Coffee Bean Silhouette */}
+            <path d="M5 4c0 3 2 5 5 6m9-6c0 3-2 5-5 6" />
+            <path d="M7.5 3.5c.3 1.8 1.3 3.2 2.7 4m6.3-4c-.3 1.8-1.3 3.2-2.7 4" />
+            <path d="M12 10c-3.2 0-5 2.4-5 5.3 0 2.7 2.2 4.7 5 4.7s5-2 5-4.7C17 12.4 15.2 10 12 10z" fill="currentColor" fillOpacity="0.22" />
+            <path d="M12 10.5c-.8 2.2.8 4.4 0 9" />
+          </svg>
+        );
+      case 'toyota-vehicles':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+            <ellipse cx="12" cy="12" rx="10" ry="6.5" />
+            <ellipse cx="12" cy="9.2" rx="6.2" ry="2.6" />
+            <ellipse cx="12" cy="12" rx="2.5" ry="6.2" />
+          </svg>
+        );
+      case 'hilton-the-pearl':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6.5 4.5c1.5 2 1.5 13 0 15" />
+            <path d="M17.5 4.5c-1.5 2-1.5 13 0 15" />
+            <path d="M7.5 12h9" />
+            <path d="M5 4.5h3.2M15.8 4.5H19M5 19.5h3.2M15.8 19.5H19" />
+          </svg>
+        );
+      case 'shangrila-istanbul':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.3-4.5 2.3.9-5-3.6-3.5 5-.7z" fill="currentColor" fillOpacity="0.2" />
+            <path d="M7 20h10" />
+          </svg>
+        );
+      case 'nike-store':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M21 7.5L8.7 12.8c-1.5.6-2.7.5-3.3-.2-.7-.8-.4-2.3.6-3.7-.9.6-2.3 2.1-2.5 3.9-.2 2.1 1.4 3.6 4.2 2.7L21 7.5z" />
+          </svg>
+        );
+      case 'cheesecake-factory':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 13h16v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5z" fill="currentColor" fillOpacity="0.2" />
+            <path d="M4 13l14-6c1.1.9 2 2.6 2 6" />
+            <circle cx="13" cy="7" r="1.5" fill="currentColor" />
+          </svg>
+        );
+      case 'fnac-qatar':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H12v16H6.5A2.5 2.5 0 0 1 4 17.5v-11z" />
+            <path d="M20 6.5A2.5 2.5 0 0 0 17.5 4H12v16h5.5a2.5 2.5 0 0 0 2.5-2.5v-11z" />
+          </svg>
+        );
+      case 'arabica-doha':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
+            <circle cx="7.5" cy="7.5" r="2.5" />
+            <circle cx="16.5" cy="16.5" r="2.5" />
+            <path d="M18 6L6 18" />
+          </svg>
+        );
+      case 'sephora-doha':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.5 3C9.5 6.5 8 9.2 9.5 12c1.2 2.2 4 3 4.5 5.2.4 1.6-.6 2.9-2 3.8 3.2-.8 5.3-3.2 4.8-6.4-.5-3-3.5-4.3-4.2-6.8-.5-1.7.1-3.3-.1-4.8z" />
+          </svg>
+        );
+      case 'zulal-wellness':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 4c2.5 3 2.5 6.5 0 9.5-2.5-3-2.5-6.5 0-9.5z" fill="currentColor" fillOpacity="0.2" />
+            <path d="M12 13.5c-3.5-1-6.5.5-7.5 3.5 3.2 1 6 .2 7.5-3.5z" />
+            <path d="M12 13.5c3.5-1 6.5.5 7.5 3.5-3.2 1-6 .2-7.5-3.5z" />
+          </svg>
+        );
+      case 'qatar-holidays':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M14.8 9.2l-1.9 5.6-5.7 1.9 1.9-5.6 5.7-1.9z" fill="currentColor" fillOpacity="0.25" />
+          </svg>
+        );
+      case 'baskin-robbins-qatar':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8 12h8l-4 9-4-9z" />
+            <path d="M7.5 12a4.5 4.5 0 0 1 9 0" fill="currentColor" fillOpacity="0.25" />
+          </svg>
+        );
+      case 'villaggio-shopping-pass':
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 9h12l1 11H5L6 9z" fill="currentColor" fillOpacity="0.2" />
+            <path d="M9 9V6.5a3 3 0 0 1 6 0V9" />
+          </svg>
+        );
+      default:
+        return <span className="text-[9px] font-extrabold">{initials}</span>;
+    }
+  };
+
   const handlePhoneClickForPin = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!pinMode) return;
     e.stopPropagation();
@@ -540,8 +779,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const isDarkStatus =
     isDark ||
     currentScreen === 'offer-details' ||
-    currentScreen === 'digital-card' ||
-    currentScreen === 'alerts';
+    currentScreen === 'digital-card';
 
   const statusTextColor = isDarkStatus ? 'text-white' : 'text-slate-900';
 
@@ -614,23 +852,29 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             );
           })}
 
-          {/* Center AI JOOD Spark Button */}
+          {/* Center AI JOOD Robo Button */}
           <button
             type="button"
             onClick={() => setShowAiFinder(true)}
-            className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl transition active:scale-95 ${
+            className={`group relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl transition active:scale-95 ${
               isDark
                 ? 'text-slate-200 hover:bg-white/10 hover:text-[#FB923C]'
                 : 'text-slate-600 hover:bg-[#FFF5EE] hover:text-[#F57E25]'
             }`}
             aria-label={isAr ? 'فتح باحث عروض جود الذكي' : 'Open AI JOOD quick offer finder'}
           >
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-tr from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] text-white shadow-xs">
-              <Sparkles className="h-3.5 w-3.5" />
+            <div className="relative flex h-6.5 w-6.5 items-center justify-center">
+              <JoodRoboMascot
+                size="xs"
+                state={aiSearchLoading ? 'thinking' : 'idle'}
+                className="h-6.5 w-6.5 drop-shadow-xs"
+              />
             </div>
             <span
-              className={`text-[10px] font-extrabold tracking-tight ${
-                isDark ? 'text-white' : 'text-[#082B6B]'
+              className={`bg-gradient-to-r bg-clip-text text-[10px] font-extrabold tracking-tight text-transparent ${
+                isDark
+                  ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
+                  : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
               }`}
             >
               {isAr ? 'جود الذكي' : 'AI JOOD'}
@@ -1080,17 +1324,18 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             className="mt-3 rounded-2xl bg-gradient-to-r from-[#0B4EA2]/45 via-[#9E1F63]/45 to-[#F57E25]/55 p-[1.5px] shadow-[0_8px_20px_rgba(11,78,162,0.08)]"
           >
             <div
-              className={`flex items-center gap-2 rounded-[14.5px] px-2.5 py-2 transition ${
+              className={`flex items-center gap-2 rounded-[14.5px] px-2.5 py-1.5 transition ${
                 isDark ? 'bg-[#0D214A]' : 'bg-white'
               }`}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] text-white shadow-xs">
-                {aiSearchLoading ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-              </span>
+              <button
+                type="button"
+                onClick={() => setShowAiFinder(true)}
+                className="flex shrink-0 items-center justify-center transition active:scale-95"
+                aria-label={isAr ? 'فتح مساعد جود الذكي' : 'Open AI JOOD Robo'}
+              >
+                <JoodRoboMascot size="xs" state={aiSearchLoading ? 'thinking' : 'idle'} className="h-7 w-7" />
+              </button>
               <input
                 type="text"
                 value={searchQuery}
@@ -1106,7 +1351,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               />
               <button
                 type="submit"
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition active:scale-95"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-2.5 py-1.5 text-[10px] font-bold text-white shadow-xs transition active:scale-95"
               >
                 <span>{isAr ? 'اسأل' : 'Ask AI'}</span>
               </button>
@@ -1529,7 +1774,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                                   className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-extrabold text-white"
                                   style={{ backgroundColor: offer.badgeColor }}
                                 >
-                                  {offer.initials}
+                                  {renderBrandEmblem(offer.id, offer.initials, 'h-3.5 w-3.5')}
                                 </span>
                                 <span className="truncate text-[10px] font-extrabold text-slate-900">
                                   {offer.brand}
@@ -1634,224 +1879,392 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     return (
       <div
-        className={`relative flex h-full flex-col transition-colors duration-300 ${
-          isDark ? 'bg-[#081633]' : 'bg-[#F5F7FA]'
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${
+          isDark
+            ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
+            : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#EFF4FB] text-slate-900'
         }`}
       >
-        {/* Deep Blue Hero */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#0B3B8C] to-[#07265E] pb-16 text-white">
-          <GeometricRingsBackdrop theme="offer" />
-          {renderStatusBar('text-white')}
+        {/* Ambient Lighting & Coral Dot Matrix matching Home & Offers */}
+        <motion.div
+          className={`pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full blur-2xl ${
+            isDark ? 'bg-[#F57E25]/15' : 'bg-[#F57E25]/10'
+          }`}
+          animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.7, 0.45] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <svg
+          viewBox="0 0 90 70"
+          className={`pointer-events-none absolute top-9 right-1 h-20 w-24 ${
+            isDark ? 'opacity-25' : 'opacity-35'
+          }`}
+          aria-hidden="true"
+        >
+          {[0, 1, 2, 3].map((r) =>
+            [0, 1, 2, 3, 4].map((c) => (
+              <rect
+                key={`od-det-${r}-${c}`}
+                x={12 + c * 15}
+                y={8 + r * 14}
+                width={3}
+                height={3}
+                rx={0.8}
+                fill="#F57E25"
+                fillOpacity={Math.max(0.15, (c + (4 - r)) * 0.08)}
+              />
+            ))
+          )}
+        </svg>
 
-          {/* Top Bar */}
-          <div className="relative z-10 flex items-center justify-between px-4 pt-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('home')}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
-              aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
+        {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
+
+        {/* Top Header Bar */}
+        <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-2 pb-1">
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border shadow-xs transition ${
+              isDark
+                ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
+                : 'border-slate-200/90 bg-white text-[#082B6B] hover:border-[#0B4EA2]/35'
+            }`}
+            aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
+          >
+            <ChevronLeft className="h-4.5 w-4.5 rtl:rotate-180" />
+          </button>
+
+          <div className="min-w-0 text-center">
+            <h1
+              className={`truncate text-[14.5px] font-extrabold tracking-tight ${
+                isDark ? 'text-white' : 'text-[#082B6B]'
+              }`}
             >
-              <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
-            </button>
+              {activeOffer.brand}
+            </h1>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => toggleFavorite(activeOffer.id)}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
-              aria-label={isAr ? 'إضافة أو إزالة من المفضلة' : 'Toggle favorite offer'}
+              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border shadow-xs transition ${
+                isFav
+                  ? 'border-[#9E1F63] bg-[#9E1F63] text-white'
+                  : isDark
+                    ? 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
+                    : 'border-slate-200/90 bg-white text-slate-600 hover:border-[#9E1F63]/40 hover:text-[#9E1F63]'
+              }`}
+              aria-label={isAr ? 'تبديل المفضلة' : 'Toggle favorite'}
             >
-              <Heart className={`h-4.5 w-4.5 ${isFav ? 'fill-[#F37021] text-[#F37021]' : ''}`} />
+              <Heart className={`h-3.5 w-3.5 ${isFav ? 'fill-white' : ''}`} />
             </button>
-          </div>
-
-          {/* Discount Headline */}
-          <div className="relative z-10 px-5 pt-5">
-            <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white/90">
-              {activeOffer.offerTag}
-            </span>
-            <h1 className="mt-2 text-[34px] leading-none font-extrabold tracking-tight">
-              {activeOffer.headline}
-            </h1>
-            <p className="mt-1.5 text-xs font-medium text-white/85">{activeOffer.subline}</p>
+            <button
+              type="button"
+              onClick={() => toggleSaveOffline(activeOffer.id)}
+              className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border shadow-xs transition ${
+                isSaved
+                  ? 'border-[#0B4EA2] bg-[#0B4EA2] text-white'
+                  : isDark
+                    ? 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
+                    : 'border-slate-200/90 bg-white text-slate-600 hover:border-[#0B4EA2]/40 hover:text-[#0B4EA2]'
+              }`}
+              aria-label={isAr ? 'حفظ دون إنترنت' : 'Toggle offline save'}
+            >
+              <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
+            </button>
           </div>
         </div>
 
-        {/* Elevated Detail Card */}
-        <div
-          className={`no-scrollbar relative z-10 -mt-8 flex flex-1 flex-col justify-between overflow-y-auto rounded-t-[28px] px-5 pt-5 pb-6 shadow-lg transition-colors duration-300 ${
-            isDark ? 'border-t border-white/15 bg-[#0D214A] text-white' : 'bg-white text-slate-900'
-          }`}
-        >
-          <div>
-            {/* Merchant Identity */}
-            <div className="flex items-center gap-3">
-              <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                style={{ backgroundColor: activeOffer.badgeColor }}
-              >
-                {activeOffer.initials}
+        {/* Scrollable Offer Details Content */}
+        <div className="no-scrollbar relative z-10 flex-1 space-y-3 overflow-y-auto px-4 pt-1.5 pb-4">
+          {/* Visual Store Hero Banner */}
+          <div className="relative h-[130px] w-full overflow-hidden rounded-[22px] border border-white/15 shadow-[0_8px_24px_rgba(11,78,162,0.12)]">
+            {renderOfferMedia(
+              activeOffer,
+              'h-full w-full object-cover transition-transform duration-500 hover:scale-105'
+            )}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-slate-950/15" />
+
+            {/* Bottom Headline & Location */}
+            <div className="absolute right-3 bottom-3 left-3 flex items-baseline justify-between gap-2">
+              <p className="font-mono-num text-[24px] leading-none font-extrabold tracking-tight text-white drop-shadow-xs">
+                {activeOffer.headline}
+              </p>
+              <p className="truncate text-[10.5px] font-semibold text-white/90 drop-shadow-xs">
+                {activeOffer.location}
+              </p>
+            </div>
+          </div>
+
+          {/* Merchant Identity & Live Location Card */}
+          <div
+            className={`rounded-[20px] border p-3.5 ${
+              isDark
+                ? 'border-white/10 bg-[#0D214A]'
+                : 'border-slate-200/85 bg-white shadow-[0_6px_18px_rgba(11,78,162,0.05)]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-xs"
+                  style={{ backgroundColor: activeOffer.badgeColor }}
+                >
+                  {renderBrandEmblem(activeOffer.id, activeOffer.initials, 'h-5 w-5')}
+                </span>
+                <div className="min-w-0">
+                  <h2
+                    className={`truncate text-xs font-extrabold ${
+                      isDark ? 'text-white' : 'text-[#082B6B]'
+                    }`}
+                  >
+                    {activeOffer.brand}
+                  </h2>
+                  <p
+                    className={`mt-0.5 flex items-center gap-1 text-[10.5px] font-medium ${
+                      isDark ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    <MapPin className="h-3 w-3 shrink-0 text-[#F57E25]" />
+                    <span className="truncate">{activeOffer.location}</span>
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h2
-                  className={`truncate text-base font-bold ${
-                    isDark ? 'text-white' : 'text-slate-900'
-                  }`}
-                >
-                  {activeOffer.brand}
-                </h2>
-                <p
-                  className={`mt-0.5 flex items-center gap-1 text-[11px] font-medium ${
-                    isDark ? 'text-slate-300' : 'text-slate-500'
-                  }`}
-                >
-                  <MapPin
-                    className={`h-3 w-3 shrink-0 ${isDark ? 'text-[#60A5FA]' : 'text-[#0B63CE]'}`}
-                  />
-                  <span className="truncate">{activeOffer.location}</span>
-                </p>
+
+              <div
+                className={`flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-[10px] font-extrabold ${
+                  isDark ? 'bg-white/10 text-[#93C5FD]' : 'bg-[#EFF5FF] text-[#0B4EA2]'
+                }`}
+              >
+                <Globe className="h-3 w-3" />
+                <span>{activeOffer.nearbyLabel || (isAr ? 'الدوحة، قطر' : 'Doha, Qatar')}</span>
               </div>
             </div>
 
-            {/* Description */}
+            {/* Description & Subline */}
             <p
-              className={`mt-4 text-[13px] leading-relaxed ${
-                isDark ? 'text-slate-200' : 'text-slate-600'
+              className={`mt-3 text-[11.5px] leading-relaxed font-medium ${
+                isDark ? 'text-slate-200' : 'text-slate-700'
               }`}
             >
               {activeOffer.description}
             </p>
 
-            {/* 3-Column Validity Strip */}
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <div
-                className={`rounded-xl px-2.5 py-2.5 text-center ${
-                  isDark ? 'border border-white/10 bg-[#132B5E]' : 'bg-[#EFE9DF]'
-                }`}
-              >
-                <p
-                  className={`text-[10px] font-medium ${
-                    isDark ? 'text-slate-300' : 'text-slate-500'
-                  }`}
-                >
-                  {isAr ? 'صالح حتى' : 'Valid till'}
-                </p>
-                <p
-                  className={`font-mono-num mt-0.5 text-[11px] font-bold ${
-                    isDark ? 'text-white' : 'text-slate-900'
-                  }`}
-                >
-                  {activeOffer.validTill}
-                </p>
-              </div>
-              <div
-                className={`rounded-xl px-2.5 py-2.5 text-center ${
-                  isDark ? 'border border-white/10 bg-[#132B5E]' : 'bg-[#EFE9DF]'
-                }`}
-              >
-                <p
-                  className={`text-[10px] font-medium ${
-                    isDark ? 'text-slate-300' : 'text-slate-500'
-                  }`}
-                >
-                  {isAr ? 'المتبقي' : 'Days left'}
-                </p>
-                <p
-                  className={`font-mono-num mt-0.5 text-[11px] font-bold ${
-                    isDark ? 'text-white' : 'text-slate-900'
-                  }`}
-                >
-                  {activeOffer.daysLeft}
-                </p>
-              </div>
-              <div
-                className={`rounded-xl px-2.5 py-2.5 text-center ${
-                  isDark ? 'border border-white/10 bg-[#132B5E]' : 'bg-[#EFE9DF]'
-                }`}
-              >
-                <p
-                  className={`text-[10px] font-medium ${
-                    isDark ? 'text-slate-300' : 'text-slate-500'
-                  }`}
-                >
-                  {isAr ? 'النوع' : 'Type'}
-                </p>
-                <p
-                  className={`mt-0.5 text-[11px] font-bold ${
-                    isDark ? 'text-white' : 'text-slate-900'
-                  }`}
-                >
-                  {activeOffer.offerType}
-                </p>
-              </div>
-            </div>
-
-            {/* Terms */}
-            <p
-              className={`mt-4 text-[11px] leading-relaxed ${
-                isDark ? 'text-slate-300' : 'text-slate-500'
+            {/* Store Location Navigation Card */}
+            <div
+              className={`mt-3.5 flex items-center justify-between rounded-2xl border p-3 ${
+                isDark ? 'border-white/10 bg-white/5' : 'border-slate-200/90 bg-[#F8FAFD]'
               }`}
             >
-              <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-700'}`}>
-                {isAr ? 'الشروط: ' : 'Terms: '}
-              </span>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F57E25]/15 text-[#F57E25]">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className={`text-[10px] font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    {isAr ? 'موقع المتجر' : 'Store Location'}
+                  </p>
+                  <p className={`truncate text-xs font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
+                    {activeOffer.location}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNavigationModal(true)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs transition hover:brightness-105 active:scale-95"
+              >
+                <span>{isAr ? 'التوجيه' : 'Navigate'}</span>
+                <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
+              </button>
+            </div>
+
+            {/* Official PDF Brochure Card (Qatar Foundation x Caribou Coffee) */}
+            <div
+              className={`mt-3 flex items-center justify-between rounded-2xl border p-3 ${
+                isDark ? 'border-white/10 bg-white/5' : 'border-slate-200/90 bg-[#F8FAFD]'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E66517]/15 text-[#E66517]">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className={`text-[10px] font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    {isAr ? 'كتيب العرض (PDF)' : 'Official PDF Brochure'}
+                  </p>
+                  <p className={`truncate text-xs font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
+                    {isAr ? `كتيب شراكة قطر فاونديشن و ${activeOffer.brand}` : `QF & ${activeOffer.brand} Offer Details.pdf`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowVendorFlierModal(true)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#E66517] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs transition hover:bg-[#d05912] active:scale-95"
+              >
+                <span>{isAr ? 'عرض PDF' : 'View PDF'}</span>
+                <FileText className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* 3-Column Validity & Privilege Metrics */}
+          <div className="grid grid-cols-3 gap-2">
+            <div
+              className={`rounded-2xl border p-2.5 text-center ${
+                isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white'
+              }`}
+            >
+              <p className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {isAr ? 'صالح حتى' : 'Valid Till'}
+              </p>
+              <p
+                className={`font-mono-num mt-0.5 text-[11px] font-extrabold ${
+                  isDark ? 'text-white' : 'text-[#082B6B]'
+                }`}
+              >
+                {activeOffer.validTill}
+              </p>
+            </div>
+            <div
+              className={`rounded-2xl border p-2.5 text-center ${
+                isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white'
+              }`}
+            >
+              <p className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {isAr ? 'الوقت المتبقي' : 'Days Left'}
+              </p>
+              <p
+                className={`font-mono-num mt-0.5 text-[11px] font-extrabold ${
+                  isDark ? 'text-white' : 'text-[#082B6B]'
+                }`}
+              >
+                {activeOffer.daysLeft}
+              </p>
+            </div>
+            <div
+              className={`rounded-2xl border p-2.5 text-center ${
+                isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white'
+              }`}
+            >
+              <p className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {isAr ? 'نوع الامتياز' : 'Privilege'}
+              </p>
+              <p
+                className={`mt-0.5 text-[11px] font-extrabold ${
+                  isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
+                }`}
+              >
+                {activeOffer.offerType}
+              </p>
+            </div>
+          </div>
+
+          {/* Terms & Conditions */}
+          <div
+            className={`rounded-2xl border p-3 ${
+              isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white'
+            }`}
+          >
+            <p
+              className={`text-[10px] font-extrabold tracking-wide uppercase ${
+                isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
+              }`}
+            >
+              {isAr ? 'شروط وأحكام العرض' : 'Privilege Terms & Conditions'}
+            </p>
+            <p className={`mt-1 text-[11px] leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               {activeOffer.terms}
             </p>
           </div>
-
-          {/* Bottom Actions */}
-          <div className="mt-6 space-y-2.5">
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => toggleSaveOffline(activeOffer.id)}
-                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition active:scale-95 ${
-                  isSaved
-                    ? 'bg-[#0B3B8C] text-white'
-                    : isDark
-                      ? 'border border-white/15 bg-white/10 text-white hover:bg-white/20'
-                      : 'bg-[#EEF2FB] text-[#0B3B8C] hover:bg-[#e1e8f7]'
-                }`}
-              >
-                <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
-                <span>
-                  {isSaved
-                    ? isAr
-                      ? 'تم الحفظ'
-                      : 'Saved offline'
-                    : isAr
-                      ? 'حفظ دون إنترنت'
-                      : 'Save offline'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowGiftSheet(true)}
-                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition active:scale-95 ${
-                  isDark
-                    ? 'border border-white/15 bg-white/10 text-white hover:bg-white/20'
-                    : 'bg-[#EEF2FB] text-[#0B3B8C] hover:bg-[#e1e8f7]'
-                }`}
-              >
-                <Gift className="h-3.5 w-3.5" />
-                <span>{isAr ? 'إهداء' : 'Gift'}</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowRedeemSheet(true)}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#F37021] text-sm font-bold text-white shadow-md shadow-[#F37021]/25 transition hover:bg-[#e56418] active:scale-[0.98]"
-            >
-              <QrCode className="h-4 w-4" />
-              <span>{isAr ? 'استخدم العرض الآن' : 'Redeem now'}</span>
-            </button>
-            <div
-              className={`mx-auto mt-2 h-1 w-28 rounded-full ${
-                isDark ? 'bg-white/25' : 'bg-slate-900/15'
-              }`}
-            />
-          </div>
         </div>
+
+        {/* Sticky Action Footer */}
+        <div
+          className={`relative z-10 border-t p-4 ${
+            isDark ? 'border-white/10 bg-[#0D214A]' : 'border-slate-200/80 bg-white shadow-lg'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setShowRedeemSheet(true)}
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md shadow-[#0B4EA2]/25 transition hover:brightness-105 active:scale-[0.98]"
+          >
+            <QrCode className="h-4 w-4" />
+            <span>{isAr ? 'استخدم العرض الآن' : 'Redeem Offer Now'}</span>
+          </button>
+        </div>
+
+        {/* Official PDF Brochure Viewer Modal */}
+        {showVendorFlierModal ? (
+          <div
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            onClick={() => setShowVendorFlierModal(false)}
+          >
+            <div
+              className={`w-full max-w-sm rounded-[28px] p-5 shadow-2xl ${
+                isDark ? 'border border-white/20 bg-[#0D214A] text-white' : 'bg-white text-slate-900'
+              }`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E66517] text-white">
+                    <FileText className="h-3.5 w-3.5" />
+                  </div>
+                  <h3 className={`text-sm font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
+                    {isAr ? `كتيب قطر فاونديشن و ${activeOffer.brand}` : `QF & ${activeOffer.brand} PDF Brochure`}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowVendorFlierModal(false)}
+                  className={`rounded-full p-1 ${
+                    isDark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-400 hover:bg-slate-100'
+                  }`}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* PDF Document Viewer Container */}
+              <div className="mt-3.5 overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-inner">
+                <div className="flex items-center justify-between bg-slate-800 px-3 py-1.5 text-[10px] text-slate-300 font-mono">
+                  <span>Page 1 of 3 (PDF)</span>
+                  <span className="text-[#E66517] font-bold">Qatar Foundation Partnership Doc</span>
+                </div>
+                <div className="relative h-40 w-full">
+                  {renderOfferMedia(activeOffer, 'h-full w-full object-cover')}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
+                  <div className="absolute bottom-2.5 right-3 left-3 text-white">
+                    <span className="rounded-full bg-[#E66517] px-2 py-0.5 text-[9px] font-bold">
+                      {isAr ? 'مستند معتمد لقطر فاونديشن' : 'QF Verified Partner Document'}
+                    </span>
+                    <p className="mt-1 font-mono-num text-[18px] font-extrabold leading-none">
+                      {activeOffer.headline}
+                    </p>
+                    <p className="mt-0.5 text-[10.5px] font-medium text-white/90">
+                      {activeOffer.subline}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={`mt-3 rounded-xl p-3 text-[11px] leading-relaxed ${
+                  isDark ? 'bg-white/5 text-slate-200' : 'bg-slate-50 text-slate-700'
+                }`}
+              >
+                <p className="font-bold">{isAr ? 'بنود الشراكة الرسمية لقطر فاونديشن:' : 'Official QF Partnership Terms:'}</p>
+                <p className="mt-1">{activeOffer.terms}</p>
+                <p className="mt-2 text-[10px] text-[#E66517] font-semibold">
+                  {isAr ? `الفرع المعتمد: ${activeOffer.location}` : `Approved Branch: ${activeOffer.location}`}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     );
   };
@@ -2389,13 +2802,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 isDark ? 'bg-[#0D214A]' : 'bg-white'
               }`}
             >
-              <span className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] text-white shadow-xs">
-                {aiSearchLoading ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-              </span>
+              <button
+                type="button"
+                onClick={() => setShowAiFinder(true)}
+                className="flex shrink-0 items-center justify-center transition active:scale-95"
+                aria-label={isAr ? 'مساعد جود الذكي' : 'AI JOOD Robo'}
+              >
+                <JoodRoboMascot size="xs" state={aiSearchLoading ? 'thinking' : 'idle'} className="h-7 w-7" />
+              </button>
               <input
                 type="text"
                 value={searchQuery}
@@ -2885,31 +3299,31 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   : 'border-[#0B4EA2]/20 bg-gradient-to-r from-[#EFF5FF] via-[#FDF2F8] to-[#FFF7ED]'
               }`}
             >
-              <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] text-white">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                </span>
-                <p
-                  className={`text-[11.5px] font-bold ${
-                    isDark ? 'text-white' : 'text-[#082B6B]'
-                  }`}
-                >
-                  {isAr
-                    ? `جاري مطابقة أفضل المزايا لطلبك "${searchQuery}"...`
-                    : `AI JOOD is matching privileges for "${searchQuery}"...`}
-                </p>
-              </div>
-              <div className="mt-2.5 space-y-1.5">
-                <div
-                  className={`h-2.5 w-4/5 animate-pulse rounded-full ${
-                    isDark ? 'bg-white/15' : 'bg-[#0B4EA2]/15'
-                  }`}
-                />
-                <div
-                  className={`h-2.5 w-3/5 animate-pulse rounded-full ${
-                    isDark ? 'bg-white/10' : 'bg-[#9E1F63]/15'
-                  }`}
-                />
+              <div className="flex items-center gap-3">
+                <JoodRoboMascot size="sm" state="thinking" />
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={`text-[11.5px] font-bold ${
+                      isDark ? 'text-white' : 'text-[#082B6B]'
+                    }`}
+                  >
+                    {isAr
+                      ? `جود الذكي يبحث لك عن "${searchQuery}"...`
+                      : `AI JOOD is matching "${searchQuery}"...`}
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    <div
+                      className={`h-2 w-4/5 animate-pulse rounded-full ${
+                        isDark ? 'bg-white/15' : 'bg-[#0B4EA2]/15'
+                      }`}
+                    />
+                    <div
+                      className={`h-2 w-3/5 animate-pulse rounded-full ${
+                        isDark ? 'bg-white/10' : 'bg-[#9E1F63]/15'
+                      }`}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           ) : null}
@@ -2958,10 +3372,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 items-start gap-2">
-                  <span className="mt-0.5 flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] text-white">
-                    <Sparkles className="h-3 w-3" />
-                  </span>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <JoodRoboMascot size="sm" state="happy" />
                   <div className="min-w-0">
                     <p
                       className={`text-[10px] font-extrabold tracking-wide uppercase ${
@@ -2974,7 +3386,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           : 'AI JOOD · Mood Match'
                         : isAr
                           ? 'تحليل جود الذكي'
-                          : 'AI JOOD Match Summary'}
+                          : 'AI JOOD Match'}
                     </p>
                     <p
                       className={`mt-0.5 text-[11px] leading-snug font-medium ${
@@ -2990,7 +3402,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   onClick={clearAiSearch}
                   className="shrink-0 text-[10px] font-bold text-[#F57E25] hover:underline"
                 >
-                  {isAr ? 'مسح' : 'Clear AI'}
+                  {isAr ? 'مسح' : 'Clear'}
                 </button>
               </div>
             </div>
@@ -3078,7 +3490,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-extrabold text-white"
                           style={{ backgroundColor: offer.badgeColor }}
                         >
-                          {offer.initials}
+                          {renderBrandEmblem(offer.id, offer.initials, "h-3 w-3")}
                         </span>
                         <span className="truncate text-[10.5px] font-extrabold text-slate-900">
                           {offer.brand}
@@ -3198,7 +3610,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         className="absolute bottom-1 left-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-white text-[8px] font-extrabold text-white shadow-xs"
                         style={{ backgroundColor: offer.badgeColor }}
                       >
-                        {offer.initials}
+                        {renderBrandEmblem(offer.id, offer.initials, "h-2.5 w-2.5")}
                       </span>
                     </div>
                     <div className="min-w-0">
@@ -3259,88 +3671,314 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     );
   };
 
-  const renderAlerts = () => (
-    <div
-      className={`relative flex h-full flex-col transition-colors duration-300 ${
-        isDark ? 'bg-[#081633] text-white' : 'bg-[#F5F7FA] text-slate-900'
-      }`}
-    >
-      <div className="bg-gradient-to-r from-[#0B3B8C] to-[#082B6B] pb-4 text-white">
-        {renderStatusBar('text-white')}
-        <div className="flex items-center justify-between px-4 pt-2">
+  const renderAlerts = () => {
+    const visibleAlerts =
+      alertsFilter === 'unread' ? alerts.filter((a) => a.unread) : alerts;
+
+    const handleAlertClick = (alert: AlertItem) => {
+      setAlerts((prev) =>
+        prev.map((a) => (a.id === alert.id ? { ...a, unread: false } : a))
+      );
+      if (alert.offerId) {
+        handleOpenOffer(alert.offerId);
+      } else if (alert.category === 'family') {
+        onNavigate('profile');
+        setShowFamilySheet(true);
+      } else {
+        onNavigate('digital-card');
+      }
+    };
+
+    return (
+      <div
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${
+          isDark
+            ? 'bg-gradient-to-b from-[#071636] via-[#0A1E47] to-[#081633] text-white'
+            : 'bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFE] to-[#EFF4FB] text-slate-900'
+        }`}
+      >
+        {/* Soft Ambient Accents matching Home, Offers & Profile */}
+        <motion.div
+          className={`pointer-events-none absolute -top-10 -right-10 h-44 w-44 rounded-full blur-2xl ${
+            isDark ? 'bg-[#F57E25]/15' : 'bg-[#F57E25]/10'
+          }`}
+          animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.72, 0.45] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <motion.div
+          className={`pointer-events-none absolute top-24 -left-10 h-36 w-36 rounded-full blur-2xl ${
+            isDark ? 'bg-[#60A5FA]/15' : 'bg-[#0B4EA2]/8'
+          }`}
+          animate={{ scale: [1.04, 0.96, 1.04], opacity: [0.4, 0.65, 0.4] }}
+          transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <svg
+          viewBox="0 0 90 70"
+          className={`pointer-events-none absolute top-9 right-1 h-20 w-24 ${
+            isDark ? 'opacity-25' : 'opacity-35'
+          }`}
+          aria-hidden="true"
+        >
+          {[0, 1, 2, 3].map((r) =>
+            [0, 1, 2, 3, 4].map((c) => (
+              <rect
+                key={`ad-${r}-${c}`}
+                x={12 + c * 15}
+                y={8 + r * 14}
+                width={3}
+                height={3}
+                rx={0.8}
+                fill="#F57E25"
+                fillOpacity={Math.max(0.15, (c + (4 - r)) * 0.08)}
+              />
+            ))
+          )}
+        </svg>
+
+        {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
+
+        {/* Clean Top Bar matching Profile & Offers */}
+        <div className="relative z-10 flex items-center justify-between px-4 pt-2 pb-1">
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"
+            className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-xs transition active:scale-95 ${
+              isDark
+                ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
+                : 'border-slate-200/90 bg-white text-[#082B6B] hover:border-[#0B4EA2]/35'
+            }`}
             aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
           >
-            <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
+            <ChevronLeft className="h-4.5 w-4.5 rtl:rotate-180" />
           </button>
-          <h1 className="text-sm font-bold">{isAr ? 'التنبيهات' : 'Alerts'}</h1>
+          <h1
+            className={`text-sm font-extrabold tracking-tight ${
+              isDark ? 'text-white' : 'text-[#082B6B]'
+            }`}
+          >
+            {isAr ? 'التنبيهات' : 'Alerts'}
+          </h1>
           <button
             type="button"
+            disabled={unreadAlertsCount === 0}
             onClick={() => {
               setAlerts((prev) => prev.map((a) => ({ ...a, unread: false })));
-              showToast(isAr ? 'تم تحديد جميع التنبيهات كمقروءة' : 'All alerts marked read');
+              showToast(isAr ? 'تم تحديد الكل كمقروء' : 'All alerts marked read');
             }}
-            className="text-[11px] font-semibold text-white/85 hover:text-white"
+            className={`min-h-[36px] px-1 text-[11px] font-bold transition ${
+              unreadAlertsCount === 0
+                ? isDark
+                  ? 'cursor-default text-slate-500'
+                  : 'cursor-default text-slate-400'
+                : isDark
+                  ? 'text-[#93C5FD] hover:text-white'
+                  : 'text-[#0B4EA2] hover:text-[#082B6B]'
+            }`}
           >
-            {isAr ? 'تحديد كمقروء' : 'Mark read'}
+            {isAr ? 'تحديد الكل' : 'Mark all read'}
           </button>
         </div>
-      </div>
 
-      <div className="no-scrollbar flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
-        {alerts.map((rawAlert) => {
-          const alert = getLocalizedAlert(rawAlert, appLanguage);
-          return (
+        {/* Simple Filter & Live Pop-up Preview Bar */}
+        <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-2 pb-2">
+          <div
+            className={`flex items-center gap-1 rounded-xl border p-1 ${
+              isDark
+                ? 'border-white/10 bg-[#0D214A]/80'
+                : 'border-slate-200/80 bg-white/80'
+            }`}
+          >
             <button
-              key={alert.id}
               type="button"
-              onClick={() => {
-                setAlerts((prev) =>
-                  prev.map((a) => (a.id === alert.id ? { ...a, unread: false } : a))
-                );
-                if (alert.offerId) {
-                  handleOpenOffer(alert.offerId);
-                } else {
-                  onNavigate('digital-card');
-                }
-              }}
-              className={`w-full rounded-2xl border p-4 transition ${
-                isAr ? 'text-right' : 'text-left'
-              } ${
-                isDark
-                  ? 'border-white/10 bg-[#0D214A] hover:border-white/25'
-                  : 'border-slate-200/80 bg-white hover:border-slate-300'
+              onClick={() => setAlertsFilter('all')}
+              className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
+                alertsFilter === 'all'
+                  ? 'bg-[#0B4EA2] text-white shadow-xs'
+                  : isDark
+                    ? 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <p className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  {alert.title}
-                </p>
-                <span className="text-[10px] font-medium text-slate-400">{alert.time}</span>
-              </div>
-              <p
-                className={`mt-1.5 text-[11px] leading-relaxed ${
-                  isDark ? 'text-slate-300' : 'text-slate-600'
+              {isAr ? 'الكل' : 'All'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAlertsFilter('unread')}
+              className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold tabular-nums transition ${
+                alertsFilter === 'unread'
+                  ? 'bg-[#0B4EA2] text-white shadow-xs'
+                  : isDark
+                    ? 'text-slate-300 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {isAr
+                ? `غير مقروء (${unreadAlertsCount})`
+                : `Unread (${unreadAlertsCount})`}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={triggerLivePopupAlert}
+            className={`flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold shadow-xs transition active:scale-95 ${
+              isDark
+                ? 'border-[#38BDF8]/30 bg-[#0B4EA2]/25 text-[#93C5FD] hover:bg-[#0B4EA2]/40'
+                : 'border-slate-200/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/35'
+            }`}
+          >
+            <Bell className="h-3.5 w-3.5" />
+            <span>{isAr ? 'تجربة إشعار' : 'Preview pop-up'}</span>
+          </button>
+        </div>
+
+        {/* Clean Alert List */}
+        <div className="no-scrollbar relative z-10 flex-1 space-y-2.5 overflow-y-auto px-4 pt-1 pb-4">
+          {visibleAlerts.length === 0 ? (
+            <div
+              className={`flex flex-col items-center justify-center rounded-2xl border px-5 py-10 text-center ${
+                isDark
+                  ? 'border-white/10 bg-[#0D214A]/70'
+                  : 'border-slate-200/80 bg-white shadow-xs'
+              }`}
+            >
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
+                  isDark ? 'bg-[#0B4EA2]/30 text-[#93C5FD]' : 'bg-[#EFF5FF] text-[#0B4EA2]'
                 }`}
               >
-                {alert.body}
+                <Check className="h-5 w-5" />
+              </div>
+              <p className={`mt-3 text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                {isAr ? 'اطّلعت على كل التنبيهات' : "You're all caught up"}
               </p>
-              {alert.unread ? (
-                <p className="mt-2 text-[10px] font-bold text-[#F37021]">
-                  {isAr ? 'غير مقروء' : 'Unread'}
-                </p>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
+              <p className={`mt-1 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+                {isAr
+                  ? 'لا توجد تنبيهات غير مقروءة حالياً.'
+                  : 'No unread alerts right now.'}
+              </p>
+              <button
+                type="button"
+                onClick={triggerLivePopupAlert}
+                className="mt-4 rounded-xl bg-[#0B4EA2] px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-[#093E82] active:scale-95"
+              >
+                {isAr ? 'عرض إشعار تجريبي' : 'Preview live alert'}
+              </button>
+            </div>
+          ) : (
+            visibleAlerts.map((rawAlert) => {
+              const alert = getLocalizedAlert(rawAlert, appLanguage);
+              const linkedOffer = alert.offerId
+                ? OFFERS_DATA.find((o) => o.id === alert.offerId)
+                : undefined;
 
-      {renderBottomNav()}
-    </div>
-  );
+              const iconBg = linkedOffer
+                ? linkedOffer.badgeColor
+                : alert.category === 'family'
+                  ? '#9E1F63'
+                  : '#0B4EA2';
+
+              const actionLabel = alert.offerId
+                ? isAr
+                  ? 'عرض العرض'
+                  : 'Open offer'
+                : alert.category === 'family'
+                  ? isAr
+                    ? 'عرض بطاقة العائلة'
+                    : 'View Family Pass'
+                  : isAr
+                    ? 'عرض البطاقة الرقمية'
+                    : 'Open Digital Card';
+
+              return (
+                <button
+                  key={alert.id}
+                  type="button"
+                  onClick={() => handleAlertClick(alert)}
+                  className={`group flex w-full items-start gap-3 rounded-2xl border p-3.5 transition active:scale-[0.99] ${
+                    isAr ? 'text-right' : 'text-left'
+                  } ${
+                    alert.unread
+                      ? isDark
+                        ? 'border-[#38BDF8]/30 bg-[#0D214A]/95 shadow-sm hover:border-[#38BDF8]/50'
+                        : 'border-[#0B4EA2]/20 bg-white shadow-[0_8px_22px_rgba(11,78,162,0.06)] hover:border-[#0B4EA2]/35'
+                      : isDark
+                        ? 'border-white/10 bg-[#0B1C40]/70 hover:border-white/20'
+                        : 'border-slate-200/80 bg-white/80 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="relative shrink-0">
+                    <div
+                      className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-xs"
+                      style={{ backgroundColor: iconBg }}
+                    >
+                      {linkedOffer ? (
+                        renderBrandEmblem(linkedOffer.id, linkedOffer.initials, 'h-5 w-5')
+                      ) : alert.category === 'family' ? (
+                        <Users className="h-5 w-5" />
+                      ) : (
+                        <ShieldCheck className="h-5 w-5" />
+                      )}
+                    </div>
+                    {alert.unread ? (
+                      <span
+                        className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#F57E25] ring-2 ${
+                          isDark ? 'ring-[#0D214A]' : 'ring-white'
+                        }`}
+                        aria-label={isAr ? 'غير مقروء' : 'Unread'}
+                      />
+                    ) : null}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p
+                        className={`truncate text-[12.5px] ${
+                          alert.unread ? 'font-bold' : 'font-semibold'
+                        } ${
+                          isDark
+                            ? alert.unread
+                              ? 'text-white'
+                              : 'text-slate-200'
+                            : alert.unread
+                              ? 'text-[#082B6B]'
+                              : 'text-slate-700'
+                        }`}
+                      >
+                        {alert.title}
+                      </p>
+                      <span className="shrink-0 text-[10px] font-medium tabular-nums text-slate-400">
+                        {alert.time}
+                      </span>
+                    </div>
+
+                    <p
+                      className={`mt-1 line-clamp-2 text-[11.5px] leading-relaxed ${
+                        isDark ? 'text-slate-300' : 'text-slate-600'
+                      }`}
+                    >
+                      {alert.body}
+                    </p>
+
+                    <div
+                      className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold ${
+                        isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
+                      }`}
+                    >
+                      <span>{actionLabel}</span>
+                      <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {renderBottomNav()}
+      </div>
+    );
+  };
 
   const renderProfile = () => {
     const privilegeItems = [
@@ -4057,6 +4695,134 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {currentScreen === 'alerts' && renderAlerts()}
         {currentScreen === 'profile' && renderProfile()}
 
+        {/* Live Popping Push Notification Banner */}
+        <AnimatePresence>
+          {livePopupAlert ? (
+            (() => {
+              const localizedPopup = getLocalizedAlert(livePopupAlert, appLanguage);
+              const linkedOffer = localizedPopup.offerId
+                ? OFFERS_DATA.find((o) => o.id === localizedPopup.offerId)
+                : undefined;
+
+              return (
+                <motion.div
+                  key={localizedPopup.id}
+                  initial={{ y: -96, opacity: 0, scale: 0.94 }}
+                  animate={{ y: 0, opacity: 1, scale: 1 }}
+                  exit={{ y: -96, opacity: 0, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                  className="absolute inset-x-3 top-10 z-50"
+                >
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      if (livePopupTimerRef.current) {
+                        window.clearTimeout(livePopupTimerRef.current);
+                        livePopupTimerRef.current = null;
+                      }
+                      setAlerts((prev) =>
+                        prev.map((a) =>
+                          a.id === localizedPopup.id ? { ...a, unread: false } : a
+                        )
+                      );
+                      setLivePopupAlert(null);
+                      if (localizedPopup.offerId) {
+                        handleOpenOffer(localizedPopup.offerId);
+                      } else if (localizedPopup.category === 'family') {
+                        onNavigate('profile');
+                        setShowFamilySheet(true);
+                      } else {
+                        onNavigate('alerts');
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.currentTarget.click();
+                      }
+                    }}
+                    className={`w-full cursor-pointer rounded-[22px] border p-3 shadow-[0_18px_40px_-10px_rgba(8,25,60,0.45)] backdrop-blur-xl transition active:scale-[0.98] ${
+                      isDark
+                        ? 'border-white/20 bg-[#0F234D]/95 text-white'
+                        : 'border-slate-200/90 bg-white/95 text-slate-900'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <div
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                        style={{
+                          backgroundColor: linkedOffer
+                            ? linkedOffer.badgeColor
+                            : localizedPopup.category === 'family'
+                              ? '#9E1F63'
+                              : '#0B4EA2',
+                        }}
+                      >
+                        {linkedOffer ? (
+                          renderBrandEmblem(linkedOffer.id, linkedOffer.initials, 'h-5 w-5')
+                        ) : localizedPopup.category === 'family' ? (
+                          <Users className="h-5 w-5" />
+                        ) : (
+                          <Bell className="h-5 w-5" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 text-[10px]">
+                            <span
+                              className={`font-extrabold tracking-wide ${
+                                isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'
+                              }`}
+                            >
+                              JOOD
+                            </span>
+                            <span className="text-slate-400">·</span>
+                            <span className="font-medium text-slate-400">
+                              {isAr ? 'الآن' : 'now'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (livePopupTimerRef.current) {
+                                window.clearTimeout(livePopupTimerRef.current);
+                                livePopupTimerRef.current = null;
+                              }
+                              setLivePopupAlert(null);
+                            }}
+                            className={`flex h-6 w-6 items-center justify-center rounded-full transition ${
+                              isDark
+                                ? 'text-slate-300 hover:bg-white/10 hover:text-white'
+                                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                            }`}
+                            aria-label={isAr ? 'إغلاق الإشعار' : 'Dismiss notification'}
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <p className="mt-0.5 truncate text-[12px] font-bold">
+                          {localizedPopup.title}
+                        </p>
+                        <p
+                          className={`mt-0.5 line-clamp-2 text-[11px] leading-snug ${
+                            isDark ? 'text-slate-300' : 'text-slate-600'
+                          }`}
+                        >
+                          {localizedPopup.body}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })()
+          ) : null}
+        </AnimatePresence>
+
         {/* Toast Notification inside Phone */}
         {toastMessage ? (
           <div className="pointer-events-none absolute top-14 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/95 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-lg">
@@ -4322,216 +5088,315 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </div>
         ) : null}
 
-        {/* AI JOOD Concierge Sheet */}
+        {/* AI JOOD Simple Conversational Concierge Sheet */}
         {showAiFinder ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[2px]"
+            className="absolute inset-0 z-40 flex items-end bg-black/55 backdrop-blur-[3px]"
             onClick={() => setShowAiFinder(false)}
           >
             <div
-              className={`max-h-[82%] w-full overflow-y-auto rounded-t-[28px] p-5 shadow-2xl ${
+              className={`flex h-[82%] w-full flex-col overflow-hidden rounded-t-[30px] shadow-2xl ${
                 isDark
-                  ? 'border-t border-white/15 bg-[#0D214A] text-white'
-                  : 'bg-white text-slate-900'
+                  ? 'border-t border-white/15 bg-gradient-to-b from-[#0D214A] to-[#081633] text-white'
+                  : 'bg-gradient-to-b from-[#FFFFFF] to-[#F6F9FE] text-slate-900'
               }`}
               onClick={(e) => e.stopPropagation()}
             >
+              {/* Compact Sticky Sheet Header */}
               <div
-                className={`mx-auto mb-3 h-1 w-10 rounded-full ${
-                  isDark ? 'bg-white/25' : 'bg-slate-300'
+                className={`flex items-center justify-between border-b px-4 pt-3 pb-2.5 ${
+                  isDark ? 'border-white/10' : 'border-slate-200/70'
                 }`}
-              />
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] text-white">
-                    <Sparkles className="h-3.5 w-3.5" />
-                  </div>
-                  <h3 className={`text-sm font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                    {isAr ? 'مساعد جود الذكي' : 'AI JOOD Concierge'}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAiFinder(false)}
-                  className={`rounded-full p-1 ${
-                    isDark
-                      ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-400 hover:bg-slate-100'
-                  }`}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
-                {isAr
-                  ? 'اكتب ما تبحث عنه في الدوحة أو اختر سيناريو جاهزاً:'
-                  : 'Describe what you want in Doha or tap a quick scenario:'}
-              </p>
-
-              {/* Natural-Language Concierge Prompt Form */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void runAiJoodSearch(searchQuery);
-                }}
-                className="mt-3 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] p-[1.5px]"
               >
-                <div
-                  className={`flex items-center gap-2 rounded-[14.5px] px-2.5 py-1.5 ${
-                    isDark ? 'bg-[#081633]' : 'bg-white'
-                  }`}
-                >
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={
-                      isAr
-                        ? 'أخبر جود بمزاجك الآن...'
-                        : 'Tell JOOD your mood right now...'
-                    }
-                    className={`w-full bg-transparent text-xs font-medium focus:outline-none ${
-                      isDark
-                        ? 'text-white placeholder:text-slate-400'
-                        : 'text-slate-800 placeholder:text-slate-400'
-                    }`}
+                <div className="flex items-center gap-2">
+                  <JoodRoboMascot
+                    size="xs"
+                    state={aiSearchLoading ? 'thinking' : aiChatMessages.length > 0 ? 'happy' : 'idle'}
+                    className="h-7 w-7"
                   />
+                  <div>
+                    <h3
+                      className={`bg-gradient-to-r bg-clip-text text-[13.5px] font-extrabold tracking-tight text-transparent ${
+                        isDark
+                          ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
+                          : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
+                      }`}
+                    >
+                      AI JOOD
+                    </h3>
+                    <p className={`text-[9.5px] font-medium ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+                      {isAr ? 'اسأل عن العروض، المسافات والأوقات' : 'Ask about offers, distance & timings'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {aiChatMessages.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={clearAiSearch}
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                        isDark
+                          ? 'bg-white/10 text-slate-200 hover:bg-white/20'
+                          : 'bg-slate-100 text-[#0B4EA2] hover:bg-slate-200'
+                      }`}
+                    >
+                      {isAr ? 'جديد' : 'New'}
+                    </button>
+                  ) : null}
                   <button
-                    type="submit"
-                    disabled={aiSearchLoading}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-2.5 py-1.5 text-[10px] font-bold text-white disabled:opacity-60"
+                    type="button"
+                    onClick={() => setShowAiFinder(false)}
+                    className={`rounded-full p-1.5 transition ${
+                      isDark
+                        ? 'text-slate-300 hover:bg-white/10 hover:text-white'
+                        : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                    }`}
+                    aria-label={isAr ? 'إغلاق' : 'Close'}
                   >
-                    {aiSearchLoading ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3 w-3" />
-                    )}
-                    <span>{isAr ? 'ابحث' : 'Ask'}</span>
+                    <X className="h-4 w-4" />
                   </button>
                 </div>
-              </form>
-
-              <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                {[
-                  {
-                    label: isAr ? 'أشعر بالتوتر · قهوة' : 'Stressed? Coffee',
-                    prompt: isAr ? 'أشعر بالتوتر' : "I'm stressed",
-                  },
-                  {
-                    label: isAr ? 'آيس كريم قريب' : 'Ice Cream Nearby',
-                    prompt: isAr ? 'آيس كريم قريب مني' : 'Ice cream nearby',
-                  },
-                  {
-                    label: isAr ? 'تسوق · 2.5 كم' : 'Shopping · 2.5 km',
-                    prompt: isAr ? 'تسوق' : 'Shopping',
-                  },
-                  {
-                    label: isAr ? 'سبا وعافية' : 'Spa & Wellness',
-                    prompt: isAr
-                      ? 'خصومات السبا والعافية والاسترخاء'
-                      : 'Luxury spa and wellness discounts',
-                  },
-                ].map((opt) => (
-                  <button
-                    key={opt.label}
-                    type="button"
-                    onClick={() => void runAiJoodSearch(opt.prompt)}
-                    className={`rounded-xl px-2.5 py-2 text-[11px] font-bold transition ${
-                      aiSearchResult?.query === opt.prompt
-                        ? 'bg-[#0B4EA2] text-white'
-                        : isDark
-                          ? 'bg-white/10 text-slate-200 hover:bg-white/15'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
               </div>
 
-              {aiSearchLoading ? (
-                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-[#0B4EA2]/20 p-3 text-xs font-semibold">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#F57E25]" />
-                  <span>{isAr ? 'جود الذكي يحلل طلبك...' : 'AI JOOD is matching offers...'}</span>
-                </div>
-              ) : aiSearchError ? (
-                <div
-                  className={`mt-3 rounded-2xl border p-3 text-[11px] ${
-                    isDark
-                      ? 'border-rose-400/30 bg-rose-950/35 text-rose-100'
-                      : 'border-rose-200 bg-rose-50 text-rose-900'
-                  }`}
+              {/* Scrollable Chat Thread */}
+              <div
+                ref={aiChatScrollRef}
+                className="no-scrollbar flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
+              >
+                {aiChatMessages.length === 0 ? (
+                  <div className="flex flex-col items-center pt-2 text-center">
+                    <JoodRoboMascot size="lg" state={aiSearchLoading ? 'thinking' : 'idle'} />
+                    <h4
+                      className={`mt-2 text-[15px] font-extrabold tracking-tight ${
+                        isDark ? 'text-white' : 'text-[#082B6B]'
+                      }`}
+                    >
+                      {isAr
+                        ? `أهلاً ${activeProfile.firstName}، كيف مزاجك اليوم؟`
+                        : `Hi ${activeProfile.firstName}, tell JOOD your mood`}
+                    </h4>
+                    <p className={`mt-1 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+                      {isAr
+                        ? 'اختر مزاجك وسأقترح عليك العروض مع أوقات العمل والمسافة'
+                        : 'Pick one below, then ask me about distance or branch timings'}
+                    </p>
+
+                    <div className="mt-4 grid w-full grid-cols-2 gap-2">
+                      {[
+                        {
+                          emoji: '☕',
+                          label: isAr ? 'متوتر · قهوة' : 'Stressed · Coffee',
+                          prompt: isAr ? 'أشعر بالتوتر' : "I'm stressed",
+                        },
+                        {
+                          emoji: '🍦',
+                          label: isAr ? 'آيس كريم قريب' : 'Ice Cream Nearby',
+                          prompt: isAr ? 'آيس كريم قريب مني' : 'Ice cream nearby',
+                        },
+                        {
+                          emoji: '🛍️',
+                          label: isAr ? 'تسوق · فيلاجيو' : 'Shopping · 2.5 km',
+                          prompt: isAr ? 'تسوق' : 'Shopping',
+                        },
+                        {
+                          emoji: '🧖',
+                          label: isAr ? 'سبا وعافية' : 'Spa & Wellness',
+                          prompt: isAr
+                            ? 'خصومات السبا والعافية والاسترخاء'
+                            : 'Luxury spa and wellness discounts',
+                        },
+                      ].map((opt) => (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() => void runAiJoodSearch(opt.prompt)}
+                          className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-[11px] font-bold transition active:scale-95 ${
+                            isDark
+                              ? 'border-white/10 bg-white/5 text-slate-100 hover:border-white/25 hover:bg-white/10'
+                              : 'border-slate-200/90 bg-white text-[#082B6B] shadow-2xs hover:border-[#9E1F63]/40'
+                          }`}
+                        >
+                          <span className="text-sm leading-none">{opt.emoji}</span>
+                          <span className="truncate">{opt.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  aiChatMessages.map((msg, idx) => {
+                    const isLatestAssistant =
+                      msg.role === 'assistant' && idx === aiChatMessages.length - 1;
+
+                    if (msg.role === 'user') {
+                      return (
+                        <div key={msg.id} className="flex justify-end">
+                          <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#0B4EA2] px-3.5 py-2 text-[11.5px] font-semibold text-white shadow-xs">
+                            {msg.text}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div key={msg.id} className="space-y-2">
+                        <div className="flex items-start gap-2">
+                          <JoodRoboMascot size="xs" state="happy" className="mt-0.5 h-6 w-6" />
+                          <div
+                            className={`max-w-[86%] rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-[11.5px] leading-relaxed font-medium whitespace-pre-line ${
+                              isDark
+                                ? 'border border-white/10 bg-white/10 text-slate-100'
+                                : 'border border-slate-200/80 bg-white text-[#082B6B] shadow-2xs'
+                            }`}
+                          >
+                            {msg.text}
+                          </div>
+                        </div>
+
+                        {msg.matches && msg.matches.length > 0 ? (
+                          <div className="space-y-1.5 ps-8">
+                            {msg.matches.slice(0, 3).map((match) => {
+                              const rawRec = OFFERS_DATA.find((o) => o.id === match.offerId);
+                              if (!rawRec) return null;
+                              const rec = getLocalizedOffer(rawRec, appLanguage);
+                              return (
+                                <button
+                                  key={`${msg.id}-${rec.id}`}
+                                  type="button"
+                                  onClick={() => {
+                                    setShowAiFinder(false);
+                                    handleOpenOffer(rec.id);
+                                  }}
+                                  className={`flex w-full items-center justify-between gap-2 rounded-2xl border p-2.5 transition hover:border-[#F57E25] active:scale-[0.99] ${
+                                    isAr ? 'text-right' : 'text-left'
+                                  } ${
+                                    isDark
+                                      ? 'border-white/10 bg-[#0D214A] text-white'
+                                      : 'border-slate-200/90 bg-white text-slate-900 shadow-2xs'
+                                  }`}
+                                >
+                                  <div className="flex min-w-0 items-center gap-2.5">
+                                    <span
+                                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                                      style={{ backgroundColor: rec.badgeColor }}
+                                    >
+                                      {renderBrandEmblem(rec.id, rec.initials, 'h-4 w-4')}
+                                    </span>
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <p
+                                          className={`truncate text-[11.5px] font-extrabold ${
+                                            isDark ? 'text-white' : 'text-[#082B6B]'
+                                          }`}
+                                        >
+                                          {rec.brand}
+                                        </p>
+                                        <span className="shrink-0 rounded-full bg-[#F57E25]/15 px-1.5 py-0.5 text-[8.5px] font-extrabold text-[#F57E25]">
+                                          {rec.headline}
+                                        </span>
+                                      </div>
+                                      <p
+                                        className={`mt-0.5 truncate text-[10px] font-medium ${
+                                          isDark ? 'text-slate-300' : 'text-slate-500'
+                                        }`}
+                                      >
+                                        {match.reason}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <ChevronRight className="h-4 w-4 shrink-0 text-[#F57E25] rtl:rotate-180" />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+
+                        {isLatestAssistant && msg.followUps && msg.followUps.length > 0 && !aiSearchLoading ? (
+                          <div className="flex flex-wrap gap-1.5 ps-8 pt-0.5">
+                            {msg.followUps.map((q) => (
+                              <button
+                                key={q}
+                                type="button"
+                                onClick={() => void runAiJoodSearch(q)}
+                                className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition active:scale-95 ${
+                                  isDark
+                                    ? 'border-[#60A5FA]/30 bg-[#0B4EA2]/25 text-[#93C5FD] hover:bg-[#0B4EA2]/40'
+                                    : 'border-[#0B4EA2]/20 bg-[#EFF5FF] text-[#0B4EA2] hover:border-[#0B4EA2]/50'
+                                }`}
+                              >
+                                {q}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })
+                )}
+
+                {aiSearchLoading ? (
+                  <div className="flex items-center gap-2">
+                    <JoodRoboMascot size="xs" state="thinking" className="h-6 w-6" />
+                    <div
+                      className={`rounded-2xl rounded-tl-sm px-3.5 py-2 text-[11px] font-semibold ${
+                        isDark ? 'bg-white/10 text-slate-200' : 'bg-white text-[#082B6B] shadow-2xs'
+                      }`}
+                    >
+                      {isAr ? 'جود الذكي يكتب...' : 'AI JOOD is checking...'}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Sticky Bottom Chat Input */}
+              <div
+                className={`border-t p-3 ${
+                  isDark ? 'border-white/10 bg-[#081633]' : 'border-slate-200/80 bg-white'
+                }`}
+              >
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!aiChatInput.trim()) return;
+                    void runAiJoodSearch(aiChatInput);
+                  }}
+                  className="rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#F57E25] p-[1.5px]"
                 >
-                  <p className="font-bold">{aiSearchError}</p>
-                  <button
-                    type="button"
-                    onClick={() => void runAiJoodSearch(searchQuery)}
-                    className="mt-1.5 text-[10.5px] font-extrabold text-[#F57E25] hover:underline"
-                  >
-                    {isAr ? 'إعادة المحاولة' : 'Retry'}
-                  </button>
-                </div>
-              ) : aiSearchResult ? (
-                <div className="mt-3 space-y-2">
-                  <p
-                    className={`rounded-xl px-3 py-2 text-[11px] font-medium ${
-                      isDark ? 'bg-white/5 text-slate-200' : 'bg-[#EFF5FF] text-[#082B6B]'
+                  <div
+                    className={`flex items-center gap-2 rounded-[14.5px] px-3 py-1.5 ${
+                      isDark ? 'bg-[#0D214A]' : 'bg-white'
                     }`}
                   >
-                    {aiSearchResult.summary}
-                  </p>
-                  {aiSearchResult.matches.slice(0, 3).map((match) => {
-                    const rawRec = OFFERS_DATA.find((o) => o.id === match.offerId);
-                    if (!rawRec) return null;
-                    const rec = getLocalizedOffer(rawRec, appLanguage);
-                    return (
-                      <button
-                        key={rec.id}
-                        type="button"
-                        onClick={() => {
-                          setShowAiFinder(false);
-                          handleOpenOffer(rec.id);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-2xl border p-3 transition hover:border-[#F37021] ${
-                          isAr ? 'text-right' : 'text-left'
-                        } ${
-                          isDark
-                            ? 'border-white/10 bg-[#081633] text-white'
-                            : 'border-slate-200 bg-white text-slate-900'
-                        }`}
-                      >
-                        <div className="min-w-0 pr-2">
-                          <p
-                            className={`truncate text-xs font-bold ${
-                              isDark ? 'text-white' : 'text-slate-900'
-                            }`}
-                          >
-                            {rec.brand} · {rec.headline}
-                          </p>
-                          <p
-                            className={`truncate text-[10.5px] font-semibold ${
-                              isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
-                            }`}
-                          >
-                            {match.reason}
-                          </p>
-                        </div>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-[#F37021] rtl:rotate-180" />
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowAiFinder(false);
-                      onNavigate('offers');
-                    }}
-                    className="mt-1 min-h-[40px] w-full rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-xs"
-                  >
-                    {isAr ? 'عرض جميع النتائج في العروض' : 'View All Results in Offers'}
-                  </button>
-                </div>
-              ) : null}
+                    <input
+                      type="text"
+                      value={aiChatInput}
+                      onChange={(e) => setAiChatInput(e.target.value)}
+                      placeholder={
+                        aiChatContextOfferIds.length > 0
+                          ? isAr
+                            ? 'اسأل: كم يبعد؟ أو ما هي ساعات العمل؟'
+                            : 'Ask follow-up (e.g. how far, branch timing)...'
+                          : isAr
+                            ? 'اكتب مزاجك أو سؤالك لجود...'
+                            : 'Ask JOOD anything (e.g. stressed, coffee)...'
+                      }
+                      className={`w-full bg-transparent text-xs font-medium focus:outline-none ${
+                        isDark
+                          ? 'text-white placeholder:text-slate-400'
+                          : 'text-slate-800 placeholder:text-slate-400'
+                      }`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={aiSearchLoading || !aiChatInput.trim()}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-white shadow-xs transition active:scale-95 disabled:opacity-45"
+                      aria-label={isAr ? 'إرسال' : 'Send'}
+                    >
+                      <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         ) : null}

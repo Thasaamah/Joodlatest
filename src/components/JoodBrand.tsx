@@ -1349,3 +1349,346 @@ export const QrCodeSvg: React.FC<QrCodeSvgProps> = ({ seed, className = 'w-36 h-
     </svg>
   );
 };
+
+interface JoodRoboMascotProps {
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  state?: 'idle' | 'thinking' | 'happy';
+  className?: string;
+}
+
+/**
+ * Animated AI JOOD Robo mascot combining the interlocking 3-color JOOD rings
+ * (Royal Blue #0B4EA2, Magenta Plum #9E1F63, Vibrant Orange #F57E25) into a friendly AI concierge bot.
+ */
+export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
+  size = 'md',
+  state = 'idle',
+  className = '',
+}) => {
+  const isMini = size === 'xs' || size === 'sm';
+  const dimClass =
+    size === 'xs'
+      ? 'h-6 w-6'
+      : size === 'sm'
+        ? 'h-9 w-9'
+        : size === 'md'
+          ? 'h-14 w-14'
+          : 'h-20 w-20';
+
+  const isThinking = state === 'thinking';
+  const isHappy = state === 'happy';
+
+  if (isMini) {
+    return (
+      <motion.svg
+        viewBox="0 0 64 64"
+        className={`${dimClass} shrink-0 overflow-visible select-none ${className}`}
+        animate={isThinking ? { y: [0, -2, 0], rotate: [0, -4, 4, 0] } : { y: [0, -1.5, 0] }}
+        transition={{
+          duration: isThinking ? 1.1 : 2.8,
+          repeat: Infinity,
+          ease: 'easeInOut',
+        }}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="joodRoboVisorMini" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#081C47" />
+            <stop offset="100%" stopColor="#050F2B" />
+          </linearGradient>
+          <linearGradient id="joodRoboTrimMini" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#0B4EA2" />
+            <stop offset="50%" stopColor="#9E1F63" />
+            <stop offset="100%" stopColor="#F57E25" />
+          </linearGradient>
+        </defs>
+
+        {/* Antenna stem & pulsing JOOD orb */}
+        <line x1="32" y1="14" x2="32" y2="6" stroke="url(#joodRoboTrimMini)" strokeWidth="3.2" strokeLinecap="round" />
+        <motion.circle
+          cx="32"
+          cy="5.5"
+          r="4.2"
+          fill="#F57E25"
+          animate={{ scale: isThinking ? [1, 1.35, 1] : [1, 1.18, 1], opacity: [0.85, 1, 0.85] }}
+          transition={{ duration: isThinking ? 0.8 : 2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+
+        {/* Side ear pods */}
+        <rect x="4" y="27" width="6" height="16" rx="3" fill="#0B4EA2" />
+        <rect x="54" y="27" width="6" height="16" rx="3" fill="#F57E25" />
+
+        {/* Rounded Robo Head Frame */}
+        <rect
+          x="9"
+          y="14"
+          width="46"
+          height="40"
+          rx="16"
+          fill="#FFFFFF"
+          stroke="url(#joodRoboTrimMini)"
+          strokeWidth="3.2"
+        />
+
+        {/* Dark Visor Screen */}
+        <rect x="14" y="20" width="36" height="27" rx="11" fill="url(#joodRoboVisorMini)" />
+
+        {/* Iconic Interlocking JOOD "OO" Eyes */}
+        <motion.g
+          animate={
+            isThinking
+              ? { x: [-2.5, 2.5, -2.5], scaleY: [1, 0.85, 1] }
+              : { scaleY: [1, 1, 0.12, 1, 1] }
+          }
+          transition={
+            isThinking
+              ? { duration: 1.1, repeat: Infinity, ease: 'easeInOut' }
+              : { duration: 3.8, times: [0, 0.46, 0.5, 0.54, 1], repeat: Infinity, ease: 'easeInOut' }
+          }
+          style={{ transformOrigin: '32px 33px' }}
+        >
+          {/* Left Blue O */}
+          <circle cx="25.5" cy="33" r="6.2" fill="none" stroke="#38BDF8" strokeWidth="3" />
+          {/* Right Orange O */}
+          <circle cx="38.5" cy="33" r="6.2" fill="none" stroke="#FB923C" strokeWidth="3" />
+          {/* Center Magenta Interlock Spark */}
+          <circle cx="32" cy="33" r="2.6" fill="#EC4899" />
+        </motion.g>
+      </motion.svg>
+    );
+  }
+
+  return (
+    <div className={`relative inline-flex items-center justify-center select-none ${dimClass} ${className}`}>
+      {/* Soft glowing aura behind the JOOD Robo */}
+      <motion.div
+        className="pointer-events-none absolute inset-1 rounded-full bg-gradient-to-tr from-[#0B4EA2]/25 via-[#9E1F63]/20 to-[#F57E25]/30 blur-md"
+        animate={{
+          scale: isThinking ? [1, 1.24, 1] : [0.95, 1.1, 0.95],
+          opacity: isThinking ? [0.65, 0.95, 0.65] : [0.45, 0.75, 0.45],
+        }}
+        transition={{ duration: isThinking ? 1.2 : 3.2, repeat: Infinity, ease: 'easeInOut' }}
+      />
+
+      <svg viewBox="0 0 120 124" className="relative z-10 h-full w-full overflow-visible" aria-hidden="true">
+        <defs>
+          <linearGradient id="joodRoboVisor" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#082052" />
+            <stop offset="100%" stopColor="#040D24" />
+          </linearGradient>
+          <linearGradient id="joodRoboShell" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#E2E8F0" />
+          </linearGradient>
+          <linearGradient id="joodRoboAccent" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#0B4EA2" />
+            <stop offset="50%" stopColor="#9E1F63" />
+            <stop offset="100%" stopColor="#F57E25" />
+          </linearGradient>
+        </defs>
+
+        {/* Orbiting Tri-Color JOOD Rings */}
+        <motion.g
+          style={{ transformOrigin: '60px 60px' }}
+          animate={{ rotate: isThinking ? 360 : [0, 12, 0, -12, 0] }}
+          transition={
+            isThinking
+              ? { duration: 2.8, repeat: Infinity, ease: 'linear' }
+              : { duration: 7, repeat: Infinity, ease: 'easeInOut' }
+          }
+        >
+          <path
+            d="M18 48 A44 44 0 0 1 60 16"
+            fill="none"
+            stroke="#0B4EA2"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeOpacity="0.65"
+          />
+          <path
+            d="M78 20 A44 44 0 0 1 104 64"
+            fill="none"
+            stroke="#F57E25"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeOpacity="0.75"
+          />
+          <path
+            d="M92 92 A44 44 0 0 1 32 96"
+            fill="none"
+            stroke="#9E1F63"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeOpacity="0.55"
+          />
+        </motion.g>
+
+        {/* Ground levitation shadow */}
+        <motion.ellipse
+          cx="60"
+          cy="115"
+          rx="22"
+          ry="4.2"
+          fill="#082B6B"
+          animate={{
+            rx: isThinking ? [20, 16, 20] : [22, 18, 22],
+            opacity: [0.18, 0.1, 0.18],
+          }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+        />
+
+        {/* Levitating JOOD Robo Character */}
+        <motion.g
+          animate={
+            isThinking
+              ? { y: [0, -5, 0], rotate: [-2, 2, -2] }
+              : isHappy
+                ? { y: [0, -6, 0], scale: [1, 1.03, 1] }
+                : { y: [0, -4, 0] }
+          }
+          transition={{ duration: isThinking ? 1.3 : 2.6, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transformOrigin: '60px 62px' }}
+        >
+          {/* Antenna signal ripples when thinking or happy */}
+          {isThinking || isHappy ? (
+            <motion.circle
+              cx="60"
+              cy="12"
+              r="7"
+              fill="none"
+              stroke="#F57E25"
+              strokeWidth="1.8"
+              animate={{ scale: [0.8, 2.1], opacity: [0.85, 0] }}
+              transition={{ duration: 1.2, repeat: Infinity, ease: 'easeOut' }}
+              style={{ transformOrigin: '60px 12px' }}
+            />
+          ) : null}
+
+          {/* Antenna Stem + Glowing Orange Orb */}
+          <line x1="60" y1="26" x2="60" y2="14" stroke="url(#joodRoboAccent)" strokeWidth="3.5" strokeLinecap="round" />
+          <motion.circle
+            cx="60"
+            cy="12"
+            r="5"
+            fill="#F57E25"
+            stroke="#FFFFFF"
+            strokeWidth="1.5"
+            animate={{ scale: [1, 1.2, 1] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '60px 12px' }}
+          />
+
+          {/* Left & Right Waving Mini Robo Arms */}
+          <motion.path
+            d="M28 80 C18 76, 15 68, 20 63"
+            fill="none"
+            stroke="#0B4EA2"
+            strokeWidth="5"
+            strokeLinecap="round"
+            animate={isHappy || isThinking ? { rotate: [0, -18, 0] } : { rotate: [0, -6, 0] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '28px 80px' }}
+          />
+          <motion.path
+            d="M92 80 C102 76, 105 68, 100 63"
+            fill="none"
+            stroke="#F57E25"
+            strokeWidth="5"
+            strokeLinecap="round"
+            animate={isHappy || isThinking ? { rotate: [0, 22, 0] } : { rotate: [0, 8, 0] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '92px 80px' }}
+          />
+
+          {/* Compact Hovering Torso */}
+          <rect
+            x="40"
+            y="74"
+            width="40"
+            height="27"
+            rx="12"
+            fill="url(#joodRoboShell)"
+            stroke="url(#joodRoboAccent)"
+            strokeWidth="2.4"
+          />
+          {/* Chest JOOD Tri-Color Core */}
+          <circle cx="53" cy="88" r="3" fill="#0B4EA2" />
+          <circle cx="60" cy="88" r="3" fill="#9E1F63" />
+          <circle cx="67" cy="88" r="3" fill="#F57E25" />
+
+          {/* Hover Thruster Flame */}
+          <motion.path
+            d="M52 101 L60 110 L68 101 Z"
+            fill="#F57E25"
+            fillOpacity="0.85"
+            animate={{ scaleY: [0.8, 1.25, 0.8], opacity: [0.6, 1, 0.6] }}
+            transition={{ duration: 0.7, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '60px 101px' }}
+          />
+
+          {/* Ear Pods (Blue Left, Orange Right) */}
+          <rect x="19" y="40" width="8" height="20" rx="4" fill="#0B4EA2" />
+          <rect x="93" y="40" width="8" height="20" rx="4" fill="#F57E25" />
+
+          {/* Capsule Head Frame */}
+          <rect
+            x="25"
+            y="25"
+            width="70"
+            height="52"
+            rx="22"
+            fill="url(#joodRoboShell)"
+            stroke="url(#joodRoboAccent)"
+            strokeWidth="2.8"
+          />
+
+          {/* Deep Navy Glass Visor */}
+          <rect x="32" y="32" width="56" height="37" rx="15" fill="url(#joodRoboVisor)" />
+
+          {/* Visor subtle top glass sheen */}
+          <path
+            d="M40 36 H80"
+            stroke="#FFFFFF"
+            strokeOpacity="0.18"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+
+          {/* Signature JOOD "OO" Interlocking Eyes */}
+          <motion.g
+            animate={
+              isThinking
+                ? { x: [-4, 4, -4], scaleY: [1, 0.9, 1] }
+                : { scaleY: [1, 1, 0.1, 1, 1] }
+            }
+            transition={
+              isThinking
+                ? { duration: 1.2, repeat: Infinity, ease: 'easeInOut' }
+                : { duration: 3.6, times: [0, 0.46, 0.5, 0.54, 1], repeat: Infinity, ease: 'easeInOut' }
+            }
+            style={{ transformOrigin: '60px 49px' }}
+          >
+            {/* Left Royal Blue Ring Eye */}
+            <circle cx="50.5" cy="49" r="8.2" fill="none" stroke="#38BDF8" strokeWidth="3.8" />
+            {/* Right Vibrant Orange Ring Eye */}
+            <circle cx="69.5" cy="49" r="8.2" fill="none" stroke="#FB923C" strokeWidth="3.8" />
+            {/* Center Magenta Interlock Node */}
+            <circle cx="60" cy="49" r="3.4" fill="#EC4899" />
+          </motion.g>
+
+          {/* Subtle Expressive Smile Arc */}
+          <motion.path
+            d={isHappy ? 'M52 60 Q60 66 68 60' : 'M55 61 Q60 64 65 61'}
+            fill="none"
+            stroke="#93C5FD"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            animate={{ opacity: isThinking ? [0.35, 0.85, 0.35] : 0.9 }}
+            transition={{ duration: 1, repeat: Infinity }}
+          />
+        </motion.g>
+      </svg>
+    </div>
+  );
+};
+
