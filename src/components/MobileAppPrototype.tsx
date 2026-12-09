@@ -11,34 +11,46 @@ import {
   OfferItem,
   ScreenId,
   getLocalizedAlert,
+  getLocalizedBranches,
   getLocalizedOffer,
   matchClientDemoMood,
 } from '../data/joodData';
 import {
   AnimatedLightLoginHeader,
   AnimatedLightSplashContent,
-  GeometricRingsBackdrop,
   JoodRoboMascot,
   JoodWordmark,
   MicrosoftLogo,
   ModernMallOfQatarBanner,
-  QrCodeSvg,
   TransparentQfLogo,
 } from './JoodBrand';
 import { OfflineIndicator, PWAInstallButton } from './PWAInstallButton';
 import {
+  clearJoodSession,
+  formatNameFromEmail,
+  getValidJoodSession,
+  issueOneYearJoodSession,
+  isValidQfCorporateEmail,
+  JoodAuthSession,
+  JoodLoginRole,
+} from '../utils/joodAuth';
+import {
   AlertCircle,
   ArrowRight,
-  ArrowUpDown,
   Bell,
   Bookmark,
+  Building2,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Coffee,
   Copy,
-  Eye,
-  EyeOff,
+  CreditCard,
+  ExternalLink,
   FileText,
+  Fingerprint,
   Gamepad2,
   Gift,
   Globe,
@@ -48,32 +60,36 @@ import {
   Home,
   Hourglass,
   Info,
+  KeyRound,
   LayoutGrid,
   List,
   Loader2,
-  Lock,
   LogOut,
   Mail,
   MapPin,
   Megaphone,
   Moon,
   MoreVertical,
+  Navigation,
   Palette,
+  Phone,
   Plane,
-  QrCode,
   Rocket,
+  RotateCcw,
+  Search,
   Send,
   Share2,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
+  Star,
   Sun,
   Tag,
   User,
   Users,
   Utensils,
   Wallet,
-  WifiOff,
   X,
 } from 'lucide-react';
 
@@ -114,39 +130,24 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     'cheesecake-factory',
   ]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(['nike-store']);
+  const [userRatings, setUserRatings] = useState<Record<string, number>>({});
   const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
   const [alertsFilter, setAlertsFilter] = useState<'all' | 'unread'>('all');
   const [livePopupAlert, setLivePopupAlert] = useState<AlertItem | null>(null);
   const livePopupIndexRef = useRef(0);
   const autoPoppedOnAlertsRef = useRef(false);
   const livePopupTimerRef = useRef<number | null>(null);
-  const [countdown, setCountdown] = useState(42);
-  const [qrSeed, setQrSeed] = useState(1);
   const [homeOfferTab, setHomeOfferTab] = useState<
-    'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'offline'
+    'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'saved'
   >('near-me');
   const [catalogCollection, setCatalogCollection] = useState<
-    'all' | 'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'offline'
+    'all' | 'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'saved'
   >('all');
-  const [catalogSort, setCatalogSort] = useState<'curated' | 'discount' | 'nearby'>('curated');
   const [catalogView, setCatalogView] = useState<'cards' | 'list'>('cards');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [featuredIdx, setFeaturedIdx] = useState(0);
-  const [isOffersPaused, setIsOffersPaused] = useState(false);
-  const [tabsScrollState, setTabsScrollState] = useState({ left: false, right: true });
-  const [catalogTabsScrollState, setCatalogTabsScrollState] = useState({ left: false, right: true });
-  const [categoryTabsScrollState, setCategoryTabsScrollState] = useState({ left: false, right: true });
   const [intentScrollState, setIntentScrollState] = useState({ left: false, right: true });
-  const featuredScrollRef = useRef<HTMLDivElement | null>(null);
-  const offerTabsRef = useRef<HTMLDivElement | null>(null);
-  const catalogTabsRef = useRef<HTMLDivElement | null>(null);
-  const categoryTabsRef = useRef<HTMLDivElement | null>(null);
   const intentPromptsRef = useRef<HTMLDivElement | null>(null);
-  const tabDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
-  const catalogTabDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
-  const categoryTabDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
   const intentDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
-  const carouselDragRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
   const [activeInternalAd, setActiveInternalAd] = useState<{
     id: string;
     tag: string;
@@ -165,6 +166,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const [showGiftSheet, setShowGiftSheet] = useState(false);
   const [showWalletSheet, setShowWalletSheet] = useState<'apple' | 'google' | null>(null);
   const [showAiFinder, setShowAiFinder] = useState(false);
+  const [offerReturnScreen, setOfferReturnScreen] = useState<ScreenId>('home');
+  const [offerOpenedFromAiJood, setOfferOpenedFromAiJood] = useState(false);
   const [showFamilySheet, setShowFamilySheet] = useState(false);
   const [showGamesSheet, setShowGamesSheet] = useState(false);
   const [bonusWon, setBonusWon] = useState<string | null>(null);
@@ -173,9 +176,21 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(true);
   const [showSupportSheet, setShowSupportSheet] = useState(false);
   const [supportTopic, setSupportTopic] = useState<
-    'Card & QR' | 'Offer Issue' | 'Family Pass' | 'General'
-  >('Card & QR');
+    'Digital Card' | 'Offer Issue' | 'Family Pass' | 'General'
+  >('Digital Card');
+  const [supportOfferId, setSupportOfferId] = useState('');
+  const [supportBranchId, setSupportBranchId] = useState('');
+  const [supportKeywords, setSupportKeywords] = useState('');
+  const [supportComposingAi, setSupportComposingAi] = useState(false);
+  const [supportSubject, setSupportSubject] = useState('');
   const [supportMessage, setSupportMessage] = useState('');
+  const [supportSending, setSupportSending] = useState(false);
+  const [supportError, setSupportError] = useState<string | null>(null);
+  const [supportSentResult, setSupportSentResult] = useState<{
+    ticketId: string;
+    to: string;
+    delivery: string;
+  } | null>(null);
   const [profileDocSheet, setProfileDocSheet] = useState<'about' | 'privacy' | 'terms' | null>(
     null
   );
@@ -183,6 +198,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const [giftRecipient, setGiftRecipient] = useState('');
   const [showVendorFlierModal, setShowVendorFlierModal] = useState(false);
   const [showNavigationModal, setShowNavigationModal] = useState(false);
+  const [selectedBranchId, setSelectedBranchId] = useState('');
+  const [branchSearchQuery, setBranchSearchQuery] = useState('');
   const [aiSearchResult, setAiSearchResult] = useState<{
     query: string;
     summary: string;
@@ -206,15 +223,96 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   >([]);
   const aiChatScrollRef = useRef<HTMLDivElement | null>(null);
   const aiRequestSeqRef = useRef(0);
-  const [loginIdentifier, setLoginIdentifier] = useState(MEMBER_PROFILE.email);
-  const [loginPassword, setLoginPassword] = useState('••••••••••');
-  const [showPassword, setShowPassword] = useState(false);
-  const [forgotResetSent, setForgotResetSent] = useState(false);
+  const [authSession, setAuthSession] = useState<JoodAuthSession | null>(() =>
+    getValidJoodSession()
+  );
+  const [loginRole, setLoginRole] = useState<JoodLoginRole>('employee');
+  const [employeeAuthStep, setEmployeeAuthStep] = useState<
+    'choice' | 'enter_email' | 'authenticator'
+  >('choice');
+  const [qfEmailInput, setQfEmailInput] = useState('');
+  const [authenticatorCode, setAuthenticatorCode] = useState('48');
+  const [authenticatorStatus, setAuthenticatorStatus] = useState<'waiting' | 'verified'>('waiting');
+  const [familyContactInput, setFamilyContactInput] = useState('');
+  const [familySponsorCode, setFamilySponsorCode] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [biometricDemoActive, setBiometricDemoActive] = useState(false);
+  const [biometricDemoStatus, setBiometricDemoStatus] = useState<'scanning' | 'verified'>('scanning');
+  const [biometricEnabled, setBiometricEnabled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem('jood_biometric_enabled_v1') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [internalSplashReplay, setInternalSplashReplay] = useState(0);
 
   const isDark = appTheme === 'dark';
   const isAr = appLanguage === 'ar';
-  const activeProfile = isAr ? { ...MEMBER_PROFILE, ...AR_MEMBER_COPY } : MEMBER_PROFILE;
+  const APP_VERSION = '1.0.0';
+  const SUPPORT_EMAIL = 'pprogram@qf.org.qa';
+  const SUPPORT_PHONE_DISPLAY = '+974 44546480';
+  const SUPPORT_PHONE_TEL = '+97444546480';
+  const baseProfile = isAr ? { ...MEMBER_PROFILE, ...AR_MEMBER_COPY } : MEMBER_PROFILE;
+  const activeProfile = authSession
+    ? {
+        ...baseProfile,
+        fullName: isAr ? baseProfile.fullName : authSession.fullName,
+        firstName: isAr
+          ? baseProfile.firstName
+          : authSession.fullName.split(' ')[0] || baseProfile.firstName,
+        email: authSession.email,
+        memberId: authSession.memberId,
+        designation:
+          authSession.role === 'family'
+            ? isAr
+              ? 'عضو العائلة'
+              : 'Family Member'
+            : baseProfile.designation,
+        department:
+          authSession.role === 'family'
+            ? isAr
+              ? 'بطاقة العائلة المرتبطة'
+              : 'Linked Family Pass'
+            : baseProfile.department,
+      }
+    : baseProfile;
+
+  const isPrimeMember = (authSession?.role ?? loginRole) !== 'family';
+
+  useEffect(() => {
+    if (!isPrimeMember) {
+      setShowSupportSheet(false);
+      setShowFamilySheet(false);
+    }
+  }, [isPrimeMember]);
+
+  const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const isAndroidPhone = /Android/i.test(userAgent);
+  const isApplePhone = /iPad|iPhone|iPod/i.test(userAgent);
+  const isAppleDevice = /iPad|iPhone|iPod|Macintosh/i.test(userAgent) && !isAndroidPhone;
+  const detectedWalletPlatform: 'apple' | 'google' = isAppleDevice ? 'apple' : 'google';
+  const walletButtonLabel = isApplePhone
+    ? isAr
+      ? 'إضافة إلى Apple Wallet'
+      : 'Add to Apple Wallet'
+    : isAndroidPhone
+      ? isAr
+        ? 'إضافة إلى Google Wallet'
+        : 'Add to Google Wallet'
+      : isAr
+        ? 'إضافة إلى المحفظة الرقمية'
+        : 'Add to Wallet';
+
+  const validThruLabel = authSession?.expiresAt
+    ? new Date(authSession.expiresAt).toLocaleDateString(isAr ? 'ar-QA' : 'en-US', {
+        month: 'short',
+        year: 'numeric',
+      })
+    : isAr
+      ? 'ديسمبر 2027'
+      : 'Dec 2027';
 
   // Cohesive Liquid Glassmorphism Tokens (Light & Dark)
   const screenMeshClass = isDark
@@ -266,6 +364,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const activeOfferRaw: OfferItem =
     OFFERS_DATA.find((o) => o.id === selectedOfferId) || OFFERS_DATA[0];
   const activeOffer = getLocalizedOffer(activeOfferRaw, appLanguage);
+  const activeOfferBranches = getLocalizedBranches(activeOfferRaw, appLanguage);
+  const nearestBranch = activeOfferBranches[0];
+  const activeBranch =
+    activeOfferBranches.find((b) => b.id === selectedBranchId) ?? nearestBranch;
 
   const unreadAlertsCount = alerts.filter((a) => a.unread).length;
 
@@ -274,23 +376,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       ? OFFERS_DATA.filter((o) => o.featuredOnHome)
       : homeOfferTab === 'near-me'
         ? OFFERS_DATA.filter((o) => o.collectionTags?.includes('nearby'))
-        : homeOfferTab === 'offline'
+        : homeOfferTab === 'saved'
           ? OFFERS_DATA.filter((o) => savedIds.includes(o.id))
           : OFFERS_DATA.filter((o) => o.collectionTags?.includes(homeOfferTab));
-
-  // Live QR countdown timer on Digital Card
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          setQrSeed((s) => s + 1);
-          return 59;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const triggerLivePopupAlert = () => {
     if (livePopupTimerRef.current) {
@@ -327,86 +415,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     }
   }, [currentScreen]);
 
-  // Auto-advance Our Offers carousel on Home every 3.5 seconds
-  useEffect(() => {
-    if (
-      currentScreen !== 'home' ||
-      isOffersPaused ||
-      activeInternalAd !== null ||
-      showAiFinder ||
-      homeVisibleOffers.length <= 1
-    ) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      setFeaturedIdx((prev) => {
-        const nextIdx = (prev + 1) % homeVisibleOffers.length;
-        const el = featuredScrollRef.current;
-        if (el) {
-          const offset = nextIdx === 0 ? 0 : nextIdx * 266;
-          el.scrollTo({
-            left: isAr ? -offset : offset,
-            behavior: 'smooth',
-          });
-        }
-        return nextIdx;
-      });
-    }, 3500);
-
-    return () => window.clearInterval(timer);
-  }, [
-    currentScreen,
-    homeOfferTab,
-    isOffersPaused,
-    activeInternalAd,
-    showAiFinder,
-    homeVisibleOffers.length,
-    isAr,
-  ]);
-
-  const updateTabsScrollState = () => {
-    const el = offerTabsRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    const offset = Math.abs(el.scrollLeft);
-    const left = isAr ? offset < maxScroll - 4 : offset > 4;
-    const right = isAr ? offset > 4 : offset < maxScroll - 4;
-    setTabsScrollState((prev) =>
-      prev.left === left && prev.right === right ? prev : { left, right }
-    );
-  };
-
-  useEffect(() => {
-    if (currentScreen !== 'home') return;
-    const id = window.requestAnimationFrame(updateTabsScrollState);
-    return () => window.cancelAnimationFrame(id);
-  }, [currentScreen, homeOfferTab, appLanguage]);
-
-  const updateCatalogTabsScrollState = () => {
-    const el = catalogTabsRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    const offset = Math.abs(el.scrollLeft);
-    const left = isAr ? offset < maxScroll - 4 : offset > 4;
-    const right = isAr ? offset > 4 : offset < maxScroll - 4;
-    setCatalogTabsScrollState((prev) =>
-      prev.left === left && prev.right === right ? prev : { left, right }
-    );
-  };
-
-  const updateCategoryTabsScrollState = () => {
-    const el = categoryTabsRef.current;
-    if (!el) return;
-    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-    const offset = Math.abs(el.scrollLeft);
-    const left = isAr ? offset < maxScroll - 4 : offset > 4;
-    const right = isAr ? offset > 4 : offset < maxScroll - 4;
-    setCategoryTabsScrollState((prev) =>
-      prev.left === left && prev.right === right ? prev : { left, right }
-    );
-  };
-
   const updateIntentScrollState = () => {
     const el = intentPromptsRef.current;
     if (!el) return;
@@ -422,8 +430,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   useEffect(() => {
     if (currentScreen !== 'offers') return;
     const id = window.requestAnimationFrame(() => {
-      updateCatalogTabsScrollState();
-      updateCategoryTabsScrollState();
       updateIntentScrollState();
     });
     return () => window.cancelAnimationFrame(id);
@@ -448,7 +454,93 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     }, 2600);
   };
 
-  const toggleSaveOffline = (offerId: string) => {
+  const completeQfEmployeeSignupRef = useRef<(email: string) => void>(() => {});
+  completeQfEmployeeSignupRef.current = (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const derivedName = formatNameFromEmail(cleanEmail);
+    const session = issueOneYearJoodSession({
+      email: cleanEmail,
+      role: 'employee',
+      fullName: derivedName,
+      memberId: MEMBER_PROFILE.memberId,
+      verifiedVia: 'microsoft_authenticator',
+    });
+    setAuthSession(session);
+    setEmployeeAuthStep('choice');
+    setAuthenticatorStatus('waiting');
+    setLoginError(null);
+    showToast(
+      isAr
+        ? `تم التحقق عبر مايكروسوفت · اشتراك نشط لمدة سنة`
+        : `Verified via Microsoft · 1-year pass active`
+    );
+    onNavigate('home');
+  };
+
+  useEffect(() => {
+    if (
+      currentScreen !== 'login' ||
+      loginRole !== 'employee' ||
+      employeeAuthStep !== 'authenticator'
+    ) {
+      return;
+    }
+
+    setAuthenticatorStatus('waiting');
+    const verifyTimer = window.setTimeout(() => {
+      setAuthenticatorStatus('verified');
+    }, 1350);
+
+    const signupTimer = window.setTimeout(() => {
+      completeQfEmployeeSignupRef.current(qfEmailInput);
+    }, 2400);
+
+    return () => {
+      window.clearTimeout(verifyTimer);
+      window.clearTimeout(signupTimer);
+    };
+  }, [currentScreen, loginRole, employeeAuthStep, qfEmailInput]);
+
+  // Demo-only: Simulate automatic biometric sign-in on Login page after first-time registration
+  useEffect(() => {
+    if (currentScreen !== 'login' || !biometricDemoActive) {
+      return;
+    }
+
+    setBiometricDemoStatus('scanning');
+    const verifiedTimer = window.setTimeout(() => {
+      setBiometricDemoStatus('verified');
+    }, 1350);
+
+    const navigateTimer = window.setTimeout(() => {
+      const existing = getValidJoodSession();
+      const session =
+        existing ??
+        issueOneYearJoodSession({
+          email: MEMBER_PROFILE.email,
+          role: 'employee',
+          fullName: MEMBER_PROFILE.fullName,
+          memberId: MEMBER_PROFILE.memberId,
+          verifiedVia: 'microsoft_authenticator',
+        });
+      setAuthSession(session);
+      setBiometricDemoActive(false);
+      setLoginError(null);
+      showToast(
+        isAr
+          ? `تم التحقق بالبصمة · أهلاً ${session.fullName.split(' ')[0]}`
+          : `Biometric verified · Welcome back, ${session.fullName.split(' ')[0]}`
+      );
+      onNavigate('home');
+    }, 2250);
+
+    return () => {
+      window.clearTimeout(verifiedTimer);
+      window.clearTimeout(navigateTimer);
+    };
+  }, [currentScreen, biometricDemoActive]);
+
+  const toggleSaveOffer = (offerId: string) => {
     setSavedIds((prev) => {
       const exists = prev.includes(offerId);
       const next = exists ? prev.filter((id) => id !== offerId) : [...prev, offerId];
@@ -456,10 +548,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         exists
           ? isAr
             ? 'تمت الإزالة من المحفوظات'
-            : 'Removed from offline passes'
+            : 'Removed from saved offers'
           : isAr
-            ? 'تم الحفظ للوصول دون إنترنت'
-            : 'Saved for offline access'
+            ? 'تم الحفظ في قائمة المحفوظات'
+            : 'Saved for quick access'
       );
       return next;
     });
@@ -482,9 +574,54 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     });
   };
 
-  const handleOpenOffer = (offerId: string) => {
+  const getOfferRatingStats = (offer: { id: string; rating: number; ratingCount: number }) => {
+    const userScore = userRatings[offer.id];
+    const count = userScore ? offer.ratingCount + 1 : offer.ratingCount;
+    const avg = userScore
+      ? Number(((offer.rating * offer.ratingCount + userScore) / count).toFixed(1))
+      : offer.rating;
+    return { avg, count, userScore };
+  };
+
+  const handleRateOffer = (offerId: string, stars: number) => {
+    setUserRatings((prev) => ({ ...prev, [offerId]: stars }));
+    showToast(
+      isAr
+        ? `تم إرسال تقييمك (${stars} من 5) · شكراً لك!`
+        : `Rated ${stars} out of 5 · Thank you!`
+    );
+  };
+
+  const handleOpenOffer = (
+    offerId: string,
+    options?: { fromAiJood?: boolean }
+  ) => {
+    const fromAi = options?.fromAiJood ?? showAiFinder;
+    if (currentScreen !== 'offer-details') {
+      setOfferReturnScreen(currentScreen);
+    }
+    setOfferOpenedFromAiJood(fromAi);
+    if (fromAi) {
+      setShowAiFinder(false);
+    }
+    setSelectedBranchId('');
+    setBranchSearchQuery('');
+    setShowNavigationModal(false);
     onSelectOffer(offerId);
     onNavigate('offer-details');
+  };
+
+  const handleBackFromOfferDetails = () => {
+    const targetScreen =
+      offerReturnScreen && offerReturnScreen !== 'offer-details'
+        ? offerReturnScreen
+        : 'home';
+    const shouldReopenAi = offerOpenedFromAiJood;
+    setOfferOpenedFromAiJood(false);
+    onNavigate(targetScreen);
+    if (shouldReopenAi) {
+      setShowAiFinder(true);
+    }
   };
 
   useEffect(() => {
@@ -548,7 +685,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       setCatalogCollection('all');
       setCategoryFilter('All');
       setFavoritesOnly(false);
-      setCatalogSort('curated');
 
       if (demoMatch.matches.length > 0) {
         setAiChatContextOfferIds(demoMatch.matches.map((m) => m.offerId));
@@ -625,7 +761,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       setCatalogCollection('all');
       setCategoryFilter('All');
       setFavoritesOnly(false);
-      setCatalogSort('curated');
 
       if (nextMatches.length > 0) {
         setAiChatContextOfferIds(nextMatches.map((m: { offerId: string }) => m.offerId));
@@ -822,7 +957,211 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     onCreatePinAt(xPercent, yPercent);
   };
 
-  const formatCountdown = (sec: number) => `0:${sec.toString().padStart(2, '0')}`;
+  const renderDigitalIdCard = (options?: {
+    interactive?: boolean;
+    contextOffer?: OfferItem;
+  }) => {
+    const tierBadge = isPrimeMember
+      ? isAr
+        ? 'عضوية جود الرئيسية'
+        : 'JOOD Prime Pass'
+      : isAr
+        ? 'بطاقة العائلة · جود'
+        : 'JOOD Family Pass';
+
+    return (
+      <div
+        role={options?.interactive ? 'button' : undefined}
+        tabIndex={options?.interactive ? 0 : undefined}
+        onClick={options?.interactive ? () => onNavigate('digital-card') : undefined}
+        onKeyDown={
+          options?.interactive
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') onNavigate('digital-card');
+              }
+            : undefined
+        }
+        className={`group relative overflow-hidden rounded-[24px] border p-4 backdrop-blur-xl transition ${
+          isDark
+            ? 'border-white/20 bg-gradient-to-br from-[#0E2452]/78 via-[#13295E]/72 to-[#231942]/78 text-white shadow-[0_14px_32px_rgba(2,8,23,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] hover:border-[#F57E25]/50'
+            : 'border-white/85 bg-gradient-to-br from-white/75 via-[#F7FAFF]/68 to-[#FFF3E3]/75 text-slate-900 shadow-[0_14px_32px_rgba(11,78,162,0.1),inset_0_1px_0_rgba(255,255,255,0.95)] hover:border-[#F57E25]/45'
+        } ${options?.interactive ? 'cursor-pointer active:scale-[0.99]' : ''}`}
+      >
+        {/* Subtle Diagonal Glass Sheen Sweep (matching Home banner) */}
+        <motion.div
+          className={`pointer-events-none absolute inset-y-0 -left-24 w-20 -skew-x-18 bg-gradient-to-r from-transparent to-transparent ${
+            isDark ? 'via-white/15' : 'via-white/75'
+          }`}
+          animate={{ left: ['-25%', '130%'] }}
+          transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 3.4, ease: 'easeInOut' }}
+        />
+
+        {/* Bottom-Left Dot Matrix Micro-Accent (matching Home banner) */}
+        <svg
+          viewBox="0 0 70 50"
+          className={`pointer-events-none absolute bottom-1 left-2 h-12 w-16 ${
+            isDark ? 'opacity-20' : 'opacity-30'
+          }`}
+          aria-hidden="true"
+        >
+          {[0, 1, 2].map((r) =>
+            [0, 1, 2, 3].map((c) => (
+              <circle
+                key={`dc-dots-${r}-${c}`}
+                cx={8 + c * 14}
+                cy={8 + r * 14}
+                r={1.5}
+                fill={isDark ? '#60A5FA' : '#0B4EA2'}
+              />
+            ))
+          )}
+        </svg>
+
+        {options?.contextOffer ? (
+          <div
+            className={`relative z-10 mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 backdrop-blur-md ${
+              isDark
+                ? 'border-white/15 bg-white/10 text-white'
+                : 'border-[#0B4EA2]/15 bg-white/85 text-[#082B6B]'
+            }`}
+          >
+            <span className="truncate text-[10.5px] font-bold">
+              {options.contextOffer.brand}
+            </span>
+            <span className="shrink-0 text-[10.5px] font-extrabold text-[#F57E25]">
+              {options.contextOffer.headline}
+            </span>
+          </div>
+        ) : null}
+
+        {/* Top Row: Status Pill (start) + Official QF x JOOD Brand Lockup (end) */}
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[9.5px] font-bold shadow-2xs ${
+              isDark
+                ? 'border-white/15 bg-white/10 text-white'
+                : 'border-[#F57E25]/25 bg-white/90 text-[#082B6B]'
+            }`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span>{tierBadge}</span>
+          </span>
+
+          <div
+            dir="ltr"
+            className={`flex items-center gap-2 rounded-xl px-2 py-0.5 ${
+              isDark ? 'bg-white/95 shadow-xs' : ''
+            }`}
+          >
+            <TransparentQfLogo className="h-5 w-auto object-contain" />
+            <span className="h-4 w-px bg-slate-300/80" />
+            <JoodWordmark variant="color" className="h-4 w-auto origin-left scale-90" />
+          </div>
+        </div>
+
+        {/* Main Content Split: Gradient Identity Left + Tri-Color Privilege Seal Right */}
+        <div className="relative z-10 mt-3 flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p
+              className={`truncate bg-gradient-to-r bg-clip-text text-[18px] leading-tight font-extrabold tracking-tight text-transparent ${
+                isDark
+                  ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
+                  : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
+              }`}
+            >
+              {activeProfile.fullName}
+            </p>
+            <p
+              className={`mt-1 truncate text-[11px] font-bold ${
+                isDark ? 'text-white' : 'text-[#082B6B]'
+              }`}
+            >
+              {activeProfile.designation}
+            </p>
+            <p
+              className={`mt-0.5 truncate text-[10.5px] font-medium ${
+                isDark ? 'text-slate-300' : 'text-slate-600'
+              }`}
+            >
+              {activeProfile.department}
+            </p>
+          </div>
+
+          {/* Right Stage: Soft Pastel Halo + Interlocking Tri-Color JOOD Seal */}
+          <div className="relative flex h-[62px] w-[72px] shrink-0 items-center justify-center">
+            <div className="absolute h-14 w-14 rounded-full bg-gradient-to-tr from-[#F57E25]/25 via-[#9E1F63]/20 to-[#0B4EA2]/20 blur-md" />
+            <svg viewBox="0 0 72 56" className="relative z-10 h-14 w-[70px]" aria-hidden="true">
+              <circle
+                cx="26"
+                cy="28"
+                r="14"
+                fill="none"
+                stroke={isDark ? '#60A5FA' : '#0B4EA2'}
+                strokeWidth="3.2"
+              />
+              <circle
+                cx="37"
+                cy="24"
+                r="14"
+                fill="none"
+                stroke={isDark ? '#F472B6' : '#9E1F63'}
+                strokeWidth="3.2"
+              />
+              <circle
+                cx="46"
+                cy="31"
+                r="13"
+                fill="none"
+                stroke="#F57E25"
+                strokeWidth="3.2"
+              />
+            </svg>
+            <div className="absolute right-0.5 bottom-0.5 z-20 flex h-5.5 w-5.5 items-center justify-center rounded-full border border-white bg-emerald-600 text-white shadow-xs">
+              <Check className="h-3 w-3 stroke-[3]" />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Row: Tri-Color Gradient Member ID Pill + Valid Thru */}
+        <div className="relative z-10 mt-3 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigator.clipboard?.writeText(activeProfile.memberId);
+              showToast(
+                isAr
+                  ? `تم نسخ المعرّف: ${activeProfile.memberId}`
+                  : `Copied ID: ${activeProfile.memberId}`
+              );
+            }}
+            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3.5 py-1 text-[10.5px] font-bold text-white shadow-sm shadow-[#9E1F63]/20 transition hover:brightness-105 active:scale-95"
+            aria-label={isAr ? 'نسخ رقم العضوية' : 'Copy Member ID'}
+          >
+            <span dir="ltr" className="font-mono-num tracking-wider tabular-nums">
+              {activeProfile.memberId}
+            </span>
+            <Copy className="h-3 w-3 opacity-90" />
+          </button>
+
+          <div
+            className={`text-end text-[10.5px] font-semibold ${
+              isDark ? 'text-slate-300' : 'text-slate-600'
+            }`}
+          >
+            <span>{isAr ? 'صالحة حتى' : 'Valid thru'}</span>{' '}
+            <span
+              className={`font-mono-num font-bold tabular-nums ${
+                isDark ? 'text-white' : 'text-[#082B6B]'
+              }`}
+            >
+              {validThruLabel}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const isDarkStatus =
     isDark ||
@@ -838,7 +1177,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const renderBottomNav = () => {
     const navItems: { id: ScreenId; label: string; icon: React.ReactNode }[] = [
       { id: 'home', label: isAr ? 'الرئيسية' : 'Home', icon: <Home className="h-4 w-4" /> },
-      { id: 'offers', label: isAr ? 'العروض' : 'Offers', icon: <Tag className="h-4 w-4" /> },
+      { id: 'offers', label: isAr ? 'الفئات' : 'Categories', icon: <LayoutGrid className="h-4 w-4" /> },
     ];
     const rightItems: { id: ScreenId; label: string; icon: React.ReactNode; badge?: number }[] = [
       {
@@ -880,32 +1219,38 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             );
           })}
 
-          {/* Center AI JOOD Robo Button */}
+          {/* Center AI JOOD Button */}
           <button
             type="button"
             onClick={() => setShowAiFinder(true)}
-            className={`group relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl transition active:scale-95 ${
+            className={`group relative flex min-h-[44px] flex-col items-center justify-end gap-0.5 rounded-2xl pb-1 transition active:scale-95 ${
               isDark
-                ? 'text-slate-200 hover:bg-white/10 hover:text-[#FB923C]'
-                : 'text-slate-600 hover:bg-[#FFF5EE] hover:text-[#F57E25]'
+                ? 'text-slate-200 hover:text-[#FB923C]'
+                : 'text-slate-600 hover:text-[#F57E25]'
             }`}
-            aria-label={isAr ? 'فتح باحث عروض جود الذكي' : 'Open AI JOOD quick offer finder'}
+            aria-label={isAr ? 'فتح باحث عروض جود الذكية' : 'Open AI JOOD quick offer finder'}
           >
-            <div className="relative flex h-6.5 w-6.5 items-center justify-center">
+            <div
+              className={`relative -mt-4 flex h-11 w-11 items-center justify-center rounded-full border shadow-md backdrop-blur-xl transition-transform group-hover:scale-105 ${
+                isDark
+                  ? 'border-white/25 bg-gradient-to-br from-[#0B4EA2]/55 via-[#9E1F63]/45 to-[#F57E25]/45 shadow-[#0B4EA2]/35'
+                  : 'border-white/95 bg-gradient-to-br from-white/95 via-[#FDF2F8]/90 to-[#FFF7ED]/95 shadow-[#9E1F63]/18'
+              }`}
+            >
               <JoodRoboMascot
-                size="xs"
+                size="sm"
                 state={aiSearchLoading ? 'thinking' : 'idle'}
-                className="h-6.5 w-6.5 drop-shadow-xs"
+                className="h-9.5 w-9.5 drop-shadow-xs"
               />
             </div>
             <span
-              className={`bg-gradient-to-r bg-clip-text text-[10px] font-extrabold tracking-tight text-transparent ${
+              className={`bg-gradient-to-r bg-clip-text text-[10px] leading-none font-extrabold tracking-tight text-transparent ${
                 isDark
                   ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
                   : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
               }`}
             >
-              {isAr ? 'جود الذكي' : 'AI JOOD'}
+              {isAr ? 'جود الذكية' : 'AI JOOD'}
             </span>
           </button>
 
@@ -941,42 +1286,138 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     );
   };
 
-  const renderSplash = () => (
-    <div
-      className={`relative flex h-full flex-col justify-between overflow-hidden transition-colors duration-300 ${screenMeshClass}`}
-    >
-      {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
-      <AnimatedLightSplashContent
-        onEnter={() => onNavigate('login')}
-        replayKey={splashReplayKey}
-        theme={appTheme}
-        language={appLanguage}
-      />
-    </div>
-  );
+  const renderSplash = () => {
+    const existingSession = getValidJoodSession();
+    const autoLoginHint = existingSession
+      ? biometricEnabled
+        ? isAr
+          ? `الدخول بالبصمة · ${existingSession.email}`
+          : `Biometric sign-in · ${existingSession.email}`
+        : isAr
+          ? `تسجيل دخول تلقائي · ${existingSession.email}`
+          : `Signing in automatically · ${existingSession.email}`
+      : null;
+
+    return (
+      <div
+        className={`relative flex h-full flex-col justify-between overflow-hidden transition-colors duration-300 ${screenMeshClass}`}
+      >
+        {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
+        <AnimatedLightSplashContent
+          onEnter={() => {
+            const validSession = getValidJoodSession();
+            if (validSession) {
+              setAuthSession(validSession);
+              setLoginRole(validSession.role);
+              if (biometricEnabled) {
+                setEmployeeAuthStep('choice');
+                setLoginError(null);
+                setBiometricDemoStatus('scanning');
+                setBiometricDemoActive(true);
+                onNavigate('login');
+              } else {
+                setBiometricDemoActive(false);
+                showToast(
+                  isAr
+                    ? `أهلاً بعودتك، ${validSession.fullName.split(' ')[0]}`
+                    : `Welcome back, ${validSession.fullName.split(' ')[0]}`
+                );
+                onNavigate('home');
+              }
+            } else {
+              setBiometricDemoActive(false);
+              setAuthSession(null);
+              onNavigate('login');
+            }
+          }}
+          replayKey={splashReplayKey + internalSplashReplay}
+          theme={appTheme}
+          language={appLanguage}
+          autoLoginHint={autoLoginHint}
+        />
+      </div>
+    );
+  };
 
   const renderLogin = () => {
-    const handleLoginContinue = (e: React.FormEvent) => {
+    const handleStartQfEmailEntry = () => {
+      setLoginError(null);
+      setEmployeeAuthStep('enter_email');
+    };
+
+    const handleQfEmailSubmit = (e: React.FormEvent) => {
       e.preventDefault();
-      if (!loginIdentifier.trim() || !loginPassword.trim()) {
+      const cleaned = qfEmailInput.trim();
+      if (!cleaned) {
         setLoginError(
-          isAr ? 'يرجى إدخال البريد الإلكتروني وكلمة المرور.' : 'Please enter your email and password.'
+          isAr
+            ? 'يرجى إدخال بريدك الإلكتروني في مؤسسة قطر.'
+            : 'Please enter your Qatar Foundation email address.'
         );
         return;
       }
-      setForgotResetSent(false);
+      if (!isValidQfCorporateEmail(cleaned)) {
+        setLoginError(
+          isAr
+            ? 'يرجى استخدام بريد مؤسسة قطر الرسمي (مثل name@qf.org.qa).'
+            : 'Please use a valid Qatar Foundation email (e.g. name@qf.org.qa).'
+        );
+        return;
+      }
       setLoginError(null);
-      showToast(isAr ? `مرحباً بعودتك، ${activeProfile.firstName}` : 'Welcome back, Irfan');
-      onNavigate('home');
+      setAuthenticatorCode(String(Math.floor(18 + Math.random() * 79)));
+      setAuthenticatorStatus('waiting');
+      setEmployeeAuthStep('authenticator');
     };
 
-    const handleMicrosoftSso = () => {
-      setForgotResetSent(false);
+    const handleInstantApproveAuthenticator = () => {
+      if (authenticatorStatus === 'verified') return;
+      setAuthenticatorStatus('verified');
+      window.setTimeout(() => {
+        completeQfEmployeeSignupRef.current(qfEmailInput);
+      }, 650);
+    };
+
+    const handleFamilyLoginSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      const contact = familyContactInput.trim();
+      const sponsorCode = familySponsorCode.trim().toUpperCase();
+      if (!contact || !sponsorCode) {
+        setLoginError(
+          isAr
+            ? 'يرجى إدخال البريد الإلكتروني ومعرّف عضوية الموظف الراعي.'
+            : 'Please enter your email and QF Sponsor Member ID.'
+        );
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+        setLoginError(
+          isAr ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.'
+        );
+        return;
+      }
+      if (sponsorCode.length < 4) {
+        setLoginError(
+          isAr
+            ? 'يرجى إدخال معرّف عضوية موظف راعٍ صحيح (مثل JD-204817).'
+            : 'Please enter a valid QF Sponsor Member ID (e.g. JD-204817).'
+        );
+        return;
+      }
+      const derivedFamilyName = formatNameFromEmail(contact);
+      const session = issueOneYearJoodSession({
+        email: contact,
+        role: 'family',
+        fullName: derivedFamilyName,
+        memberId: sponsorCode,
+        verifiedVia: 'family_pass',
+      });
+      setAuthSession(session);
       setLoginError(null);
       showToast(
         isAr
-          ? `تم تسجيل الدخول عبر مايكروسوفت · أهلاً ${activeProfile.firstName}`
-          : 'Signed in with Microsoft · Welcome Irfan'
+          ? 'تم تفعيل بطاقة العائلة · صالحة لمدة سنة'
+          : 'Family Pass verified · Active for 1 year'
       );
       onNavigate('home');
     };
@@ -987,26 +1428,105 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       >
         {renderGlassOrbs()}
 
-        {/* JOOD Animated Header */}
+        {/* JOOD Animated Header (Preserved Interlocking Rings Logo) */}
         <AnimatedLightLoginHeader
           topSlot={renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
           onBack={() => {
             setLoginError(null);
+            if (loginRole === 'employee' && employeeAuthStep !== 'choice') {
+              setEmployeeAuthStep('choice');
+              return;
+            }
             onNavigate('splash');
           }}
           theme={appTheme}
           language={appLanguage}
+          title={
+            loginRole === 'family'
+              ? isAr
+                ? 'دخول أفراد العائلة'
+                : 'Family Member Access'
+              : employeeAuthStep === 'authenticator'
+                ? isAr
+                  ? 'التحقق عبر مايكروسوفت'
+                  : 'Microsoft Authenticator'
+                : isAr
+                  ? 'التسجيل في برنامج جود'
+                  : 'JOOD Member Access'
+          }
+          subtitle={
+            loginRole === 'family'
+              ? isAr
+                ? 'بطاقة العائلة · مؤسسة قطر'
+                : 'Qatar Foundation Family Pass'
+              : isAr
+                ? 'اختر نوع العضوية للمتابعة'
+                : 'Select your Qatar Foundation membership type'
+          }
         />
 
-        {/* Form Area */}
-        <div className="no-scrollbar relative z-10 flex flex-1 flex-col justify-between overflow-y-auto px-5 pt-3 pb-4">
+        {/* Role-Specific Verification Area */}
+        <div className="no-scrollbar relative z-10 flex flex-1 flex-col justify-between overflow-y-auto px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div className="space-y-3">
+            {/* Membership Role Selector: QF Employee vs Family Member */}
+            <div
+              className={`grid grid-cols-2 gap-1.5 rounded-2xl border p-1 ${glassSubtleClass}`}
+              role="tablist"
+              aria-label={isAr ? 'نوع الحساب' : 'Membership Type'}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={loginRole === 'employee'}
+                onClick={() => {
+                  setLoginRole('employee');
+                  setEmployeeAuthStep('choice');
+                  setLoginError(null);
+                }}
+                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11.5px] font-bold transition ${
+                  loginRole === 'employee'
+                    ? 'bg-gradient-to-r from-[#0B4EA2] to-[#1D63B8] text-white shadow-sm'
+                    : isDark
+                      ? 'text-slate-300 hover:bg-white/10'
+                      : 'text-slate-600 hover:bg-white/60'
+                }`}
+              >
+                <Building2 className="h-3.5 w-3.5 shrink-0" />
+                <span className="whitespace-nowrap">
+                  {isAr ? 'موظف مؤسسة قطر' : 'QF Employee'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={loginRole === 'family'}
+                onClick={() => {
+                  setLoginRole('family');
+                  setEmployeeAuthStep('choice');
+                  setLoginError(null);
+                }}
+                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11.5px] font-bold transition ${
+                  loginRole === 'family'
+                    ? 'bg-gradient-to-r from-[#9E1F63] to-[#E66517] text-white shadow-sm'
+                    : isDark
+                      ? 'text-slate-300 hover:bg-white/10'
+                      : 'text-slate-600 hover:bg-white/60'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5 shrink-0" />
+                <span className="whitespace-nowrap">
+                  {isAr ? 'فرد من العائلة' : 'Family Member'}
+                </span>
+              </button>
+            </div>
+
             {loginError ? (
               <div
                 className={`flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 backdrop-blur-lg ${
                   isDark
                     ? 'border-rose-400/35 bg-rose-500/20 text-rose-100'
-                    : 'border-rose-200/90 bg-rose-50/80 text-rose-800'
+                    : 'border-rose-200/90 bg-rose-50/85 text-rose-800'
                 }`}
               >
                 <AlertCircle
@@ -1018,141 +1538,512 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               </div>
             ) : null}
 
-            <form
-              onSubmit={handleLoginContinue}
-              className={`space-y-3.5 rounded-[24px] border p-4 ${glassCardClass}`}
-            >
-              <div>
-                <label
-                  className={`block text-[11px] font-bold ${
-                    isDark ? 'text-slate-200' : 'text-slate-700'
-                  }`}
-                >
-                  {isAr ? 'البريد الإلكتروني' : 'Email'}
-                </label>
-                <div
-                  className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${glassSubtleClass} ${
-                    isDark
-                      ? 'focus-within:border-[#60A5FA] focus-within:ring-[#60A5FA]/20'
-                      : 'focus-within:border-[#0B4EA2] focus-within:bg-white/80 focus-within:ring-[#0B4EA2]/15'
-                  }`}
-                >
-                  <Mail
-                    className={`h-4 w-4 shrink-0 ${isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}`}
-                  />
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={loginIdentifier}
-                    onChange={(e) => {
-                      setLoginIdentifier(e.target.value);
-                      setLoginError(null);
-                    }}
-                    placeholder="name@qf.org.qa"
-                    className={`w-full bg-transparent text-xs font-semibold focus:outline-none ${
+            {/* DEMO: AUTOMATIC BIOMETRIC SIGN-IN ON LOGIN SCREEN */}
+            {biometricDemoActive ? (
+              <div className={`space-y-3.5 rounded-[24px] border p-4 text-center ${glassCardClass}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[9.5px] font-extrabold tracking-wide uppercase ${
                       isDark
-                        ? 'text-white placeholder:text-slate-400'
-                        : 'text-slate-900 placeholder:text-slate-400'
+                        ? 'bg-[#F57E25]/25 text-[#FDBA74]'
+                        : 'bg-[#FFF5EE] text-[#C8530E]'
                     }`}
-                  />
+                  >
+                    {isAr ? 'عرض توضيحي' : 'Demo Presentation'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBiometricDemoActive(false);
+                      setBiometricDemoStatus('scanning');
+                    }}
+                    className={`text-[11px] font-bold hover:underline ${
+                      isDark ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {isAr ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+
+                <div
+                  className={`flex flex-col items-center rounded-2xl border px-3.5 py-5 ${glassSubtleClass}`}
+                >
+                  <div className="relative mb-3 flex h-16 w-16 items-center justify-center">
+                    {biometricDemoStatus === 'scanning' ? (
+                      <motion.span
+                        className={`absolute inset-0 rounded-full border-2 ${
+                          isDark ? 'border-sky-400/50' : 'border-[#0B4EA2]/40'
+                        }`}
+                        animate={{ scale: [1, 1.35], opacity: [0.85, 0] }}
+                        transition={{ duration: 1.15, repeat: Infinity, ease: 'easeOut' }}
+                      />
+                    ) : null}
+                    <div
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition-colors ${
+                        biometricDemoStatus === 'verified'
+                          ? isDark
+                            ? 'border-emerald-400/40 bg-emerald-500/25 text-emerald-300'
+                            : 'border-emerald-300 bg-emerald-100 text-[#0E4D3A]'
+                          : isDark
+                            ? 'border-sky-400/35 bg-sky-500/20 text-sky-300'
+                            : 'border-[#0B4EA2]/25 bg-[#0B4EA2]/10 text-[#0B4EA2]'
+                      }`}
+                    >
+                      {biometricDemoStatus === 'verified' ? (
+                        <CheckCircle2 className="h-7 w-7" />
+                      ) : (
+                        <Fingerprint className="h-7 w-7 animate-pulse" />
+                      )}
+                    </div>
+                  </div>
+
+                  <p
+                    className={`text-xs font-extrabold ${
+                      biometricDemoStatus === 'verified'
+                        ? isDark
+                          ? 'text-emerald-300'
+                          : 'text-[#0E4D3A]'
+                        : isDark
+                          ? 'text-white'
+                          : 'text-[#082B6B]'
+                    }`}
+                  >
+                    {biometricDemoStatus === 'verified'
+                      ? isAr
+                        ? 'تم التحقق بالبصمة · دخول تلقائي'
+                        : 'Biometric Verified · Signing In'
+                      : isAr
+                        ? 'جارٍ التحقق التلقائي بالبصمة...'
+                        : 'Automatic Biometric Sign-In...'}
+                  </p>
+                  <p
+                    className={`mt-1 text-[11px] font-semibold ${
+                      isDark ? 'text-slate-300' : 'text-slate-600'
+                    }`}
+                    dir="ltr"
+                  >
+                    {authSession?.email || MEMBER_PROFILE.email}
+                  </p>
+                  <p
+                    className={`mt-1.5 text-[10px] ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    {biometricDemoStatus === 'verified'
+                      ? isAr
+                        ? 'جارٍ الانتقال إلى الصفحة الرئيسية...'
+                        : 'Navigating to Home screen...'
+                      : isAr
+                        ? 'تم العثور على جلسة مسجلة مسبقاً (صالحة لمدة سنة)'
+                        : 'Saved 1-year registration detected · Face ID / Touch ID'}
+                  </p>
                 </div>
               </div>
+            ) : /* QF EMPLOYEE AUTH FLOW */
+            loginRole === 'employee' ? (
+              employeeAuthStep === 'choice' ? (
+                <div className={`space-y-3.5 rounded-[24px] border p-4 ${glassCardClass}`}>
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border ${
+                        isDark
+                          ? 'border-sky-400/30 bg-sky-500/15 text-sky-300'
+                          : 'border-[#0B4EA2]/20 bg-[#0B4EA2]/10 text-[#0B4EA2]'
+                      }`}
+                    >
+                      <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2
+                        className={`text-xs font-extrabold ${
+                          isDark ? 'text-white' : 'text-[#082B6B]'
+                        }`}
+                      >
+                        {isAr ? 'التحقق لموظفي مؤسسة قطر' : 'QF Employee Verification'}
+                      </h2>
+                      <p
+                        className={`mt-1 text-[11px] leading-relaxed ${
+                          isDark ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        {isAr
+                          ? 'سجّل مرة واحدة ببريدك المؤسسي وتحقق عبر تطبيق مايكروسوفت. تبقى صلاحيتك مفعّلة تلقائياً لمدة سنة كاملة.'
+                          : 'Verify once with your QF corporate email & Microsoft Authenticator. Your session stays active automatically for 1 year.'}
+                      </p>
+                    </div>
+                  </div>
 
-              <div>
-                <div className="flex items-center justify-between">
+                  {/* Primary Microsoft Registration Button */}
+                  <button
+                    type="button"
+                    onClick={handleStartQfEmailEntry}
+                    className={`group flex min-h-[50px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-xs font-bold shadow-sm transition active:scale-[0.98] ${
+                      isDark
+                        ? 'border-white/25 bg-white/14 text-white hover:bg-white/20'
+                        : 'border-[#0B4EA2]/20 bg-white/90 text-slate-900 hover:bg-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <MicrosoftLogo className="h-5 w-5 shrink-0" />
+                      <span>
+                        {isAr ? 'التسجيل عبر بريد مؤسسة قطر' : 'Sign up with QF email'}
+                      </span>
+                    </span>
+                    <ArrowRight
+                      className={`h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 ${
+                        isDark ? 'text-sky-300' : 'text-[#0B4EA2]'
+                      }`}
+                    />
+                  </button>
+
+                  <div
+                    className={`flex items-center justify-between rounded-xl px-3 py-2 text-[10px] font-semibold ${glassSubtleClass} ${
+                      isDark ? 'text-emerald-300' : 'text-[#0E4D3A]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {isAr
+                          ? 'تسجيل تلقائي بعد التحقق · صالح لمدة سنة'
+                          : 'Auto sign-up & 1-year pass'}
+                      </span>
+                    </span>
+                    <span className="opacity-75">365d</span>
+                  </div>
+                </div>
+              ) : employeeAuthStep === 'enter_email' ? (
+                <form
+                  onSubmit={handleQfEmailSubmit}
+                  className={`space-y-3.5 rounded-[24px] border p-4 ${glassCardClass}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <MicrosoftLogo className="h-4.5 w-4.5 shrink-0" />
+                      <span
+                        className={`text-xs font-extrabold ${
+                          isDark ? 'text-white' : 'text-[#082B6B]'
+                        }`}
+                      >
+                        {isAr ? 'التسجيل عبر بريد مؤسسة قطر' : 'Sign up with QF email'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmployeeAuthStep('choice');
+                        setLoginError(null);
+                      }}
+                      className={`text-[11px] font-bold hover:underline ${
+                        isDark ? 'text-slate-300' : 'text-slate-500'
+                      }`}
+                    >
+                      {isAr ? 'تغيير' : 'Back'}
+                    </button>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="qf-email-input"
+                      className={`block text-[11px] font-bold ${
+                        isDark ? 'text-slate-200' : 'text-slate-700'
+                      }`}
+                    >
+                      {isAr ? 'البريد الإلكتروني لمؤسسة قطر' : 'Qatar Foundation Email Address'}
+                    </label>
+                    <div
+                      className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${glassSubtleClass} ${
+                        isDark
+                          ? 'focus-within:border-[#60A5FA] focus-within:ring-[#60A5FA]/20'
+                          : 'focus-within:border-[#0B4EA2] focus-within:bg-white/85 focus-within:ring-[#0B4EA2]/15'
+                      }`}
+                    >
+                      <Mail
+                        className={`h-4 w-4 shrink-0 ${
+                          isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'
+                        }`}
+                      />
+                      <input
+                        id="qf-email-input"
+                        type="email"
+                        dir="ltr"
+                        autoFocus
+                        value={qfEmailInput}
+                        onChange={(e) => {
+                          setQfEmailInput(e.target.value);
+                          setLoginError(null);
+                        }}
+                        placeholder="name@qf.org.qa"
+                        className={`w-full bg-transparent text-xs font-semibold focus:outline-none ${
+                          isDark
+                            ? 'text-white placeholder:text-slate-400'
+                            : 'text-slate-900 placeholder:text-slate-400'
+                        }`}
+                      />
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span
+                        className={`text-[10px] ${
+                          isDark ? 'text-slate-400' : 'text-slate-500'
+                        }`}
+                      >
+                        {isAr ? 'مثال:' : 'Example:'}{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQfEmailInput(MEMBER_PROFILE.email);
+                            setLoginError(null);
+                          }}
+                          className={`font-bold underline-offset-2 hover:underline ${
+                            isDark ? 'text-sky-300' : 'text-[#0B4EA2]'
+                          }`}
+                        >
+                          {MEMBER_PROFILE.email}
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>
+                      {isAr
+                        ? 'التحقق عبر مصادقة مايكروسوفت'
+                        : 'Verify with Microsoft Authenticator'}
+                    </span>
+                  </button>
+                </form>
+              ) : (
+                /* MICROSOFT AUTHENTICATOR VERIFICATION STEP */
+                <div className={`space-y-3.5 rounded-[24px] border p-4 ${glassCardClass}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <MicrosoftLogo className="h-4.5 w-4.5 shrink-0" />
+                      <span
+                        className={`text-xs font-extrabold ${
+                          isDark ? 'text-white' : 'text-[#082B6B]'
+                        }`}
+                      >
+                        {isAr ? 'مصادقة مايكروسوفت' : 'Microsoft Authenticator'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmployeeAuthStep('enter_email');
+                        setAuthenticatorStatus('waiting');
+                      }}
+                      className={`text-[11px] font-bold hover:underline ${
+                        isDark ? 'text-slate-300' : 'text-slate-500'
+                      }`}
+                    >
+                      {isAr ? 'تعديل البريد' : 'Edit email'}
+                    </button>
+                  </div>
+
+                  <div
+                    className={`flex flex-col items-center rounded-2xl border px-3.5 py-4 text-center ${glassSubtleClass}`}
+                  >
+                    <div
+                      className={`mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl ${
+                        authenticatorStatus === 'verified'
+                          ? isDark
+                            ? 'bg-emerald-500/25 text-emerald-300'
+                            : 'bg-emerald-100 text-[#0E4D3A]'
+                          : isDark
+                            ? 'bg-[#60A5FA]/20 text-[#60A5FA]'
+                            : 'bg-[#0B4EA2]/12 text-[#0B4EA2]'
+                      }`}
+                    >
+                      {authenticatorStatus === 'verified' ? (
+                        <CheckCircle2 className="h-6 w-6" />
+                      ) : (
+                        <Smartphone className="h-6 w-6 animate-pulse" />
+                      )}
+                    </div>
+
+                    <p
+                      className={`text-[11px] font-semibold ${
+                        isDark ? 'text-slate-300' : 'text-slate-600'
+                      }`}
+                      dir="ltr"
+                    >
+                      {qfEmailInput}
+                    </p>
+
+                    {authenticatorStatus === 'waiting' ? (
+                      <>
+                        <div
+                          className={`my-3 flex h-12 w-16 items-center justify-center rounded-2xl border text-xl font-extrabold tracking-wider tabular-nums ${
+                            isDark
+                              ? 'border-sky-400/35 bg-sky-500/15 text-white'
+                              : 'border-[#0B4EA2]/25 bg-white text-[#0B4EA2]'
+                          }`}
+                        >
+                          {authenticatorCode}
+                        </div>
+                        <p
+                          className={`text-[11px] leading-snug font-medium ${
+                            isDark ? 'text-slate-300' : 'text-slate-600'
+                          }`}
+                        >
+                          {isAr
+                            ? `جارٍ التحقق تلقائياً من بريدك عبر مصادقة مايكروسوفت (#${authenticatorCode})...`
+                            : `Verifying your QF email with Microsoft Authenticator (#${authenticatorCode})...`}
+                        </p>
+                      </>
+                    ) : (
+                      <div className="mt-2 space-y-1">
+                        <p
+                          className={`text-xs font-extrabold ${
+                            isDark ? 'text-emerald-300' : 'text-[#0E4D3A]'
+                          }`}
+                        >
+                          {isAr
+                            ? 'تم التحقق من البريد الإلكتروني بنجاح'
+                            : 'Email verified via Microsoft Authenticator'}
+                        </p>
+                        <p
+                          className={`text-[11px] ${
+                            isDark ? 'text-slate-300' : 'text-slate-600'
+                          }`}
+                        >
+                          {isAr
+                            ? 'جارٍ إنشاء حساب جود وإصدار رمز دخول صالح لمدة سنة...'
+                            : 'Completing automatic JOOD sign-up & issuing 1-year pass...'}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {authenticatorStatus === 'waiting' ? (
+                    <button
+                      type="button"
+                      onClick={handleInstantApproveAuthenticator}
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#0B4EA2]/20 transition hover:brightness-105 active:scale-[0.98]"
+                    >
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>
+                        {isAr
+                          ? `تأكيد الطلب #${authenticatorCode} الآن`
+                          : `Approve Request #${authenticatorCode} Now`}
+                      </span>
+                    </button>
+                  ) : null}
+                </div>
+              )
+            ) : (
+              /* FAMILY MEMBER AUTH FLOW */
+              <form
+                onSubmit={handleFamilyLoginSubmit}
+                className={`space-y-3 rounded-[24px] border p-4 ${glassCardClass}`}
+              >
+                <div>
                   <label
+                    htmlFor="family-contact-input"
                     className={`block text-[11px] font-bold ${
                       isDark ? 'text-slate-200' : 'text-slate-700'
                     }`}
                   >
-                    {isAr ? 'كلمة المرور' : 'Password'}
+                    {isAr ? 'البريد الإلكتروني' : 'Email'}
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForgotResetSent(true);
-                      showToast(
-                        isAr ? 'تم إرسال رابط إعادة التعيين' : 'Password reset link sent'
-                      );
-                    }}
-                    className={`text-[11px] font-semibold hover:underline ${
-                      isDark ? 'text-[#F472B6]' : 'text-[#9E1F63]'
-                    }`}
-                  >
-                    {isAr ? 'نسيت كلمة المرور؟' : 'Forgot password?'}
-                  </button>
-                </div>
-                <div
-                  className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${glassSubtleClass} ${
-                    isDark
-                      ? 'focus-within:border-[#60A5FA] focus-within:ring-[#60A5FA]/20'
-                      : 'focus-within:border-[#0B4EA2] focus-within:bg-white/80 focus-within:ring-[#0B4EA2]/15'
-                  }`}
-                >
-                  <Lock
-                    className={`h-4 w-4 shrink-0 ${isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}`}
-                  />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={loginPassword}
-                    onChange={(e) => {
-                      setLoginPassword(e.target.value);
-                      setLoginError(null);
-                    }}
-                    placeholder={isAr ? 'أدخل كلمة المرور' : 'Enter password'}
-                    className={`w-full bg-transparent text-xs font-semibold focus:outline-none ${
+                  <div
+                    className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${glassSubtleClass} ${
                       isDark
-                        ? 'text-white placeholder:text-slate-400'
-                        : 'text-slate-900 placeholder:text-slate-400'
+                        ? 'focus-within:border-[#F472B6] focus-within:ring-[#F472B6]/20'
+                        : 'focus-within:border-[#9E1F63] focus-within:bg-white/85 focus-within:ring-[#9E1F63]/15'
                     }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="text-slate-400 hover:text-slate-200"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+                    <Mail
+                      className={`h-4 w-4 shrink-0 ${
+                        isDark ? 'text-[#F472B6]' : 'text-[#9E1F63]'
+                      }`}
+                    />
+                    <input
+                      id="family-contact-input"
+                      type="email"
+                      dir="ltr"
+                      value={familyContactInput}
+                      onChange={(e) => {
+                        setFamilyContactInput(e.target.value);
+                        setLoginError(null);
+                      }}
+                      placeholder="name@example.com"
+                      className={`w-full bg-transparent text-xs font-semibold focus:outline-none ${
+                        isDark
+                          ? 'text-white placeholder:text-slate-400'
+                          : 'text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {forgotResetSent ? (
-                <div
-                  className={`rounded-xl border px-3 py-2 text-[11px] font-medium backdrop-blur-md ${
-                    isDark
-                      ? 'border-emerald-400/25 bg-emerald-500/20 text-emerald-200'
-                      : 'border-emerald-200/80 bg-emerald-50/75 text-emerald-800'
-                  }`}
+                <div>
+                  <label
+                    htmlFor="family-sponsor-input"
+                    className={`block text-[11px] font-bold ${
+                      isDark ? 'text-slate-200' : 'text-slate-700'
+                    }`}
+                  >
+                    {isAr
+                      ? 'معرّف عضوية الموظف الراعي'
+                      : 'QF Sponsor Member ID'}
+                  </label>
+                  <div
+                    className={`mt-1.5 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 transition focus-within:ring-2 ${glassSubtleClass} ${
+                      isDark
+                        ? 'focus-within:border-[#F472B6] focus-within:ring-[#F472B6]/20'
+                        : 'focus-within:border-[#9E1F63] focus-within:bg-white/85 focus-within:ring-[#9E1F63]/15'
+                    }`}
+                  >
+                    <KeyRound
+                      className={`h-4 w-4 shrink-0 ${
+                        isDark ? 'text-[#FB923C]' : 'text-[#E66517]'
+                      }`}
+                    />
+                    <input
+                      id="family-sponsor-input"
+                      type="text"
+                      dir="ltr"
+                      value={familySponsorCode}
+                      onChange={(e) => {
+                        setFamilySponsorCode(e.target.value);
+                        setLoginError(null);
+                      }}
+                      placeholder="JD-204817"
+                      className={`w-full bg-transparent text-xs font-semibold uppercase focus:outline-none ${
+                        isDark
+                          ? 'text-white placeholder:text-slate-400'
+                          : 'text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
+                  <p
+                    className={`mt-1.5 text-[10px] ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    {isAr
+                      ? 'أدخل الرمز المشارك من موظف مؤسسة قطر (تفعيل تلقائي لمدة سنة).'
+                      : 'Use the Member ID shared by your QF sponsor (stays signed in for 1 year).'}
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#9E1F63] via-[#C63D3E] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
                 >
-                  {isAr
-                    ? `تم إرسال تعليمات إعادة التعيين إلى ${loginIdentifier || MEMBER_PROFILE.email}.`
-                    : `Reset instructions sent to ${loginIdentifier || MEMBER_PROFILE.email}.`}
-                </div>
-              ) : null}
-
-              <button
-                type="submit"
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
-              >
-                <span>{isAr ? 'متابعة' : 'Continue'}</span>
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </button>
-            </form>
-
-            {/* Clean Microsoft Account Sign-In */}
-            <button
-              type="button"
-              onClick={handleMicrosoftSso}
-              className={`flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border px-4 text-xs font-bold transition active:scale-[0.98] ${glassCardClass} ${
-                isDark
-                  ? 'text-white hover:bg-white/[0.14]'
-                  : 'text-slate-800 hover:bg-white/80'
-              }`}
-            >
-              <MicrosoftLogo className="h-4.5 w-4.5" />
-              <span>{isAr ? 'تسجيل الدخول عبر مايكروسوفت' : 'Sign in with Microsoft'}</span>
-            </button>
+                  <span>
+                    {isAr ? 'دخول كفرد من العائلة' : 'Sign In as Family Member'}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                </button>
+              </form>
+            )}
           </div>
 
           {/* Transparent Qatar Foundation Footer */}
@@ -1175,64 +2066,44 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     );
   };
 
+  const categoryTiles: {
+    id: 'Dining' | 'Shopping' | 'Wellness' | 'Travel';
+    label: string;
+    imageUrl: string;
+    badgeColor: string;
+    icon: React.ReactNode;
+  }[] = [
+    {
+      id: 'Dining',
+      label: isAr ? 'المطاعم' : 'Dining',
+      imageUrl: '/src/assets/images/category_dining_1796288427872.jpg',
+      badgeColor: '#F57E25',
+      icon: <Utensils className="h-4 w-4 text-white" />,
+    },
+    {
+      id: 'Shopping',
+      label: isAr ? 'التسوق' : 'Shopping',
+      imageUrl: '/src/assets/images/category_shopping_1796288428298.jpg',
+      badgeColor: '#9E1F63',
+      icon: <ShoppingBag className="h-4 w-4 text-white" />,
+    },
+    {
+      id: 'Wellness',
+      label: isAr ? 'العافية' : 'Wellness',
+      imageUrl: '/src/assets/images/category_wellness_1796288428384.jpg',
+      badgeColor: '#0E4D3A',
+      icon: <HeartPulse className="h-4 w-4 text-white" />,
+    },
+    {
+      id: 'Travel',
+      label: isAr ? 'السفر' : 'Travel',
+      imageUrl: '/src/assets/images/category_travel_1796288428843.jpg',
+      badgeColor: '#0B4EA2',
+      icon: <Plane className="h-4 w-4 text-white" />,
+    },
+  ];
+
   const renderHome = () => {
-    const categories: {
-      id: 'Dining' | 'Shopping' | 'Wellness' | 'Travel';
-      label: string;
-      imageUrl: string;
-      badgeColor: string;
-      icon: React.ReactNode;
-    }[] = [
-      {
-        id: 'Dining',
-        label: isAr ? 'المطاعم' : 'Dining',
-        imageUrl: '/src/assets/images/category_dining_1796288427872.jpg',
-        badgeColor: '#F57E25',
-        icon: <Utensils className="h-2.5 w-2.5 text-white" />,
-      },
-      {
-        id: 'Shopping',
-        label: isAr ? 'التسوق' : 'Shopping',
-        imageUrl: '/src/assets/images/category_shopping_1796288428298.jpg',
-        badgeColor: '#9E1F63',
-        icon: <ShoppingBag className="h-2.5 w-2.5 text-white" />,
-      },
-      {
-        id: 'Wellness',
-        label: isAr ? 'العافية' : 'Wellness',
-        imageUrl: '/src/assets/images/category_wellness_1796288428384.jpg',
-        badgeColor: '#0E4D3A',
-        icon: <HeartPulse className="h-2.5 w-2.5 text-white" />,
-      },
-      {
-        id: 'Travel',
-        label: isAr ? 'السفر' : 'Travel',
-        imageUrl: '/src/assets/images/category_travel_1796288428843.jpg',
-        badgeColor: '#0B4EA2',
-        icon: <Plane className="h-2.5 w-2.5 text-white" />,
-      },
-    ];
-
-    const handleFeaturedScroll = () => {
-      const el = featuredScrollRef.current;
-      if (!el) return;
-      const cardWidth = 266;
-      const idx = Math.min(
-        Math.max(0, homeVisibleOffers.length - 1),
-        Math.max(0, Math.round(Math.abs(el.scrollLeft) / cardWidth))
-      );
-      setFeaturedIdx(idx);
-    };
-
-    const scrollToFeatured = (idx: number) => {
-      setFeaturedIdx(idx);
-      const el = featuredScrollRef.current;
-      if (el) {
-        const offset = idx * 266;
-        el.scrollTo({ left: isAr ? -offset : offset, behavior: 'smooth' });
-      }
-    };
-
     return (
       <div
         className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
@@ -1243,7 +2114,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         <svg
           viewBox="0 0 90 70"
           className={`pointer-events-none absolute top-9 right-1 h-20 w-24 ${
-            isDark ? 'opacity-25' : 'opacity-40'
+            isDark ? 'opacity-20' : 'opacity-30'
           }`}
           aria-hidden="true"
         >
@@ -1265,8 +2136,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
         {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
 
-        {/* Scrollable Content */}
-        <div className="no-scrollbar relative z-10 flex-1 overflow-x-clip overflow-y-auto px-4 pt-3 pb-4">
+        {/* Scrollable Content — Airy, Uncrowded Layout */}
+        <div className="no-scrollbar relative z-10 flex-1 overflow-x-clip overflow-y-auto px-4 pt-3 pb-6">
           {/* Dynamic Time-Based Greeting with Inline JOOD Logo + Optional PWA Install */}
           <div className="relative flex items-center justify-between gap-2">
             <h1
@@ -1318,11 +2189,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               }
               void runAiJoodSearch(searchQuery, { navigateToOffers: true });
             }}
-            className="mt-3 rounded-2xl bg-gradient-to-r from-[#0B4EA2]/45 via-[#9E1F63]/45 to-[#F57E25]/55 p-[1.5px] shadow-[0_8px_20px_rgba(11,78,162,0.08)]"
+            className="mt-3.5 rounded-2xl bg-gradient-to-r from-[#0B4EA2]/40 via-[#9E1F63]/40 to-[#F57E25]/50 p-[1.5px] shadow-[0_8px_20px_rgba(11,78,162,0.07)]"
           >
             <div
               className={`flex items-center gap-2 rounded-[14.5px] px-2.5 py-1.5 backdrop-blur-xl transition ${
-                isDark ? 'bg-[#0D214A]/72' : 'bg-white/75'
+                isDark ? 'bg-[#0D214A]/75' : 'bg-white/80'
               }`}
             >
               <button
@@ -1348,158 +2219,108 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               />
               <button
                 type="submit"
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-2.5 py-1.5 text-[10px] font-bold text-white shadow-xs transition active:scale-95"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 py-1.5 text-[10px] font-bold text-white shadow-xs transition active:scale-95"
               >
                 <span>{isAr ? 'اسأل' : 'Ask AI'}</span>
               </button>
             </div>
           </form>
 
-          {/* Fixed Modern Animated Mall of Qatar x JOOD Partnership Banner */}
-          <ModernMallOfQatarBanner
-            theme={appTheme}
-            language={appLanguage}
-            onExplore={() =>
-              setActiveInternalAd({
-                id: 'mall-of-qatar',
-                tag: isAr ? 'مول قطر × جود' : 'Mall of Qatar × JOOD',
-                title: isAr
-                  ? 'خصومات حصرية لدى أكثر من 100 متجر'
-                  : '100+ Stores Exclusive Discounts',
-                subtitle: isAr
-                  ? 'لديك بطاقة جود! افتح مزايا الأعضاء الخاصة في مول قطر.'
-                  : 'You have a JOOD card! Unlock special member perks at Mall of Qatar.',
-                details: isAr
-                  ? 'أبرز بطاقة جود الرقمية النشطة لدى أكثر من 100 متجر للأزياء والمطاعم والحياة العصرية داخل مول قطر للحصول على خصومات فورية.'
-                  : 'Present your active JOOD Digital Card at over 100 participating fashion, dining, and lifestyle stores inside Mall of Qatar for instant member discounts.',
-                location: isAr ? 'مول قطر، الريان' : 'Mall of Qatar, Al Rayyan',
-                cta: isAr ? 'استكشف الخصومات' : 'Explore Discounts',
-                accent: '#9E1F63',
-                offerId: 'caribou-coffee',
-              })
-            }
-          />
-
-          {/* Categories Section (4 Cards: Dining, Shopping, Wellness, Travel) */}
-          <div className="mt-5 flex items-center justify-between px-0.5">
-            <h2
-              className={`text-[14px] font-extrabold tracking-tight ${
-                isDark ? 'text-white' : 'text-[#082B6B]'
-              }`}
-            >
-              {isAr ? 'الفئات' : 'Categories'}
-            </h2>
-            <button
-              type="button"
-              onClick={() => {
-                setCategoryFilter('All');
-                setCatalogCollection('all');
-                setFavoritesOnly(false);
-                setSearchQuery('');
-                onNavigate('offers');
-              }}
-              className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#F57E25] hover:underline"
-            >
-              <span>{isAr ? 'عرض الكل' : 'See all'}</span>
-              <ChevronRight className="h-3 w-3 rtl:rotate-180" />
-            </button>
+          {/* Compact Mall of Qatar x JOOD Partnership Banner */}
+          <div className="mt-3.5">
+            <ModernMallOfQatarBanner
+              theme={appTheme}
+              language={appLanguage}
+              onExplore={() =>
+                setActiveInternalAd({
+                  id: 'mall-of-qatar',
+                  tag: isAr ? 'مول قطر × جود' : 'Mall of Qatar × JOOD',
+                  title: isAr
+                    ? 'خصومات حصرية لدى أكثر من 100 متجر'
+                    : '100+ Stores Exclusive Discounts',
+                  subtitle: isAr
+                    ? 'لديك بطاقة جود! افتح مزايا الأعضاء الخاصة في مول قطر.'
+                    : 'You have a JOOD card! Unlock special member perks at Mall of Qatar.',
+                  details: isAr
+                    ? 'أبرز بطاقة جود الرقمية النشطة لدى أكثر من 100 متجر للأزياء والمطاعم والحياة العصرية داخل مول قطر للحصول على خصومات فورية.'
+                    : 'Present your active JOOD Digital Card at over 100 participating fashion, dining, and lifestyle stores inside Mall of Qatar for instant member discounts.',
+                  location: isAr ? 'مول قطر، الريان' : 'Mall of Qatar, Al Rayyan',
+                  cta: isAr ? 'استكشف الخصومات' : 'Explore Discounts',
+                  accent: '#9E1F63',
+                  offerId: 'caribou-coffee',
+                })
+              }
+            />
           </div>
 
-          <div className="mt-2 grid grid-cols-4 gap-2">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setCategoryFilter(cat.id);
-                  setCatalogCollection('all');
-                  setFavoritesOnly(false);
-                  setSearchQuery('');
-                  onNavigate('offers');
-                }}
-                className={`group flex flex-col overflow-hidden rounded-2xl border p-1 text-center transition active:scale-95 ${glassCardClass} ${
-                  isDark ? 'hover:border-white/30' : 'hover:border-[#0B4EA2]/35'
-                }`}
-              >
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">
-                  <img
-                    src={cat.imageUrl}
-                    alt={`${cat.label} privileges`}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/15 via-transparent to-transparent" />
-                  <div
-                    className="absolute bottom-1 left-1 flex h-5 w-5 items-center justify-center rounded-full border border-white/90 shadow-xs"
-                    style={{ backgroundColor: cat.badgeColor }}
-                  >
-                    {cat.icon}
-                  </div>
-                </div>
-                <span
-                  className={`mt-1.5 pb-1 text-[10.5px] font-bold tracking-tight ${
-                    isDark ? 'text-white' : 'text-[#082B6B]'
-                  }`}
-                >
-                  {cat.label}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Our Offers (Single Uncrowded Tabbed Section) */}
+          {/* Our Offers — Clean Single-Row Minimalist Icon Filter + Downward Vertical Feed */}
           {(() => {
             const offerTabs: {
-              id: 'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'offline';
+              id: 'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'saved';
               label: string;
               icon: React.ReactNode;
               accent: string;
+              badgeBg: string;
+              count: number;
             }[] = [
               {
                 id: 'near-me',
                 label: isAr ? 'قريب مني' : 'Near Me',
-                icon: <MapPin className="h-3 w-3" />,
+                icon: <MapPin className="h-4 w-4" />,
                 accent: isDark ? '#60A5FA' : '#0B4EA2',
+                badgeBg: isDark ? 'bg-[#0B4EA2]/25' : 'bg-[#EFF5FF]',
+                count: OFFERS_DATA.filter((o) => o.collectionTags?.includes('nearby')).length,
               },
               {
                 id: 'featured',
                 label: isAr ? 'مميز' : 'Featured',
-                icon: <Sparkles className="h-3 w-3" />,
-                accent: isDark ? '#60A5FA' : '#0B4EA2',
+                icon: <Sparkles className="h-4 w-4" />,
+                accent: isDark ? '#93C5FD' : '#0B4EA2',
+                badgeBg: isDark ? 'bg-sky-500/20' : 'bg-sky-50',
+                count: OFFERS_DATA.filter((o) => o.featuredOnHome).length,
               },
               {
                 id: 'limited',
-                label: isAr ? 'عروض محدودة' : 'Limited Offers',
-                icon: <Hourglass className="h-3 w-3" />,
+                label: isAr ? 'عروض محدودة' : 'Limited Offer',
+                icon: <Hourglass className="h-4 w-4" />,
                 accent: '#F57E25',
+                badgeBg: isDark ? 'bg-[#F57E25]/22' : 'bg-[#FFF5EE]',
+                count: OFFERS_DATA.filter((o) => o.collectionTags?.includes('limited')).length,
               },
               {
                 id: 'recent',
                 label: isAr ? 'أضيف حديثاً' : 'Recently Added',
-                icon: <Rocket className="h-3 w-3" />,
+                icon: <Rocket className="h-4 w-4" />,
                 accent: isDark ? '#F472B6' : '#9E1F63',
+                badgeBg: isDark ? 'bg-[#9E1F63]/22' : 'bg-[#FDF2F8]',
+                count: OFFERS_DATA.filter((o) => o.collectionTags?.includes('recent')).length,
               },
               {
                 id: 'popular',
                 label: isAr ? 'الأكثر زيارة' : 'Most Visited',
-                icon: <Heart className="h-3 w-3" />,
+                icon: <Heart className="h-4 w-4" />,
                 accent: isDark ? '#34D399' : '#0E4D3A',
+                badgeBg: isDark ? 'bg-emerald-500/20' : 'bg-emerald-50',
+                count: OFFERS_DATA.filter((o) => o.collectionTags?.includes('popular')).length,
               },
               {
-                id: 'offline',
-                label: isAr ? 'دون إنترنت' : 'Offline',
-                icon: <WifiOff className="h-3 w-3" />,
+                id: 'saved',
+                label: isAr ? 'المحفوظة' : 'Saved',
+                icon: <Bookmark className="h-4 w-4" />,
                 accent: isDark ? '#60A5FA' : '#0B4EA2',
+                badgeBg: isDark ? 'bg-[#0B4EA2]/25' : 'bg-[#EEF4FF]',
+                count: savedIds.length,
               },
             ];
 
             const visibleOffers = homeVisibleOffers;
+            const activeHomeTabMeta = offerTabs.find((t) => t.id === homeOfferTab);
 
             return (
               <>
                 <div className="mt-5 flex items-center justify-between px-0.5">
                   <h2
-                    className={`text-[14px] font-extrabold tracking-tight ${
+                    className={`text-[15px] font-extrabold tracking-tight ${
                       isDark ? 'text-white' : 'text-[#082B6B]'
                     }`}
                   >
@@ -1517,342 +2338,257 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#F57E25] hover:underline"
                   >
                     <span>{isAr ? 'عرض الكل' : 'See all'}</span>
-                    <ChevronRight className="h-3 w-3 rtl:rotate-180" />
+                    <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
                   </button>
                 </div>
 
-                {/* Scrollable Offer Category Tab Strip with Desktop Drag/Wheel + Arrow Controls */}
-                <div className="relative -mx-4 mt-2">
-                  <div
-                    ref={offerTabsRef}
-                    onScroll={updateTabsScrollState}
-                    onWheel={(e) => {
-                      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                        e.currentTarget.scrollLeft += e.deltaY;
-                      }
-                    }}
-                    onMouseDown={(e) => {
-                      const el = offerTabsRef.current;
-                      if (!el) return;
-                      tabDragRef.current = {
-                        active: true,
-                        startX: e.clientX,
-                        scrollLeft: el.scrollLeft,
-                        moved: false,
-                      };
-                    }}
-                    onMouseMove={(e) => {
-                      const el = offerTabsRef.current;
-                      if (!el || !tabDragRef.current.active) return;
-                      const dx = e.clientX - tabDragRef.current.startX;
-                      if (Math.abs(dx) > 4) {
-                        tabDragRef.current.moved = true;
-                        el.scrollLeft = tabDragRef.current.scrollLeft - dx;
-                      }
-                    }}
-                    onMouseUp={() => {
-                      tabDragRef.current.active = false;
-                    }}
-                    onMouseLeave={() => {
-                      tabDragRef.current.active = false;
-                    }}
-                    className="no-scrollbar flex cursor-grab items-center gap-1.5 overflow-x-auto px-4 pr-8 pb-0.5 select-none active:cursor-grabbing"
-                  >
-                    {offerTabs.map((tab) => {
-                      const active = homeOfferTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={(e) => {
-                            if (tabDragRef.current.moved) {
-                              tabDragRef.current.moved = false;
-                              e.preventDefault();
-                              return;
-                            }
-                            setHomeOfferTab(tab.id);
-                            setFeaturedIdx(0);
-                            featuredScrollRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
-                            const container = offerTabsRef.current;
-                            const btn = e.currentTarget;
-                            if (container) {
-                              if (isAr) {
-                                btn.scrollIntoView({
-                                  behavior: 'smooth',
-                                  inline: 'center',
-                                  block: 'nearest',
-                                });
-                              } else {
-                                const targetLeft =
-                                  btn.offsetLeft - container.clientWidth / 2 + btn.offsetWidth / 2;
-                                container.scrollTo({
-                                  left: Math.max(0, targetLeft),
-                                  behavior: 'smooth',
-                                });
-                              }
-                            }
-                          }}
-                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10.5px] font-bold transition ${
+                {/* Uncrowded Single-Row 6-Icon Filter Bar with Live Counts */}
+                <div className="mt-2.5 grid grid-cols-6 gap-1 pt-1">
+                  {offerTabs.map((tab) => {
+                    const active = homeOfferTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setHomeOfferTab(tab.id)}
+                        className="group flex min-h-[44px] w-full flex-col items-center gap-1.5 text-center transition active:scale-95"
+                      >
+                        <span
+                          className={`relative flex h-10 w-10 items-center justify-center rounded-[14px] transition-all ${
                             active
-                              ? 'bg-[#0B4EA2] text-white shadow-xs shadow-[#0B4EA2]/25'
+                              ? 'bg-[#0B4EA2] text-white shadow-md shadow-[#0B4EA2]/25 ring-2 ring-[#0B4EA2]/20'
+                              : `${tab.badgeBg} ${
+                                  isDark
+                                    ? 'ring-1 ring-white/10 group-hover:ring-white/25'
+                                    : 'ring-1 ring-slate-900/5 group-hover:ring-[#0B4EA2]/25'
+                                }`
+                          }`}
+                          style={active ? undefined : { color: tab.accent }}
+                        >
+                          {tab.icon}
+                          <span
+                            className={`font-mono-num absolute -top-1.5 -right-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[9px] leading-none font-extrabold shadow-xs transition-colors rtl:-left-1.5 rtl:right-auto ${
+                              active
+                                ? 'bg-white text-[#0B4EA2] ring-1 ring-[#0B4EA2]/25'
+                                : isDark
+                                  ? 'bg-[#122B5C] text-white ring-1 ring-white/25'
+                                  : 'bg-white text-[#082B6B] ring-1 ring-slate-900/10'
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        </span>
+                        <span
+                          className={`w-full px-0.5 text-center text-[9.5px] leading-[1.15] transition ${
+                            active
+                              ? isDark
+                                ? 'font-extrabold text-white'
+                                : 'font-extrabold text-[#0B4EA2]'
                               : isDark
-                                ? `border text-slate-200 hover:border-white/30 ${glassPillClass}`
-                                : `border text-slate-700 hover:border-[#0B4EA2]/35 ${glassPillClass}`
+                                ? 'font-medium text-slate-300'
+                                : 'font-semibold text-slate-600'
                           }`}
                         >
-                          <span style={{ color: active ? '#FFFFFF' : tab.accent }}>{tab.icon}</span>
-                          <span>{tab.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {tabsScrollState.left ? (
-                    <div
-                      className={`pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r to-transparent pr-3 pb-0.5 pl-1.5 ${
-                        isDark
-                          ? 'from-[#091B41] via-[#091B41]/90'
-                          : 'from-[#F6F9FE] via-[#F6F9FE]/90'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          offerTabsRef.current?.scrollBy({ left: -140, behavior: 'smooth' })
-                        }
-                        className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border shadow-sm transition active:scale-95 ${
-                          isDark
-                            ? 'border-white/15 bg-[#0D214A] text-white hover:bg-[#132B5E]'
-                            : 'border-slate-200/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-[#EFF5FF]'
-                        }`}
-                        aria-label="Scroll offer categories left"
-                      >
-                        <ChevronLeft className="h-3.5 w-3.5" />
+                          {tab.label}
+                        </span>
                       </button>
-                    </div>
-                  ) : null}
-
-                  {tabsScrollState.right ? (
-                    <div
-                      className={`pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l to-transparent pr-1.5 pb-0.5 pl-4 ${
-                        isDark
-                          ? 'from-[#091B41] via-[#091B41]/90'
-                          : 'from-[#F6F9FE] via-[#F6F9FE]/90'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          offerTabsRef.current?.scrollBy({ left: 140, behavior: 'smooth' })
-                        }
-                        className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border shadow-sm transition active:scale-95 ${
-                          isDark
-                            ? 'border-white/15 bg-[#0D214A] text-white hover:bg-[#132B5E]'
-                            : 'border-slate-200/90 bg-white text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-[#EFF5FF]'
-                        }`}
-                        aria-label="Scroll offer categories right"
-                      >
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ) : null}
+                    );
+                  })}
                 </div>
 
-                {/* Single Shared Horizontal Carousel (auto-advances every 3.5s, pauses on hover/touch) */}
-                <div
-                  ref={featuredScrollRef}
-                  onScroll={handleFeaturedScroll}
-                  onWheel={(e) => {
-                    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                      e.currentTarget.scrollLeft += e.deltaY;
-                    }
-                  }}
-                  onMouseDown={(e) => {
-                    const el = featuredScrollRef.current;
-                    if (!el) return;
-                    carouselDragRef.current = {
-                      active: true,
-                      startX: e.clientX,
-                      scrollLeft: el.scrollLeft,
-                      moved: false,
-                    };
-                  }}
-                  onMouseMove={(e) => {
-                    const el = featuredScrollRef.current;
-                    if (!el || !carouselDragRef.current.active) return;
-                    const dx = e.clientX - carouselDragRef.current.startX;
-                    if (Math.abs(dx) > 5) {
-                      carouselDragRef.current.moved = true;
-                      el.scrollLeft = carouselDragRef.current.scrollLeft - dx;
-                    }
-                  }}
-                  onMouseUp={() => {
-                    carouselDragRef.current.active = false;
-                  }}
-                  onMouseEnter={() => setIsOffersPaused(true)}
-                  onMouseLeave={() => {
-                    carouselDragRef.current.active = false;
-                    setIsOffersPaused(false);
-                  }}
-                  onTouchStart={() => setIsOffersPaused(true)}
-                  onTouchEnd={() => setIsOffersPaused(false)}
-                  className="no-scrollbar mt-2 flex cursor-grab snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 active:cursor-grabbing"
-                >
+                {/* Clean Offers List Heading under Our Offers */}
+                <div className="mt-4 flex items-center justify-between px-0.5">
+                  <h3
+                    className={`text-[13px] font-extrabold tracking-tight ${
+                      isDark ? 'text-white' : 'text-[#082B6B]'
+                    }`}
+                  >
+                    {activeHomeTabMeta
+                      ? isAr
+                        ? `العروض المتاحة · ${activeHomeTabMeta.label}`
+                        : `Available Offers · ${activeHomeTabMeta.label}`
+                      : isAr
+                        ? 'العروض المتاحة'
+                        : 'Available Offers'}
+                  </h3>
+                </div>
+
+                {/* Vertical Downward-Scrolling Offers Feed */}
+                <div className="mt-2.5 space-y-3">
                   {visibleOffers.length === 0 ? (
                     <div
-                      className={`w-full rounded-[22px] border p-4 text-center ${glassCardClass} ${
+                      className={`w-full rounded-[22px] border p-6 text-center ${glassCardClass} ${
                         isDark ? 'text-white' : ''
                       }`}
                     >
-                      <WifiOff
+                      <Bookmark
                         className={`mx-auto h-5 w-5 ${
                           isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'
                         }`}
                       />
                       <p
-                        className={`mt-1.5 text-xs font-bold ${
+                        className={`mt-2 text-xs font-bold ${
                           isDark ? 'text-white' : 'text-[#082B6B]'
                         }`}
                       >
-                        {isAr ? 'لا توجد عروض محفوظة دون إنترنت بعد' : 'No offers saved offline yet'}
+                        {isAr ? 'لا توجد عروض محفوظة بعد' : 'No saved offers yet'}
                       </p>
                       <p
-                        className={`mt-0.5 text-[10.5px] ${
+                        className={`mt-1 text-[11px] ${
                           isDark ? 'text-slate-300' : 'text-slate-500'
                         }`}
                       >
                         {isAr
-                          ? 'افتح أي عرض واضغط على حفظ دون إنترنت للوصول الفوري.'
-                          : 'Open any offer and tap Save offline for instant access.'}
+                          ? 'اضغط على أيقونة الحفظ في أي عرض للوصول السريع.'
+                          : 'Tap Save on any offer for quick access here.'}
                       </p>
                     </div>
                   ) : (
                     visibleOffers.map((rawOffer) => {
                       const offer = getLocalizedOffer(rawOffer, appLanguage);
+                      const isSaved = savedIds.includes(offer.id);
+                      const ratingStats = getOfferRatingStats(offer);
+                      const contextTag =
+                        homeOfferTab === 'near-me'
+                          ? offer.nearbyLabel || (isAr ? 'قريب بالدوحة' : 'Nearby Doha')
+                          : homeOfferTab === 'saved'
+                            ? isAr
+                              ? 'محفوظ'
+                              : 'Saved'
+                            : homeOfferTab === 'featured'
+                              ? offer.categoryLabel
+                              : offer.highlightMeta || offer.categoryLabel;
+
                       return (
                         <div
                           key={`${homeOfferTab}-${offer.id}`}
-                          onClick={() => {
-                            if (carouselDragRef.current.moved) {
-                              carouselDragRef.current.moved = false;
-                              return;
-                            }
-                            handleOpenOffer(offer.id);
-                          }}
+                          onClick={() => handleOpenOffer(offer.id)}
                           role="button"
                           tabIndex={0}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') handleOpenOffer(offer.id);
                           }}
-                          className={`group relative w-[256px] shrink-0 snap-start overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${
+                          className={`group relative w-full cursor-pointer overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${
                             isAr ? 'text-right' : 'text-left'
                           } ${glassCardClass} ${
-                            isDark ? 'hover:border-white/30' : 'hover:border-[#0B4EA2]/35'
+                            isDark ? 'hover:border-white/30' : 'hover:border-[#0B4EA2]/30'
                           }`}
                         >
-                          {/* Store Visual Header */}
-                          <div className="relative h-[86px] w-full overflow-hidden bg-slate-100">
+                          {/* Clean Full-Width Visual Cover */}
+                          <div className="relative h-[116px] w-full overflow-hidden bg-slate-100">
                             {renderOfferMedia(
                               offer,
                               'h-full w-full object-cover transition-transform duration-500 group-hover:scale-105'
                             )}
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/15" />
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/15" />
 
-                            {/* Top Row: Brand Pill & Context Badge */}
-                            <div className="absolute inset-x-2.5 top-2 flex items-center justify-between gap-1.5">
-                              <div className="flex min-w-0 items-center gap-1.5 rounded-full bg-white/95 py-0.5 pr-2 pl-0.5 shadow-xs backdrop-blur-xs">
-                                <span
-                                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-extrabold text-white"
-                                  style={{ backgroundColor: offer.badgeColor }}
-                                >
-                                  {renderBrandEmblem(offer.id, offer.initials, 'h-3.5 w-3.5')}
-                                </span>
-                                <span className="truncate text-[10px] font-extrabold text-slate-900">
-                                  {offer.brand}
-                                </span>
-                              </div>
-
-                              <span
-                                className={`shrink-0 rounded-full px-2 py-0.5 text-[8.5px] font-bold shadow-xs backdrop-blur-xs ${
-                                  homeOfferTab === 'limited'
-                                    ? 'bg-[#FFF3E8]/95 text-[#C2410C]'
-                                    : homeOfferTab === 'recent'
-                                      ? 'bg-[#FDF2F8]/95 text-[#9E1F63]'
-                                      : homeOfferTab === 'popular'
-                                        ? 'bg-[#ECFDF5]/95 text-[#0E4D3A]'
-                                        : 'bg-white/95 text-[#0B4EA2]'
-                                }`}
-                              >
-                                {homeOfferTab === 'featured'
-                                  ? offer.categoryLabel
-                                  : homeOfferTab === 'near-me'
-                                    ? offer.nearbyLabel || (isAr ? 'قريب بالدوحة' : 'Nearby Doha')
-                                    : homeOfferTab === 'offline'
-                                      ? isAr
-                                        ? 'محفوظ دون إنترنت'
-                                        : 'Saved Offline'
-                                      : offer.highlightMeta || offer.categoryLabel}
+                            {/* Top Bar: Minimalist Context Tag + Direct Save Button */}
+                            <div className="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
+                              <span className="rounded-full bg-slate-950/55 px-2.5 py-0.5 text-[9.5px] font-bold text-white backdrop-blur-md">
+                                {contextTag}
                               </span>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleSaveOffer(offer.id);
+                                }}
+                                className={`flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition active:scale-90 ${
+                                  isSaved
+                                    ? 'bg-[#0B4EA2] text-white shadow-xs'
+                                    : 'bg-slate-950/45 text-white hover:bg-slate-950/65'
+                                }`}
+                                aria-label={
+                                  isSaved
+                                    ? isAr
+                                      ? 'إزالة من المحفوظة'
+                                      : 'Remove from Saved'
+                                    : isAr
+                                      ? 'حفظ العرض'
+                                      : 'Save offer'
+                                }
+                              >
+                                <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
+                              </button>
                             </div>
 
-                            {/* Bottom-Left Headline Overlay */}
-                            <div className="absolute right-2.5 bottom-2 left-2.5 flex items-baseline justify-between gap-2">
-                              <p className="text-[18px] leading-none font-extrabold tracking-tight text-white drop-shadow-xs">
+                            {/* Bottom Overlay: Brand Emblem + Headline */}
+                            <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span
+                                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-[10px] font-extrabold text-white shadow-xs ring-1 ring-white/40"
+                                  style={{ backgroundColor: offer.badgeColor }}
+                                >
+                                  {renderBrandEmblem(offer.id, offer.initials, 'h-4 w-4')}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-[12px] font-extrabold text-white drop-shadow-xs">
+                                    {offer.brand}
+                                  </p>
+                                  <p className="truncate text-[9.5px] font-medium text-white/85">
+                                    {offer.categoryLabel} ·{' '}
+                                    {getLocalizedBranches(rawOffer, appLanguage)[0]?.name || offer.location}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <p className="shrink-0 text-[18px] leading-none font-extrabold tracking-tight text-white drop-shadow-xs">
                                 {offer.headline}
-                              </p>
-                              <p className="truncate text-[9.5px] font-semibold text-white/90 drop-shadow-xs">
-                                {offer.location}
                               </p>
                             </div>
                           </div>
 
-                          {/* Card Footer */}
-                          <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                          {/* Airy Card Footer with Modern Member Rating */}
+                          <div className="px-3.5 py-2.5">
                             <p
-                              className={`min-w-0 truncate text-[10.5px] font-medium ${
+                              className={`truncate text-[11px] font-medium ${
                                 isDark ? 'text-slate-300' : 'text-slate-600'
                               }`}
                             >
                               {offer.subline}
                             </p>
 
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenOffer(offer.id);
-                              }}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-2.5 py-1 text-[9.5px] font-bold text-white shadow-xs transition hover:brightness-105"
-                            >
-                              <span>{isAr ? 'استخدم الآن' : 'Redeem Now'}</span>
-                              <ChevronRight className="h-3 w-3 rtl:rotate-180" />
-                            </button>
+                            <div className="mt-2 flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <span
+                                  className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10.5px] font-extrabold ${
+                                    isDark
+                                      ? 'bg-amber-400/15 text-amber-300'
+                                      : 'bg-amber-50 text-amber-700'
+                                  }`}
+                                >
+                                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                  <span className="font-mono-num">{ratingStats.avg.toFixed(1)}</span>
+                                </span>
+                                <span
+                                  className={`truncate text-[10px] font-semibold ${
+                                    isDark ? 'text-slate-400' : 'text-slate-500'
+                                  }`}
+                                >
+                                  {isAr
+                                    ? `من 5 · ${ratingStats.count} تقييم`
+                                    : `/ 5 · ${ratingStats.count} rated`}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenOffer(offer.id);
+                                }}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 py-1.5 text-[10px] font-bold text-white shadow-xs transition hover:brightness-105"
+                              >
+                                <span>{isAr ? 'استخدم' : 'Redeem'}</span>
+                                <ChevronRight className="h-3 w-3 rtl:rotate-180" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       );
                     })
                   )}
-                </div>
-
-                {/* Carousel Pagination Dots */}
-                <div className="mt-2 flex items-center justify-center gap-1.5">
-                  {visibleOffers.map((o, idx) => (
-                    <button
-                      key={o.id}
-                      type="button"
-                      onClick={() => scrollToFeatured(idx)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        featuredIdx === idx
-                          ? isDark
-                            ? 'w-4 bg-[#F57E25]'
-                            : 'w-4 bg-[#0B4EA2]'
-                          : isDark
-                            ? 'w-1.5 bg-white/25'
-                            : 'w-1.5 bg-slate-300'
-                      }`}
-                      aria-label={`View offer ${idx + 1}`}
-                    />
-                  ))}
                 </div>
               </>
             );
@@ -1867,6 +2603,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const renderOfferDetails = () => {
     const isSaved = savedIds.includes(activeOffer.id);
     const isFav = favoriteIds.includes(activeOffer.id);
+    const activeRatingStats = getOfferRatingStats(activeOffer);
 
     return (
       <div
@@ -1902,13 +2639,21 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-2 pb-1">
           <button
             type="button"
-            onClick={() => onNavigate('home')}
+            onClick={handleBackFromOfferDetails}
             className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border transition ${glassPillClass} ${
               isDark
                 ? 'text-white hover:bg-white/20'
                 : 'text-[#082B6B] hover:border-[#0B4EA2]/35'
             }`}
-            aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
+            aria-label={
+              offerOpenedFromAiJood
+                ? isAr
+                  ? 'العودة إلى جود الذكية'
+                  : 'Back to AI JOOD'
+                : isAr
+                  ? 'رجوع'
+                  : 'Back'
+            }
           >
             <ChevronLeft className="h-4.5 w-4.5 rtl:rotate-180" />
           </button>
@@ -1942,7 +2687,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => toggleSaveOffline(activeOffer.id)}
+              onClick={() => toggleSaveOffer(activeOffer.id)}
               className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border transition ${
                 isSaved
                   ? 'border-[#0B4EA2] bg-[#0B4EA2] text-white shadow-xs'
@@ -1952,7 +2697,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         : 'text-slate-600 hover:border-[#0B4EA2]/40 hover:text-[#0B4EA2]'
                     }`
               }`}
-              aria-label={isAr ? 'حفظ دون إنترنت' : 'Toggle offline save'}
+              aria-label={isAr ? 'حفظ العرض' : 'Toggle saved'}
             >
               <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
             </button>
@@ -1969,20 +2714,32 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             )}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-slate-950/15" />
 
+            {/* Top-Start Frosted Rating Chip */}
+            <div className="absolute top-2.5 start-3 flex items-center gap-1.5 rounded-full bg-slate-950/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+              <span className="font-mono-num font-extrabold">
+                {activeRatingStats.avg.toFixed(1)} / 5
+              </span>
+              <span className="text-white/75">
+                · {isAr ? `${activeRatingStats.count} تقييم` : `${activeRatingStats.count} rated`}
+              </span>
+            </div>
+
             {/* Bottom Headline & Location */}
             <div className="absolute right-3 bottom-3 left-3 flex items-baseline justify-between gap-2">
               <p className="font-mono-num text-[24px] leading-none font-extrabold tracking-tight text-white drop-shadow-xs">
                 {activeOffer.headline}
               </p>
               <p className="truncate text-[10.5px] font-semibold text-white/90 drop-shadow-xs">
-                {activeOffer.location}
+                {activeBranch.name}
+                {activeBranch.distance ? ` · ${activeBranch.distance}` : ''}
               </p>
             </div>
           </div>
 
-          {/* Merchant Identity & Live Location Glass Card */}
+          {/* Merchant Identity & Nearest Branch Glass Card */}
           <div className={`rounded-[20px] border p-3.5 ${glassCardClass}`}>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2.5">
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-xs"
@@ -2004,21 +2761,37 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     }`}
                   >
                     <MapPin className="h-3 w-3 shrink-0 text-[#F57E25]" />
-                    <span className="truncate">{activeOffer.location}</span>
+                    <span className="truncate">
+                      {activeBranch.area}
+                      {activeBranch.distance ? ` · ${activeBranch.distance}` : ''}
+                    </span>
                   </p>
                 </div>
               </div>
 
-              <div
-                className={`flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-[10px] font-extrabold backdrop-blur-md ${
+              <button
+                type="button"
+                onClick={() => {
+                  setBranchSearchQuery('');
+                  setShowNavigationModal(true);
+                }}
+                className={`flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[10px] font-extrabold whitespace-nowrap backdrop-blur-md transition active:scale-95 ${
                   isDark
-                    ? 'border-white/15 bg-white/10 text-[#93C5FD]'
-                    : 'border-white/80 bg-[#EFF5FF]/80 text-[#0B4EA2]'
+                    ? 'border-white/15 bg-white/10 text-[#93C5FD] hover:bg-white/15'
+                    : 'border-white/80 bg-[#EFF5FF]/85 text-[#0B4EA2] hover:bg-white'
                 }`}
               >
-                <Globe className="h-3 w-3" />
-                <span>{activeOffer.nearbyLabel || (isAr ? 'الدوحة، قطر' : 'Doha, Qatar')}</span>
-              </div>
+                <Building2 className="h-3 w-3 shrink-0" />
+                <span>
+                  {activeOfferBranches.length > 1
+                    ? isAr
+                      ? `${activeOfferBranches.length} فروع`
+                      : `${activeOfferBranches.length} Branches`
+                    : isAr
+                      ? 'فرع واحد'
+                      : '1 Branch'}
+                </span>
+              </button>
             </div>
 
             {/* Description & Subline */}
@@ -2030,31 +2803,84 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               {activeOffer.description}
             </p>
 
-            {/* Store Location Navigation Glass Card */}
-            <div
-              className={`mt-3.5 flex items-center justify-between rounded-2xl border p-3 ${glassSubtleClass}`}
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F57E25]/15 text-[#F57E25]">
-                  <MapPin className="h-4 w-4" />
+            {/* Nearest / Selected Store Location Card (Branches opened in sorted modal) */}
+            <div className={`mt-3.5 rounded-2xl border p-3 ${glassSubtleClass}`}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5 text-[10px] font-bold">
+                  <span className={`whitespace-nowrap ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    {activeBranch.id === nearestBranch.id
+                      ? isAr
+                        ? 'أقرب فرع لك'
+                        : 'Nearest Store Location'
+                      : isAr
+                        ? 'الفرع المختار'
+                        : 'Selected Store Location'}
+                  </span>
+                  {activeOfferBranches.length === 1 ? (
+                    <>
+                      <span className="text-slate-400" aria-hidden="true">·</span>
+                      <span className={`whitespace-nowrap ${isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'}`}>
+                        {isAr ? 'فرع واحد فقط' : '1 Branch Only'}
+                      </span>
+                    </>
+                  ) : null}
                 </div>
-                <div className="min-w-0">
-                  <p className={`text-[10px] font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {isAr ? 'موقع المتجر' : 'Store Location'}
-                  </p>
-                  <p className={`truncate text-xs font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                    {activeOffer.location}
-                  </p>
-                </div>
+
+                {activeOfferBranches.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBranchSearchQuery('');
+                      setShowNavigationModal(true);
+                    }}
+                    className={`inline-flex shrink-0 items-center gap-0.5 text-[10.5px] font-extrabold whitespace-nowrap transition hover:underline ${
+                      isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
+                    }`}
+                  >
+                    <span>
+                      {isAr
+                        ? `كل الفروع (${activeOfferBranches.length})`
+                        : `All ${activeOfferBranches.length} Branches`}
+                    </span>
+                    <ChevronRight className="h-3 w-3 rtl:rotate-180" />
+                  </button>
+                ) : null}
               </div>
-              <button
-                type="button"
-                onClick={() => setShowNavigationModal(true)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs transition hover:brightness-105 active:scale-95"
-              >
-                <span>{isAr ? 'التوجيه' : 'Navigate'}</span>
-                <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </button>
+
+              <div className="mt-2 flex items-center justify-between gap-2.5">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F57E25]/15 text-[#F57E25]">
+                    <MapPin className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className={`truncate text-xs font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
+                      {activeBranch.name}
+                    </p>
+                    <p className={`mt-0.5 truncate text-[10.5px] font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                      {activeBranch.area}
+                      {activeBranch.distance ? ` · ${activeBranch.distance}` : ''}
+                    </p>
+                    {activeBranch.hours ? (
+                      <p className={`mt-0.5 flex items-center gap-1 truncate text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                        <Clock className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate">{activeBranch.hours}</span>
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBranchSearchQuery('');
+                    setShowNavigationModal(true);
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs whitespace-nowrap transition hover:brightness-105 active:scale-95"
+                >
+                  <Navigation className="h-3 w-3" />
+                  <span>{isAr ? 'التوجيه' : 'Navigate'}</span>
+                </button>
+              </div>
             </div>
 
             {/* Official PDF Brochure Glass Card */}
@@ -2077,7 +2903,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <button
                 type="button"
                 onClick={() => setShowVendorFlierModal(true)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#E66517] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs transition hover:bg-[#d05912] active:scale-95"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#E66517] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs whitespace-nowrap transition hover:bg-[#d05912] active:scale-95"
               >
                 <span>{isAr ? 'عرض PDF' : 'View PDF'}</span>
                 <FileText className="h-3.5 w-3.5" />
@@ -2125,6 +2951,233 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             </div>
           </div>
 
+          {/* Vendor Contact Info Card (Main Offer Screen, Vendor-wide) */}
+          {(activeOfferRaw.contactPhone || activeOfferRaw.contactEmail || activeOfferRaw.website) ? (
+            <div className={`rounded-[20px] border p-3.5 ${glassCardClass}`}>
+              <div className="flex items-center justify-between gap-2 pb-2">
+                <p
+                  className={`text-[10.5px] font-extrabold tracking-wide uppercase ${
+                    isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
+                  }`}
+                >
+                  {isAr ? 'معلومات التواصل مع المتجر' : 'Vendor Contact Info'}
+                </p>
+                <span className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {activeOffer.brand}
+                </span>
+              </div>
+
+              <div
+                className={`divide-y ${
+                  isDark ? 'divide-white/10' : 'divide-slate-200/70'
+                }`}
+              >
+                {activeOfferRaw.contactPhone ? (
+                  <a
+                    href={`tel:${activeOfferRaw.contactPhone.replace(/\s+/g, '')}`}
+                    onClick={() =>
+                      showToast(
+                        isAr
+                          ? `جاري الاتصال بـ ${activeOffer.brand}`
+                          : `Calling ${activeOffer.brand}...`
+                      )
+                    }
+                    className="flex min-h-[42px] items-center justify-between gap-2.5 py-2 transition hover:opacity-85 active:scale-[0.99]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                          isDark ? 'bg-[#0B4EA2]/25 text-[#93C5FD]' : 'bg-[#EFF5FF] text-[#0B4EA2]'
+                        }`}
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className={`text-[9.5px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {isAr ? 'هاتف خدمة العملاء' : 'Phone'}
+                        </p>
+                        <p
+                          dir="ltr"
+                          className={`font-mono-num truncate text-[11.5px] font-bold ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
+                          }`}
+                        >
+                          {activeOfferRaw.contactPhone}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[10.5px] font-extrabold text-[#F57E25] whitespace-nowrap">
+                      {isAr ? 'اتصال' : 'Call'}
+                    </span>
+                  </a>
+                ) : null}
+
+                {activeOfferRaw.contactEmail ? (
+                  <a
+                    href={`mailto:${activeOfferRaw.contactEmail}`}
+                    onClick={() =>
+                      showToast(
+                        isAr
+                          ? `فتح البريد لمراسلة ${activeOffer.brand}`
+                          : `Opening email to ${activeOffer.brand}`
+                      )
+                    }
+                    className="flex min-h-[42px] items-center justify-between gap-2.5 py-2 transition hover:opacity-85 active:scale-[0.99]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                          isDark ? 'bg-[#9E1F63]/25 text-[#F472B6]' : 'bg-[#FDF2F8] text-[#9E1F63]'
+                        }`}
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className={`text-[9.5px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {isAr ? 'البريد الإلكتروني' : 'Email'}
+                        </p>
+                        <p
+                          dir="ltr"
+                          className={`truncate text-[11.5px] font-bold ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
+                          }`}
+                        >
+                          {activeOfferRaw.contactEmail}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`shrink-0 text-[10.5px] font-extrabold whitespace-nowrap ${isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'}`}>
+                      {isAr ? 'مراسلة' : 'Email'}
+                    </span>
+                  </a>
+                ) : null}
+
+                {activeOfferRaw.website ? (
+                  <a
+                    href={`https://${activeOfferRaw.website.replace(/^https?:\/\//, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-[42px] items-center justify-between gap-2.5 pt-2 pb-0.5 transition hover:opacity-85 active:scale-[0.99]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                          isDark ? 'bg-[#F57E25]/20 text-[#FDBA74]' : 'bg-[#FFF5EE] text-[#E66517]'
+                        }`}
+                      >
+                        <Globe className="h-3.5 w-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className={`text-[9.5px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {isAr ? 'الموقع الإلكتروني' : 'Website'}
+                        </p>
+                        <p
+                          dir="ltr"
+                          className={`truncate text-[11.5px] font-bold ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
+                          }`}
+                        >
+                          {activeOfferRaw.website}
+                        </p>
+                      </div>
+                    </div>
+                    <ExternalLink className={`h-3.5 w-3.5 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Modern Member Rating & Interactive Tap-to-Rate Card */}
+          <div className={`rounded-[20px] border p-3.5 ${glassCardClass}`}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl ${
+                    isDark
+                      ? 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/25'
+                      : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80'
+                  }`}
+                >
+                  <span className="font-mono-num text-[16px] leading-none font-extrabold">
+                    {activeRatingStats.avg.toFixed(1)}
+                  </span>
+                  <span className="mt-0.5 text-[8.5px] font-bold opacity-75">
+                    {isAr ? 'من 5' : 'out of 5'}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((starIdx) => (
+                      <Star
+                        key={`avg-star-${starIdx}`}
+                        className={`h-3.5 w-3.5 ${
+                          starIdx <= Math.round(activeRatingStats.avg)
+                            ? 'fill-amber-400 text-amber-400'
+                            : isDark
+                              ? 'text-slate-600'
+                              : 'text-slate-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p
+                    className={`mt-1 text-[11px] font-bold ${
+                      isDark ? 'text-white' : 'text-[#082B6B]'
+                    }`}
+                  >
+                    {isAr
+                      ? `${activeRatingStats.count} عضواً قيّموا هذا العرض`
+                      : `${activeRatingStats.count} people rated`}
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-end">
+                <p
+                  className={`text-[9.5px] font-bold uppercase tracking-wide ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  {activeRatingStats.userScore
+                    ? isAr
+                      ? `تقييمك: ${activeRatingStats.userScore}/5`
+                      : `Your rating: ${activeRatingStats.userScore}/5`
+                    : isAr
+                      ? 'قيّم العرض'
+                      : 'Rate offer'}
+                </p>
+                <div className="mt-1 flex items-center justify-end gap-0.5">
+                  {[1, 2, 3, 4, 5].map((starValue) => {
+                    const filled = (activeRatingStats.userScore ?? 0) >= starValue;
+                    return (
+                      <button
+                        key={`rate-star-${starValue}`}
+                        type="button"
+                        onClick={() => handleRateOffer(activeOffer.id, starValue)}
+                        className="flex h-7 w-6 items-center justify-center rounded-md transition hover:scale-110 active:scale-95"
+                        aria-label={
+                          isAr ? `تقييم ${starValue} من 5` : `Rate ${starValue} out of 5`
+                        }
+                      >
+                        <Star
+                          className={`h-4 w-4 transition ${
+                            filled
+                              ? 'fill-[#F57E25] text-[#F57E25]'
+                              : isDark
+                                ? 'text-slate-500 hover:text-amber-300'
+                                : 'text-slate-300 hover:text-amber-400'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Terms & Conditions Glass Card */}
           <div className={`rounded-2xl border p-3 ${glassCardClass}`}>
             <p
@@ -2138,6 +3191,43 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               {activeOffer.terms}
             </p>
           </div>
+
+          {isPrimeMember ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSupportTopic('Offer Issue');
+                setSupportOfferId(activeOffer.id);
+                setSupportBranchId(activeBranch.id);
+                setSupportKeywords('');
+                setSupportSubject('');
+                setSupportMessage('');
+                setSupportError(null);
+                setSupportSentResult(null);
+                setShowSupportSheet(true);
+              }}
+              className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-start transition active:scale-[0.99] ${glassSubtleClass} ${
+                isDark ? 'hover:bg-white/12' : 'hover:border-[#0B4EA2]/35 hover:bg-white/90'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#0B4EA2]/12 text-[#0B4EA2] dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]">
+                  <Headphones className="h-3.5 w-3.5" />
+                </div>
+                <div className="min-w-0">
+                  <p className={`text-[11px] font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
+                    {isAr ? 'هل واجهت مشكلة في هذا العرض؟' : 'Issue with this offer?'}
+                  </p>
+                  <p className={`truncate text-[9.5px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    {isAr
+                      ? 'افتح طلب دعم مرتبط بهذا العرض مباشرة'
+                      : `Report an issue for ${activeOffer.brand}`}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 rtl:rotate-180" />
+            </button>
+          ) : null}
         </div>
 
         {/* Sticky Frosted Glass Action Footer */}
@@ -2153,7 +3243,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             onClick={() => setShowRedeemSheet(true)}
             className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md shadow-[#0B4EA2]/25 ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.98]"
           >
-            <QrCode className="h-4 w-4" />
+            <CreditCard className="h-4 w-4" />
             <span>{isAr ? 'استخدم العرض الآن' : 'Redeem Offer Now'}</span>
           </button>
         </div>
@@ -2223,7 +3313,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 <p className="font-bold">{isAr ? 'بنود الشراكة الرسمية لقطر فاونديشن:' : 'Official QF Partnership Terms:'}</p>
                 <p className="mt-1">{activeOffer.terms}</p>
                 <p className="mt-2 text-[10px] text-[#E66517] font-semibold">
-                  {isAr ? `الفرع المعتمد: ${activeOffer.location}` : `Approved Branch: ${activeOffer.location}`}
+                  {activeOfferBranches.length > 1
+                    ? isAr
+                      ? `ساري لدى ${activeOfferBranches.length} فروع معتمدة (${activeBranch.name})`
+                      : `Valid across ${activeOfferBranches.length} approved outlets (${activeBranch.name})`
+                    : isAr
+                      ? `الفرع المعتمد: ${activeBranch.name}`
+                      : `Approved Branch: ${activeBranch.name}`}
                 </p>
               </div>
             </div>
@@ -2235,32 +3331,36 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
   const renderDigitalCard = () => (
     <div
-      className={`relative flex h-full flex-col justify-between overflow-hidden text-white transition-colors duration-300 ${
-        isDark
-          ? 'bg-gradient-to-b from-[#06132E] to-[#081A40]'
-          : 'bg-gradient-to-b from-[#0A317A] to-[#062052]'
-      }`}
+      className={`relative flex h-full flex-col justify-between overflow-hidden transition-colors duration-300 ${screenMeshClass}`}
     >
-      <GeometricRingsBackdrop theme="card" />
-      {renderStatusBar('text-white')}
+      {renderGlassOrbs()}
+      {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
 
       {/* Top Navigation */}
       <div className="relative z-10 flex items-center justify-between px-4 pt-1.5">
         <button
           type="button"
-          onClick={() => onNavigate('home')}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25"
-          aria-label={isAr ? 'العودة للرئيسية' : 'Back to Home'}
+          onClick={() => onNavigate('profile')}
+          className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${glassPillClass} ${
+            isDark
+              ? 'text-white hover:bg-white/20'
+              : 'text-[#082B6B] hover:border-[#0B4EA2]/35 hover:bg-white/80'
+          }`}
+          aria-label={isAr ? 'رجوع' : 'Back'}
         >
           <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
         </button>
-        <h1 className="text-sm font-bold tracking-tight text-white">
+        <h1 className={`text-sm font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
           {isAr ? 'بطاقة جود' : 'My JOOD'}
         </h1>
         <button
           type="button"
           onClick={() => setShowCardMenu((v) => !v)}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25"
+          className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${glassPillClass} ${
+            isDark
+              ? 'text-white hover:bg-white/20'
+              : 'text-[#082B6B] hover:border-[#0B4EA2]/35 hover:bg-white/80'
+          }`}
           aria-label={isAr ? 'خيارات البطاقة' : 'Card options'}
         >
           <MoreVertical className="h-4.5 w-4.5" />
@@ -2281,25 +3381,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           <button
             type="button"
             onClick={() => {
-              setQrSeed((s) => s + 1);
-              setCountdown(59);
-              setShowCardMenu(false);
-              showToast(isAr ? 'تم تحديث رمز الدفع' : 'Cashier QR code refreshed');
-            }}
-            className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${
-              isAr ? 'text-right' : 'text-left'
-            } ${isDark ? 'hover:bg-white/10' : 'hover:bg-slate-100'}`}
-          >
-            <QrCode className={`h-3.5 w-3.5 ${isDark ? 'text-[#60A5FA]' : 'text-[#0B3B8C]'}`} />
-            {isAr ? 'تحديث رمز QR الآن' : 'Refresh QR now'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              navigator.clipboard?.writeText(MEMBER_PROFILE.memberId);
+              navigator.clipboard?.writeText(activeProfile.memberId);
               setShowCardMenu(false);
               showToast(
-                isAr ? `تم نسخ المعرّف: ${MEMBER_PROFILE.memberId}` : `Copied ID: ${MEMBER_PROFILE.memberId}`
+                isAr
+                  ? `تم نسخ المعرّف: ${activeProfile.memberId}`
+                  : `Copied ID: ${activeProfile.memberId}`
               );
             }}
             className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${
@@ -2312,129 +3399,25 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         </div>
       ) : null}
 
-      {/* Frosted Crystal Membership Pass Card */}
-      <div
-        className={`relative z-10 mx-4 my-auto rounded-[28px] border p-5 backdrop-blur-2xl transition-colors duration-300 ${
-          isDark
-            ? 'border-white/22 bg-[#0D214A]/70 text-white shadow-[0_24px_48px_rgba(2,6,23,0.6),inset_0_1px_0_rgba(255,255,255,0.2)]'
-            : 'border-white/75 bg-white/85 text-slate-900 shadow-[0_24px_48px_rgba(6,24,64,0.42),inset_0_1px_0_rgba(255,255,255,0.95)]'
-        }`}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h2
-              className={`truncate text-lg font-extrabold tracking-tight ${
-                isDark ? 'text-white' : 'text-[#082B6B]'
-              }`}
-            >
-              {activeProfile.fullName}
-            </h2>
-            <p
-              dir="ltr"
-              className={`font-mono-num inline-block text-[11px] font-bold ${
-                isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
-              }`}
-            >
-              {MEMBER_PROFILE.memberId}
-            </p>
-            <p
-              className={`mt-0.5 truncate text-[11px] font-semibold ${
-                isDark ? 'text-slate-200' : 'text-slate-700'
-              }`}
-            >
-              {activeProfile.designation}
-            </p>
-            <p
-              className={`truncate text-[10.5px] font-medium ${
-                isDark ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              {activeProfile.department}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-1.5">
-            <div
-              className={`flex items-center gap-1.5 rounded-xl px-1.5 py-0.5 ${
-                isDark ? 'bg-white/95' : ''
-              }`}
-            >
-              <TransparentQfLogo className="h-6 w-auto object-contain" />
-              <JoodWordmark variant="color" className="origin-right scale-75" />
-            </div>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700'
-              }`}
-            >
-              <Check className="h-2.5 w-2.5" />
-              {activeProfile.status}
-            </span>
-          </div>
-        </div>
-
-        {/* QR Frame */}
-        <div
-          className={`mt-4 flex flex-col items-center rounded-2xl border px-4 py-4 ${
-            isDark ? 'border-white/10 bg-[#081633]' : 'border-slate-100 bg-[#F8FAFC]'
-          }`}
-        >
-          <div className="rounded-xl bg-white p-2 shadow-sm">
-            <QrCodeSvg seed={qrSeed} className="h-32 w-32" />
-          </div>
-          <p className={`mt-2.5 text-[11px] font-medium ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
-            {isAr ? 'أظهر هذا الرمز لأمين الصندوق' : 'Show this code to the cashier'}
-          </p>
-        </div>
-
-        <div
-          className={`my-3.5 border-t border-dashed ${
-            isDark ? 'border-white/15' : 'border-slate-200'
-          }`}
-        />
-
-        <div className="space-y-1.5 text-xs">
-          <div className="flex items-center justify-between">
-            <span className={`font-medium ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
-              {isAr ? 'يتجدد الرمز خلال' : 'Code refreshes in'}
-            </span>
-            <span
-              dir="ltr"
-              className={`font-mono-num font-bold ${
-                isDark ? 'text-[#F472B6]' : 'text-[#9B145C]'
-              }`}
-            >
-              {formatCountdown(countdown)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className={`font-medium ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
-              {isAr ? 'القسم' : 'Department'}
-            </span>
-            <span className={`font-semibold ${isDark ? 'text-white' : 'text-slate-800'}`}>
-              {activeProfile.department}
-            </span>
-          </div>
-        </div>
+      {/* Home-Banner Styled Digital ID Card */}
+      <div className="relative z-10 mx-4 my-auto space-y-3">
+        {renderDigitalIdCard()}
+        <p className={`px-2 text-center text-[11px] font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+          {isAr
+            ? 'أبرز بطاقة جود الرقمية للكاشير للاستفادة من العروض الحصرية'
+            : 'Present this Digital ID Card to the cashier when redeeming offers'}
+        </p>
       </div>
 
-      {/* Wallet Buttons */}
-      <div className="relative z-10 space-y-2.5 px-5 pb-6">
+      {/* Single Unified Wallet Button */}
+      <div className="relative z-10 px-5 pb-6">
         <button
           type="button"
-          onClick={() => setShowWalletSheet('apple')}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#F37021] text-xs font-bold text-white shadow-md transition hover:bg-[#e56418] active:scale-[0.98]"
+          onClick={() => setShowWalletSheet(detectedWalletPlatform)}
+          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
         >
           <Wallet className="h-4 w-4" />
-          <span>{isAr ? 'إضافة إلى Apple Wallet' : 'Add to Apple Wallet'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setShowWalletSheet('google')}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-white/15 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25 active:scale-[0.98]"
-        >
-          <Wallet className="h-4 w-4" />
-          <span>{isAr ? 'إضافة إلى Google Wallet' : 'Add to Google Wallet'}</span>
+          <span>{walletButtonLabel}</span>
         </button>
       </div>
     </div>
@@ -2443,29 +3426,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const renderOffersCatalog = () => {
     const matchesCollectionFilter = (
       offer: OfferItem,
-      collection: 'all' | 'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'offline'
+      collection: 'all' | 'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'saved'
     ) => {
       if (collection === 'all') return true;
       if (collection === 'featured') return Boolean(offer.featuredOnHome);
       if (collection === 'near-me') return Boolean(offer.collectionTags?.includes('nearby'));
-      if (collection === 'offline') return savedIds.includes(offer.id);
+      if (collection === 'saved') return savedIds.includes(offer.id);
       return Boolean(offer.collectionTags?.includes(collection));
     };
-
-    const getDiscountValue = (headline: string) => {
-      const match = headline.match(/\d+/);
-      return match ? parseInt(match[0], 10) : 0;
-    };
-
-    const getDistanceValue = (nearbyLabel?: string) => {
-      if (!nearbyLabel) return 99;
-      const match = nearbyLabel.match(/[\d.]+/);
-      return match ? parseFloat(match[0]) : 99;
-    };
-
-    const aiReasonMap = new Map<string, string>(
-      aiSearchResult ? aiSearchResult.matches.map((m) => [m.offerId, m.reason]) : []
-    );
 
     const sourceList: OfferItem[] = aiSearchResult
       ? aiSearchResult.matches
@@ -2473,22 +3441,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           .filter((o): o is OfferItem => Boolean(o))
       : OFFERS_DATA;
 
-    const filteredBase = sourceList.filter((offer) => {
+    const filtered = sourceList.filter((offer) => {
       const matchesCat = categoryFilter === 'All' || offer.category === categoryFilter;
       const matchesCollection = matchesCollectionFilter(offer, catalogCollection);
       const matchesFav = !favoritesOnly || favoriteIds.includes(offer.id);
       return matchesCat && matchesCollection && matchesFav;
     });
 
-    const filtered = [...filteredBase].sort((a, b) => {
-      if (catalogSort === 'discount') {
-        return getDiscountValue(b.headline) - getDiscountValue(a.headline);
-      }
-      if (catalogSort === 'nearby') {
-        return getDistanceValue(a.nearbyLabel) - getDistanceValue(b.nearbyLabel);
-      }
-      return 0;
-    });
+    const aiReasonMap = new Map<string, string>(
+      aiSearchResult ? aiSearchResult.matches.map((m) => [m.offerId, m.reason]) : []
+    );
 
     const smartIntentPrompts =
       aiSearchResult && aiSearchResult.followUpSuggestions.length > 0
@@ -2509,130 +3471,97 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               '20%+ savings',
             ];
 
-    const collectionTabs: {
-      id: 'all' | 'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'offline';
+    const categoryScopedOffers = OFFERS_DATA.filter((offer) => {
+      const matchesCat = categoryFilter === 'All' || offer.category === categoryFilter;
+      const matchesFav = !favoritesOnly || favoriteIds.includes(offer.id);
+      return matchesCat && matchesFav;
+    });
+
+    const offerFilterTabs: {
+      id: 'near-me' | 'featured' | 'limited' | 'recent' | 'popular' | 'saved';
       label: string;
       icon: React.ReactNode;
       accent: string;
+      badgeBg: string;
       count: number;
     }[] = [
       {
-        id: 'all',
-        label: isAr ? 'الكل' : 'All Offers',
-        icon: <Tag className="h-3 w-3" />,
-        accent: isDark ? '#60A5FA' : '#0B4EA2',
-        count: OFFERS_DATA.length,
-      },
-      {
         id: 'near-me',
         label: isAr ? 'قريب مني' : 'Near Me',
-        icon: <MapPin className="h-3 w-3" />,
+        icon: <MapPin className="h-4 w-4" />,
         accent: isDark ? '#60A5FA' : '#0B4EA2',
-        count: OFFERS_DATA.filter((o) => matchesCollectionFilter(o, 'near-me')).length,
+        badgeBg: isDark ? 'bg-[#0B4EA2]/25' : 'bg-[#EFF5FF]',
+        count: categoryScopedOffers.filter((o) => matchesCollectionFilter(o, 'near-me')).length,
       },
       {
         id: 'featured',
         label: isAr ? 'مميز' : 'Featured',
-        icon: <Sparkles className="h-3 w-3" />,
-        accent: isDark ? '#60A5FA' : '#0B4EA2',
-        count: OFFERS_DATA.filter((o) => matchesCollectionFilter(o, 'featured')).length,
+        icon: <Sparkles className="h-4 w-4" />,
+        accent: isDark ? '#93C5FD' : '#0B4EA2',
+        badgeBg: isDark ? 'bg-sky-500/20' : 'bg-sky-50',
+        count: categoryScopedOffers.filter((o) => matchesCollectionFilter(o, 'featured')).length,
       },
       {
         id: 'limited',
-        label: isAr ? 'عروض محدودة' : 'Limited Offers',
-        icon: <Hourglass className="h-3 w-3" />,
+        label: isAr ? 'عروض محدودة' : 'Limited Offer',
+        icon: <Hourglass className="h-4 w-4" />,
         accent: '#F57E25',
-        count: OFFERS_DATA.filter((o) => matchesCollectionFilter(o, 'limited')).length,
+        badgeBg: isDark ? 'bg-[#F57E25]/22' : 'bg-[#FFF5EE]',
+        count: categoryScopedOffers.filter((o) => matchesCollectionFilter(o, 'limited')).length,
       },
       {
         id: 'recent',
         label: isAr ? 'أضيف حديثاً' : 'Recently Added',
-        icon: <Rocket className="h-3 w-3" />,
+        icon: <Rocket className="h-4 w-4" />,
         accent: isDark ? '#F472B6' : '#9E1F63',
-        count: OFFERS_DATA.filter((o) => matchesCollectionFilter(o, 'recent')).length,
+        badgeBg: isDark ? 'bg-[#9E1F63]/22' : 'bg-[#FDF2F8]',
+        count: categoryScopedOffers.filter((o) => matchesCollectionFilter(o, 'recent')).length,
       },
       {
         id: 'popular',
         label: isAr ? 'الأكثر زيارة' : 'Most Visited',
-        icon: <Heart className="h-3 w-3" />,
+        icon: <Heart className="h-4 w-4" />,
         accent: isDark ? '#34D399' : '#0E4D3A',
-        count: OFFERS_DATA.filter((o) => matchesCollectionFilter(o, 'popular')).length,
+        badgeBg: isDark ? 'bg-emerald-500/20' : 'bg-emerald-50',
+        count: categoryScopedOffers.filter((o) => matchesCollectionFilter(o, 'popular')).length,
       },
       {
-        id: 'offline',
-        label: isAr ? 'دون إنترنت' : 'Offline',
-        icon: <WifiOff className="h-3 w-3" />,
+        id: 'saved',
+        label: isAr ? 'المحفوظة' : 'Saved',
+        icon: <Bookmark className="h-4 w-4" />,
         accent: isDark ? '#60A5FA' : '#0B4EA2',
-        count: OFFERS_DATA.filter((o) => matchesCollectionFilter(o, 'offline')).length,
+        badgeBg: isDark ? 'bg-[#0B4EA2]/25' : 'bg-[#EEF4FF]',
+        count: categoryScopedOffers.filter((o) => matchesCollectionFilter(o, 'saved')).length,
       },
     ];
 
-    const categoryItems: {
-      id: 'All' | 'Dining' | 'Shopping' | 'Wellness' | 'Travel';
-      label: string;
-      icon: React.ReactNode;
-    }[] = [
-      { id: 'All', label: isAr ? 'الكل' : 'All', icon: null },
-      {
-        id: 'Dining',
-        label: isAr ? 'المطاعم' : 'Dining',
-        icon: <Utensils className="h-3 w-3" />,
-      },
-      {
-        id: 'Shopping',
-        label: isAr ? 'التسوق' : 'Shopping',
-        icon: <ShoppingBag className="h-3 w-3" />,
-      },
-      {
-        id: 'Wellness',
-        label: isAr ? 'العافية' : 'Wellness',
-        icon: <HeartPulse className="h-3 w-3" />,
-      },
-      {
-        id: 'Travel',
-        label: isAr ? 'السفر' : 'Travel',
-        icon: <Plane className="h-3 w-3" />,
-      },
-    ];
+    const activeCollectionMeta = offerFilterTabs.find((t) => t.id === catalogCollection);
+    const activeCategoryMeta = categoryTiles.find((c) => c.id === categoryFilter);
 
-    const activeCollectionMeta =
-      collectionTabs.find((t) => t.id === catalogCollection) || collectionTabs[0];
-
-    const hasActiveFilters =
-      catalogCollection !== 'all' ||
-      categoryFilter !== 'All' ||
-      favoritesOnly ||
-      aiSearchResult !== null ||
-      aiSearchError !== null ||
-      searchQuery.trim() !== '' ||
-      catalogSort !== 'curated';
+    const offersListHeading = aiSearchResult
+      ? isAr
+        ? 'اختيارات جود الذكية'
+        : 'AI JOOD Picks'
+      : categoryFilter !== 'All' && activeCollectionMeta
+        ? `${activeCategoryMeta?.label ?? categoryFilter} · ${activeCollectionMeta.label}`
+        : categoryFilter !== 'All'
+          ? isAr
+            ? `عروض ${activeCategoryMeta?.label ?? categoryFilter}`
+            : `${activeCategoryMeta?.label ?? categoryFilter} Offers`
+          : activeCollectionMeta
+            ? isAr
+              ? `عروض ${activeCollectionMeta.label}`
+              : `${activeCollectionMeta.label} Offers`
+            : isAr
+              ? 'العروض المتاحة'
+              : 'Available Offers';
 
     const resetCatalogFilters = () => {
       setCatalogCollection('all');
       setCategoryFilter('All');
       setFavoritesOnly(false);
-      setCatalogSort('curated');
       clearAiSearch();
     };
-
-    const cycleCatalogSort = () => {
-      setCatalogSort((prev) =>
-        prev === 'curated' ? 'discount' : prev === 'discount' ? 'nearby' : 'curated'
-      );
-    };
-
-    const sortLabel =
-      catalogSort === 'curated'
-        ? isAr
-          ? 'الموصى به'
-          : 'Curated'
-        : catalogSort === 'discount'
-          ? isAr
-            ? 'الأعلى خصماً'
-            : 'Top Discount'
-          : isAr
-            ? 'الأقرب'
-            : 'Nearest';
 
     return (
       <div
@@ -2688,11 +3617,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 isDark ? 'text-white' : 'text-[#082B6B]'
               }`}
             >
-              {catalogCollection === 'all'
-                ? isAr
-                  ? 'استكشف العروض'
-                  : 'Explore Offers'
-                : activeCollectionMeta.label}
+              {activeCollectionMeta
+                ? activeCollectionMeta.label
+                : isAr
+                  ? 'الفئات'
+                  : 'Categories'}
             </h1>
           </div>
 
@@ -2917,333 +3846,236 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               </div>
             ) : null}
           </div>
-
-          {/* Layer 1: Home Offer Collections Strip (Near Me, Featured, Limited, Recently Added, Most Visited, Offline) */}
-          <div className="relative -mx-4">
-            <div
-              ref={catalogTabsRef}
-              onScroll={updateCatalogTabsScrollState}
-              onWheel={(e) => {
-                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                  e.currentTarget.scrollLeft += e.deltaY;
-                }
-              }}
-              onMouseDown={(e) => {
-                const el = catalogTabsRef.current;
-                if (!el) return;
-                catalogTabDragRef.current = {
-                  active: true,
-                  startX: e.clientX,
-                  scrollLeft: el.scrollLeft,
-                  moved: false,
-                };
-              }}
-              onMouseMove={(e) => {
-                const el = catalogTabsRef.current;
-                if (!el || !catalogTabDragRef.current.active) return;
-                const dx = e.clientX - catalogTabDragRef.current.startX;
-                if (Math.abs(dx) > 4) {
-                  catalogTabDragRef.current.moved = true;
-                  el.scrollLeft = catalogTabDragRef.current.scrollLeft - dx;
-                }
-              }}
-              onMouseUp={() => {
-                catalogTabDragRef.current.active = false;
-              }}
-              onMouseLeave={() => {
-                catalogTabDragRef.current.active = false;
-              }}
-              className="no-scrollbar flex cursor-grab items-center gap-1.5 overflow-x-auto ps-4 pe-8 pb-0.5 select-none active:cursor-grabbing"
-            >
-              {collectionTabs.map((tab) => {
-                const active = catalogCollection === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={(e) => {
-                      if (catalogTabDragRef.current.moved) {
-                        catalogTabDragRef.current.moved = false;
-                        e.preventDefault();
-                        return;
-                      }
-                      setCatalogCollection(tab.id);
-                      const container = catalogTabsRef.current;
-                      const btn = e.currentTarget;
-                      if (container) {
-                        if (isAr) {
-                          btn.scrollIntoView({
-                            behavior: 'smooth',
-                            inline: 'center',
-                            block: 'nearest',
-                          });
-                        } else {
-                          const targetLeft =
-                            btn.offsetLeft - container.clientWidth / 2 + btn.offsetWidth / 2;
-                          container.scrollTo({
-                            left: Math.max(0, targetLeft),
-                            behavior: 'smooth',
-                          });
-                        }
-                      }
-                    }}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10.5px] font-bold whitespace-nowrap transition ${
-                      active
-                        ? 'bg-[#0B4EA2]/90 text-white shadow-sm backdrop-blur-md'
-                        : `border ${glassPillClass} ${
-                            isDark
-                              ? 'text-slate-200 hover:border-white/30'
-                              : 'text-slate-600 hover:border-[#0B4EA2]/30'
-                          }`
-                    }`}
-                  >
-                    <span style={{ color: active ? '#FFFFFF' : tab.accent }}>{tab.icon}</span>
-                    <span>{tab.label}</span>
-                    <span
-                      className={`font-mono-num text-[9.5px] ${
-                        active
-                          ? 'text-white/80'
-                          : isDark
-                            ? 'text-slate-400'
-                            : 'text-slate-400'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {catalogTabsScrollState.left ? (
-              <div
-                className={`pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r to-transparent pr-3 pb-0.5 pl-1.5 ${
-                  isDark
-                    ? 'from-[#091B41]/90 via-[#091B41]/60'
-                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/60'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    catalogTabsRef.current?.scrollBy({ left: -140, behavior: 'smooth' })
-                  }
-                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
-                    isDark
-                      ? 'text-white hover:bg-white/20'
-                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-white/85'
-                  }`}
-                  aria-label="Scroll offer collections left"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : null}
-
-            {catalogTabsScrollState.right ? (
-              <div
-                className={`pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l to-transparent pr-1.5 pb-0.5 pl-4 ${
-                  isDark
-                    ? 'from-[#091B41]/90 via-[#091B41]/60'
-                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/60'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    catalogTabsRef.current?.scrollBy({ left: 140, behavior: 'smooth' })
-                  }
-                  className={`pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
-                    isDark
-                      ? 'text-white hover:bg-white/20'
-                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-white/85'
-                  }`}
-                  aria-label="Scroll offer collections right"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Layer 2: Category Filtration Strip (All, Dining, Shopping, Wellness, Travel) */}
-          <div className={`relative overflow-hidden rounded-xl border ${glassSubtleClass}`}>
-            <div
-              ref={categoryTabsRef}
-              onScroll={updateCategoryTabsScrollState}
-              onWheel={(e) => {
-                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                  e.currentTarget.scrollLeft += e.deltaY;
-                }
-              }}
-              onMouseDown={(e) => {
-                const el = categoryTabsRef.current;
-                if (!el) return;
-                categoryTabDragRef.current = {
-                  active: true,
-                  startX: e.clientX,
-                  scrollLeft: el.scrollLeft,
-                  moved: false,
-                };
-              }}
-              onMouseMove={(e) => {
-                const el = categoryTabsRef.current;
-                if (!el || !categoryTabDragRef.current.active) return;
-                const dx = e.clientX - categoryTabDragRef.current.startX;
-                if (Math.abs(dx) > 4) {
-                  categoryTabDragRef.current.moved = true;
-                  el.scrollLeft = categoryTabDragRef.current.scrollLeft - dx;
-                }
-              }}
-              onMouseUp={() => {
-                categoryTabDragRef.current.active = false;
-              }}
-              onMouseLeave={() => {
-                categoryTabDragRef.current.active = false;
-              }}
-              className="no-scrollbar flex cursor-grab items-center gap-1 overflow-x-auto p-1 pe-7 select-none active:cursor-grabbing"
-            >
-              {categoryItems.map((cat) => {
-                const active = categoryFilter === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={(e) => {
-                      if (categoryTabDragRef.current.moved) {
-                        categoryTabDragRef.current.moved = false;
-                        e.preventDefault();
-                        return;
-                      }
-                      setCategoryFilter(cat.id);
-                      const container = categoryTabsRef.current;
-                      const btn = e.currentTarget;
-                      if (container) {
-                        if (isAr) {
-                          btn.scrollIntoView({
-                            behavior: 'smooth',
-                            inline: 'center',
-                            block: 'nearest',
-                          });
-                        } else {
-                          const targetLeft =
-                            btn.offsetLeft - container.clientWidth / 2 + btn.offsetWidth / 2;
-                          container.scrollTo({
-                            left: Math.max(0, targetLeft),
-                            behavior: 'smooth',
-                          });
-                        }
-                      }
-                    }}
-                    className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-[10.5px] font-bold whitespace-nowrap transition ${
-                      active
-                        ? isDark
-                          ? 'bg-[#0B4EA2] text-white shadow-sm'
-                          : 'bg-white text-[#082B6B] shadow-sm'
-                        : isDark
-                          ? 'text-slate-300 hover:text-white'
-                          : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {cat.icon}
-                    <span>{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {categoryTabsScrollState.left ? (
-              <div
-                className={`pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r to-transparent pr-2.5 pl-1 ${
-                  isDark
-                    ? 'from-[#0D214A]/90 via-[#0D214A]/65'
-                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/65'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    categoryTabsRef.current?.scrollBy({ left: -120, behavior: 'smooth' })
-                  }
-                  className={`pointer-events-auto flex h-5.5 w-5.5 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
-                    isDark
-                      ? 'text-white hover:bg-white/20'
-                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40'
-                  }`}
-                  aria-label="Scroll categories left"
-                >
-                  <ChevronLeft className="h-3 w-3" />
-                </button>
-              </div>
-            ) : null}
-
-            {categoryTabsScrollState.right ? (
-              <div
-                className={`pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center bg-gradient-to-l to-transparent pr-1 pl-2.5 ${
-                  isDark
-                    ? 'from-[#0D214A]/90 via-[#0D214A]/65'
-                    : 'from-[#EFF4FC]/90 via-[#EFF4FC]/65'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    categoryTabsRef.current?.scrollBy({ left: 120, behavior: 'smooth' })
-                  }
-                  className={`pointer-events-auto flex h-5.5 w-5.5 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
-                    isDark
-                      ? 'text-white hover:bg-white/20'
-                      : 'text-[#0B4EA2] hover:border-[#0B4EA2]/40'
-                  }`}
-                  aria-label="Scroll categories right"
-                >
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Clean Unboxed Status & Sort Row */}
-          <div className="flex items-center justify-between gap-2 px-0.5 text-[10.5px]">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <span
-                className={`font-mono-num font-bold ${
-                  isDark ? 'text-slate-300' : 'text-slate-600'
-                }`}
-              >
-                {isAr ? `${filtered.length} امتيازات` : `${filtered.length} privileges`}
-              </span>
-              {hasActiveFilters ? (
-                <>
-                  <span className="text-slate-400" aria-hidden="true">
-                    ·
-                  </span>
-                  <button
-                    type="button"
-                    onClick={resetCatalogFilters}
-                    className="font-bold text-[#F57E25] hover:underline"
-                  >
-                    {isAr ? 'إعادة ضبط' : 'Reset'}
-                  </button>
-                </>
-              ) : null}
-            </div>
-
-            <button
-              type="button"
-              onClick={cycleCatalogSort}
-              className={`inline-flex shrink-0 items-center gap-1 font-bold transition ${
-                isDark ? 'text-[#93C5FD] hover:text-white' : 'text-[#0B4EA2] hover:text-[#082B6B]'
-              }`}
-            >
-              <ArrowUpDown className="h-3 w-3" />
-              <span>{sortLabel}</span>
-            </button>
-          </div>
         </div>
 
-        {/* Scrollable Offers Results */}
-        <div className="no-scrollbar relative z-10 flex-1 space-y-2.5 overflow-y-auto px-4 pt-0.5 pb-4">
+        {/* Scrollable Modern Categories + Our Offers Filter + Results */}
+        <div className="no-scrollbar relative z-10 flex-1 space-y-4 overflow-y-auto px-4 pt-1 pb-6">
+          {!aiSearchLoading && !aiSearchResult ? (
+            <div className="space-y-4">
+              {/* Explore by Category */}
+              <div>
+                <div className="flex items-center justify-between px-0.5">
+                  <p
+                    className={`text-[11px] font-extrabold tracking-wide uppercase ${
+                      isDark ? 'text-slate-300' : 'text-[#082B6B]/75'
+                    }`}
+                  >
+                    {isAr ? 'استكشف حسب الفئة' : 'Explore by Category'}
+                  </p>
+                  {categoryFilter !== 'All' ? (
+                    <button
+                      type="button"
+                      onClick={() => setCategoryFilter('All')}
+                      className="text-[11px] font-bold text-[#F57E25] hover:underline"
+                    >
+                      {isAr ? 'عرض الكل' : 'All Categories'}
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="mt-2.5 grid grid-cols-5 gap-1.5 pt-1">
+                  {(() => {
+                    const allCats = [
+                      {
+                        id: 'All' as const,
+                        label: isAr ? 'الكل' : 'All',
+                        icon: <Tag className="h-4 w-4 text-white drop-shadow-xs" />,
+                        imageUrl: '/src/assets/images/offer_qatar_holidays_1796291884889.jpg',
+                        badgeColor: '#0B4EA2',
+                        count: OFFERS_DATA.filter(
+                          (o) => !favoritesOnly || favoriteIds.includes(o.id)
+                        ).length,
+                      },
+                      ...categoryTiles.map((cat) => ({
+                        id: cat.id,
+                        label: cat.label,
+                        icon: cat.icon,
+                        imageUrl: cat.imageUrl,
+                        badgeColor: cat.badgeColor,
+                        count: OFFERS_DATA.filter(
+                          (o) =>
+                            o.category === cat.id &&
+                            (!favoritesOnly || favoriteIds.includes(o.id))
+                        ).length,
+                      })),
+                    ];
+
+                    return allCats.map((cat) => {
+                      const active = categoryFilter === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() =>
+                            setCategoryFilter(active && cat.id !== 'All' ? 'All' : cat.id)
+                          }
+                          className="group flex min-h-[44px] w-full flex-col items-center gap-1.5 text-center transition active:scale-95"
+                        >
+                          <div className="relative h-11 w-full">
+                            <div
+                              className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-[14px] text-white shadow-xs transition-all ${
+                                active
+                                  ? `ring-2 ring-[#0B4EA2] ring-offset-2 shadow-md shadow-[#0B4EA2]/25 ${
+                                      isDark ? 'ring-offset-[#08173A]' : 'ring-offset-[#EFF4FC]'
+                                    }`
+                                  : `ring-1 ${
+                                      isDark
+                                        ? 'ring-white/15 group-hover:ring-white/35'
+                                        : 'ring-slate-900/10 group-hover:ring-[#0B4EA2]/40'
+                                    }`
+                              }`}
+                              style={{ backgroundColor: cat.badgeColor }}
+                            >
+                              <img
+                                src={cat.imageUrl}
+                                alt=""
+                                referrerPolicy="no-referrer"
+                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                              />
+                              <div
+                                className={`absolute inset-0 transition-colors ${
+                                  active
+                                    ? 'bg-[#0B4EA2]/55'
+                                    : 'bg-gradient-to-t from-slate-950/70 via-slate-950/35 to-slate-950/20 group-hover:via-slate-950/25'
+                                }`}
+                              />
+                              <span className="relative z-10 flex items-center justify-center drop-shadow-xs">
+                                {cat.icon}
+                              </span>
+                            </div>
+                            <span
+                              className={`font-mono-num absolute -top-1.5 -right-1 z-20 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[9px] leading-none font-extrabold shadow-xs transition-colors rtl:-left-1 rtl:right-auto ${
+                                active
+                                  ? 'bg-[#0B4EA2] text-white ring-1 ring-white/80'
+                                  : isDark
+                                    ? 'bg-[#122B5C] text-white ring-1 ring-white/25'
+                                    : 'bg-slate-900 text-white ring-1 ring-white/40'
+                              }`}
+                            >
+                              {cat.count}
+                            </span>
+                          </div>
+                          <span
+                            className={`w-full truncate px-0.5 text-center text-[9.5px] leading-[1.15] transition ${
+                              active
+                                ? isDark
+                                  ? 'font-extrabold text-white'
+                                  : 'font-extrabold text-[#0B4EA2]'
+                                : isDark
+                                  ? 'font-medium text-slate-300'
+                                  : 'font-semibold text-slate-600'
+                            }`}
+                          >
+                            {cat.label}
+                          </span>
+                        </button>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
+
+              {/* Our Offers — Dynamically Filtered by Selected Category */}
+              <div>
+                <div className="flex items-center justify-between px-0.5">
+                  <p
+                    className={`text-[11px] font-extrabold tracking-wide uppercase ${
+                      isDark ? 'text-slate-300' : 'text-[#082B6B]/75'
+                    }`}
+                  >
+                    {isAr ? 'عروضنا' : 'Our Offers'}
+                  </p>
+                  {catalogCollection !== 'all' ? (
+                    <button
+                      type="button"
+                      onClick={() => setCatalogCollection('all')}
+                      className="text-[11px] font-bold text-[#F57E25] hover:underline"
+                    >
+                      {isAr ? 'عرض الكل' : 'Show all'}
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="mt-2.5 grid grid-cols-6 gap-1 pt-1">
+                  {offerFilterTabs.map((tab) => {
+                    const active = catalogCollection === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setCatalogCollection(active ? 'all' : tab.id)}
+                        className={`group flex min-h-[44px] w-full flex-col items-center gap-1.5 text-center transition active:scale-95 ${
+                          tab.count === 0 && !active ? 'opacity-50' : ''
+                        }`}
+                      >
+                        <span
+                          className={`relative flex h-10 w-10 items-center justify-center rounded-[14px] transition-all ${
+                            active
+                              ? 'bg-[#0B4EA2] text-white shadow-md shadow-[#0B4EA2]/25 ring-2 ring-[#0B4EA2]/20'
+                              : `${tab.badgeBg} ${
+                                  isDark
+                                    ? 'ring-1 ring-white/10 group-hover:ring-white/25'
+                                    : 'ring-1 ring-slate-900/5 group-hover:ring-[#0B4EA2]/25'
+                                }`
+                          }`}
+                          style={active ? undefined : { color: tab.accent }}
+                        >
+                          {tab.icon}
+                          <span
+                            className={`font-mono-num absolute -top-1.5 -right-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 text-[9px] leading-none font-extrabold shadow-xs transition-colors rtl:-left-1.5 rtl:right-auto ${
+                              active
+                                ? 'bg-white text-[#0B4EA2] ring-1 ring-[#0B4EA2]/25'
+                                : isDark
+                                  ? 'bg-[#122B5C] text-white ring-1 ring-white/25'
+                                  : 'bg-white text-[#082B6B] ring-1 ring-slate-900/10'
+                            }`}
+                          >
+                            {tab.count}
+                          </span>
+                        </span>
+                        <span
+                          className={`w-full px-0.5 text-center text-[9.5px] leading-[1.15] transition ${
+                            active
+                              ? isDark
+                                ? 'font-extrabold text-white'
+                                : 'font-extrabold text-[#0B4EA2]'
+                              : isDark
+                                ? 'font-medium text-slate-300'
+                                : 'font-semibold text-slate-600'
+                          }`}
+                        >
+                          {tab.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Clean Offers List Heading under Our Offers */}
+          {!aiSearchLoading ? (
+            <div className="flex items-center justify-between px-0.5 pt-0.5">
+              <h2
+                className={`text-[13px] font-extrabold tracking-tight ${
+                  isDark ? 'text-white' : 'text-[#082B6B]'
+                }`}
+              >
+                {offersListHeading}
+              </h2>
+              {categoryFilter !== 'All' || catalogCollection !== 'all' || favoritesOnly ? (
+                <button
+                  type="button"
+                  onClick={resetCatalogFilters}
+                  className="text-[11px] font-bold text-[#F57E25] hover:underline"
+                >
+                  {isAr ? 'مسح الفلاتر' : 'Reset'}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
           {/* AI JOOD Live Loading State */}
           {aiSearchLoading ? (
             <div
@@ -3262,7 +4094,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     }`}
                   >
                     {isAr
-                      ? `جود الذكي يبحث لك عن "${searchQuery}"...`
+                      ? `جود الذكية تبحث لك عن "${searchQuery}"...`
                       : `AI JOOD is matching "${searchQuery}"...`}
                   </p>
                   <div className="mt-2 space-y-1.5">
@@ -3336,10 +4168,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     >
                       {aiSearchResult.source === 'demo'
                         ? isAr
-                          ? 'جود الذكي · توصية المزاج'
+                          ? 'جود الذكية · توصية المزاج'
                           : 'AI JOOD · Mood Match'
                         : isAr
-                          ? 'تحليل جود الذكي'
+                          ? 'تحليل جود الذكية'
                           : 'AI JOOD Match'}
                     </p>
                     <p
@@ -3373,8 +4205,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   isDark ? 'bg-white/10 text-[#60A5FA]' : 'bg-[#EFF5FF] text-[#0B4EA2]'
                 }`}
               >
-                {catalogCollection === 'offline' ? (
-                  <WifiOff className="h-5 w-5" />
+                {catalogCollection === 'saved' ? (
+                  <Bookmark className="h-5 w-5" />
                 ) : favoritesOnly ? (
                   <Heart className="h-5 w-5 text-[#9E1F63]" />
                 ) : (
@@ -3390,7 +4222,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               </p>
               <p className={`mt-1 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
                 {isAr
-                  ? 'جرب صياغة سؤال جديد لجود الذكي أو إعادة ضبط التصفية لعرض جميع المزايا.'
+                  ? 'جرب صياغة سؤال جديد لجود الذكية أو إعادة ضبط التصفية لعرض جميع المزايا.'
                   : 'Try another AI JOOD prompt or reset your filters to explore all privileges.'}
               </p>
               <button
@@ -3407,6 +4239,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               const isSaved = savedIds.includes(offer.id);
               const isFav = favoriteIds.includes(offer.id);
               const aiReason = aiReasonMap.get(offer.id);
+              const ratingStats = getOfferRatingStats(offer);
               const contextNote =
                 offer.nearbyLabel || offer.highlightMeta || offer.daysLeft;
 
@@ -3435,7 +4268,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     )}
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-slate-950/15" />
 
-                    {/* Top Overlay: Store Identity + Quick Favorite & Offline Controls */}
+                    {/* Top Overlay: Store Identity + Quick Favorite & Saved Controls */}
                     <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-1.5 rounded-full bg-white/95 py-0.5 pr-2.5 pl-0.5 shadow-xs backdrop-blur-xs">
                         <span
@@ -3469,14 +4302,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            toggleSaveOffline(offer.id);
+                            toggleSaveOffer(offer.id);
                           }}
                           className={`flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-xs transition active:scale-90 ${
                             isSaved
                               ? 'bg-[#0B4EA2] text-white shadow-xs'
                               : 'bg-white/90 text-slate-700 hover:bg-white'
                           }`}
-                          aria-label={isAr ? 'حفظ دون إنترنت' : 'Toggle offline save'}
+                          aria-label={isAr ? 'حفظ العرض' : 'Toggle saved'}
                         >
                           <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
                         </button>
@@ -3489,12 +4322,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         {offer.headline}
                       </p>
                       <p className="truncate text-[10px] font-semibold text-white/90 drop-shadow-xs">
-                        {offer.location}
+                        {getLocalizedBranches(rawOffer, appLanguage)[0]?.name || offer.location}
                       </p>
                     </div>
                   </div>
 
-                  {/* Card Footer: AI Match Reason + Subline + Clean Unboxed Metadata & Action */}
+                  {/* Card Footer: AI Match Reason + Subline + Clean Rating & Metadata */}
                   <div className="space-y-1.5 px-3 py-2.5">
                     {aiReason ? (
                       <p
@@ -3519,6 +4352,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           isDark ? 'text-slate-400' : 'text-slate-500'
                         }`}
                       >
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-0.5 font-extrabold ${
+                            isDark ? 'text-amber-300' : 'text-amber-600'
+                          }`}
+                        >
+                          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                          <span className="font-mono-num">{ratingStats.avg.toFixed(1)}</span>
+                          <span className="font-medium opacity-75">({ratingStats.count})</span>
+                        </span>
+                        <span aria-hidden="true">·</span>
                         <span>{offer.categoryLabel}</span>
                         <span aria-hidden="true">·</span>
                         <span className="truncate">{contextNote}</span>
@@ -3538,6 +4381,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               const offer = getLocalizedOffer(rawOffer, appLanguage);
               const isFav = favoriteIds.includes(offer.id);
               const aiReason = aiReasonMap.get(offer.id);
+              const ratingStats = getOfferRatingStats(offer);
               return (
                 <div
                   key={offer.id}
@@ -3566,19 +4410,31 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <p
-                        className={`truncate text-[13px] font-bold ${
-                          isDark ? 'text-white' : 'text-[#082B6B]'
-                        }`}
-                      >
-                        {offer.brand}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p
+                          className={`truncate text-[13px] font-bold ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
+                          }`}
+                        >
+                          {offer.brand}
+                        </p>
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] font-extrabold ${
+                            isDark ? 'text-amber-300' : 'text-amber-600'
+                          }`}
+                        >
+                          <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                          <span className="font-mono-num">{ratingStats.avg.toFixed(1)}</span>
+                          <span className="font-medium opacity-75">({ratingStats.count})</span>
+                        </span>
+                      </div>
                       <p
                         className={`truncate text-[11px] font-medium ${
                           isDark ? 'text-slate-300' : 'text-slate-500'
                         }`}
                       >
-                        {offer.headline} · {offer.location}
+                        {offer.headline} ·{' '}
+                        {getLocalizedBranches(rawOffer, appLanguage)[0]?.name || offer.location}
                       </p>
                       {aiReason ? (
                         <p
@@ -3635,7 +4491,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         handleOpenOffer(alert.offerId);
       } else if (alert.category === 'family') {
         onNavigate('profile');
-        setShowFamilySheet(true);
+        if (isPrimeMember) {
+          setShowFamilySheet(true);
+        }
       } else {
         onNavigate('digital-card');
       }
@@ -3794,15 +4652,26 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           ) : (
             visibleAlerts.map((rawAlert) => {
               const alert = getLocalizedAlert(rawAlert, appLanguage);
-              const linkedOffer = alert.offerId
+              const linkedOfferRaw = alert.offerId
                 ? OFFERS_DATA.find((o) => o.id === alert.offerId)
                 : undefined;
+              const linkedOffer = linkedOfferRaw
+                ? getLocalizedOffer(linkedOfferRaw, appLanguage)
+                : undefined;
 
-              const iconBg = linkedOffer
-                ? linkedOffer.badgeColor
+              const categoryMeta = linkedOffer
+                ? linkedOffer.categoryLabel
                 : alert.category === 'family'
-                  ? '#9E1F63'
-                  : '#0B4EA2';
+                  ? isAr
+                    ? 'العائلة'
+                    : 'Family'
+                  : alert.category === 'card'
+                    ? isAr
+                      ? 'البطاقة'
+                      : 'Membership'
+                    : isAr
+                      ? 'مزايا جود'
+                      : 'Privilege';
 
               const actionLabel = alert.offerId
                 ? isAr
@@ -3821,34 +4690,60 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   key={alert.id}
                   type="button"
                   onClick={() => handleAlertClick(alert)}
-                  className={`group flex w-full items-start gap-3 rounded-2xl border p-3.5 backdrop-blur-xl transition active:scale-[0.99] ${
+                  className={`group flex w-full items-start gap-3 rounded-[22px] border p-3.5 backdrop-blur-xl transition active:scale-[0.99] ${
                     isAr ? 'text-right' : 'text-left'
                   } ${
                     alert.unread
                       ? isDark
-                        ? 'border-[#38BDF8]/40 bg-[#0B4EA2]/22 shadow-[0_14px_30px_-8px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] hover:border-[#38BDF8]/60'
-                        : 'border-white/95 bg-white/74 shadow-[0_12px_28px_-6px_rgba(11,78,162,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:border-[#0B4EA2]/35'
+                        ? 'border-[#38BDF8]/40 bg-[#0B4EA2]/24 shadow-[0_14px_30px_-8px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.2)] hover:border-[#38BDF8]/65'
+                        : 'border-white/95 bg-white/78 shadow-[0_12px_28px_-6px_rgba(11,78,162,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:border-[#0B4EA2]/35'
                       : isDark
                         ? 'border-white/14 bg-white/[0.06] hover:border-white/25'
-                        : 'border-white/75 bg-white/48 hover:border-white/95'
+                        : 'border-white/75 bg-white/52 hover:border-white/95'
                   }`}
                 >
+                  {/* Visual Media Thumbnail or Layered Gradient Crest */}
                   <div className="relative shrink-0">
-                    <div
-                      className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-xs"
-                      style={{ backgroundColor: iconBg }}
-                    >
-                      {linkedOffer ? (
-                        renderBrandEmblem(linkedOffer.id, linkedOffer.initials, 'h-5 w-5')
-                      ) : alert.category === 'family' ? (
-                        <Users className="h-5 w-5" />
-                      ) : (
-                        <ShieldCheck className="h-5 w-5" />
-                      )}
-                    </div>
+                    {linkedOffer ? (
+                      <div className="relative h-14 w-14 overflow-hidden rounded-[18px] bg-slate-100 shadow-sm ring-1 ring-white/50 dark:ring-white/15">
+                        {renderOfferMedia(
+                          linkedOffer,
+                          'h-full w-full object-cover transition-transform duration-300 group-hover:scale-105'
+                        )}
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent" />
+                        <span
+                          className="absolute bottom-1 left-1 flex h-5 w-5 items-center justify-center rounded-full border border-white/90 text-white shadow-xs"
+                          style={{ backgroundColor: linkedOffer.badgeColor }}
+                        >
+                          {renderBrandEmblem(linkedOffer.id, linkedOffer.initials, 'h-3 w-3')}
+                        </span>
+                      </div>
+                    ) : alert.category === 'family' ? (
+                      <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[18px] bg-gradient-to-br from-[#9E1F63] via-[#C2256E] to-[#F57E25] text-white shadow-sm ring-1 ring-white/40">
+                        <div className="pointer-events-none absolute -top-3 -left-3 h-8 w-8 rounded-full bg-white/20 blur-xs" />
+                        <div className="pointer-events-none absolute -right-2 -bottom-2 h-8 w-8 rounded-full border-2 border-white/20" />
+                        <Users className="relative z-10 h-6 w-6 transition-transform duration-300 group-hover:scale-110" />
+                        <span className="absolute right-1 bottom-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-white/80 bg-[#0B4EA2] text-white shadow-xs">
+                          <Sparkles className="h-2.5 w-2.5" />
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[18px] bg-gradient-to-br from-[#0B4EA2] via-[#2563EB] to-[#9E1F63] text-white shadow-sm ring-1 ring-white/40">
+                        <div className="pointer-events-none absolute -top-3 -right-3 h-9 w-9 rounded-full bg-[#F57E25]/35 blur-xs" />
+                        <div className="pointer-events-none absolute bottom-1 left-1.5 flex items-center -space-x-1 opacity-35">
+                          <span className="h-2.5 w-2.5 rounded-full border border-white" />
+                          <span className="h-2.5 w-2.5 rounded-full border border-white" />
+                        </div>
+                        <CreditCard className="relative z-10 h-6 w-6 transition-transform duration-300 group-hover:scale-110" />
+                        <span className="absolute right-1 bottom-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-white/80 bg-emerald-500 text-white shadow-xs">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                      </div>
+                    )}
+
                     {alert.unread ? (
                       <span
-                        className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#F57E25] ring-2 ${
+                        className={`absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-[#F57E25] ring-2 ${
                           isDark ? 'ring-[#0D214A]' : 'ring-white'
                         }`}
                         aria-label={isAr ? 'غير مقروء' : 'Unread'}
@@ -3857,29 +4752,39 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p
-                        className={`truncate text-[12.5px] ${
-                          alert.unread ? 'font-bold' : 'font-semibold'
-                        } ${
-                          isDark
-                            ? alert.unread
-                              ? 'text-white'
-                              : 'text-slate-200'
-                            : alert.unread
-                              ? 'text-[#082B6B]'
-                              : 'text-slate-700'
+                    <div className="flex items-center justify-between gap-2 text-[10px]">
+                      <span
+                        className={`font-bold ${
+                          isDark ? 'text-slate-400' : 'text-slate-500'
                         }`}
                       >
-                        {alert.title}
-                      </p>
-                      <span className="shrink-0 text-[10px] font-medium tabular-nums text-slate-400">
-                        {alert.time}
+                        {categoryMeta} · <span className="tabular-nums">{alert.time}</span>
                       </span>
+                      {linkedOffer ? (
+                        <span className="shrink-0 font-extrabold text-[#F57E25]">
+                          {linkedOffer.headline}
+                        </span>
+                      ) : null}
                     </div>
 
                     <p
-                      className={`mt-1 line-clamp-2 text-[11.5px] leading-relaxed ${
+                      className={`mt-0.5 truncate text-[12.5px] ${
+                        alert.unread ? 'font-extrabold' : 'font-bold'
+                      } ${
+                        isDark
+                          ? alert.unread
+                            ? 'text-white'
+                            : 'text-slate-200'
+                          : alert.unread
+                            ? 'text-[#082B6B]'
+                            : 'text-slate-700'
+                      }`}
+                    >
+                      {alert.title}
+                    </p>
+
+                    <p
+                      className={`mt-0.5 line-clamp-2 text-[11px] leading-relaxed ${
                         isDark ? 'text-slate-300' : 'text-slate-600'
                       }`}
                     >
@@ -3887,7 +4792,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     </p>
 
                     <div
-                      className={`mt-1.5 flex items-center gap-1 text-[11px] font-semibold ${
+                      className={`mt-1.5 flex items-center gap-1 text-[11px] font-bold ${
                         isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
                       }`}
                     >
@@ -3908,28 +4813,20 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
   const renderProfile = () => {
     const privilegeItems = [
-      {
-        id: 'digital-pass',
-        label: isAr ? 'بطاقة جود الرقمية' : 'My JOOD Digital Card',
-        subtitle: isAr ? 'رمز QR المباشر للدفع' : 'Live cashier verification QR pass',
-        icon: <QrCode className="h-4 w-4 text-[#0B4EA2]" />,
-        iconBg: isDark
-          ? 'bg-[#0B4EA2]/25 border-[#38BDF8]/25'
-          : 'bg-[#EFF5FF] border-[#0B4EA2]/15',
-        badge: 'QR',
-        badgeStyle: isDark ? 'bg-[#0B4EA2]/35 text-[#93C5FD]' : 'bg-[#EEF4FF] text-[#0B4EA2]',
-        onClick: () => onNavigate('digital-card'),
-      },
-      {
-        id: 'family',
-        label: isAr ? 'عائلة وأصدقاء جود' : 'Family & Friends',
-        subtitle: isAr ? 'مشاركة المزايا حتى 3 أفراد' : 'Share privileges · Up to 3 members',
-        icon: <Users className="h-4 w-4 text-[#9E1F63]" />,
-        iconBg: isDark
-          ? 'bg-[#9E1F63]/25 border-[#F472B6]/25'
-          : 'bg-[#FDF2F8] border-[#9E1F63]/15',
-        onClick: () => setShowFamilySheet(true),
-      },
+      ...(isPrimeMember
+        ? [
+            {
+              id: 'family',
+              label: isAr ? 'عائلة جود' : 'Family',
+              subtitle: isAr ? 'مشاركة المزايا حتى 3 أفراد' : 'Share privileges · Up to 3 members',
+              icon: <Users className="h-4 w-4 text-[#9E1F63]" />,
+              iconBg: isDark
+                ? 'bg-[#9E1F63]/25 border-[#F472B6]/25'
+                : 'bg-[#FDF2F8] border-[#9E1F63]/15',
+              onClick: () => setShowFamilySheet(true),
+            },
+          ]
+        : []),
       {
         id: 'games',
         label: isAr ? 'ألعاب ومكافآت جود' : 'JOOD Games',
@@ -3957,18 +4854,30 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     ];
 
     const supportAndLegalItems = [
-      {
-        id: 'support',
-        label: isAr ? 'طلب الدعم الفني' : 'Support Request',
-        subtitle: isAr
-          ? 'تواصل مع رعاية أعضاء جود ودعم المتاجر'
-          : 'Contact JOOD member care & merchant help',
-        icon: <Headphones className="h-4 w-4 text-[#0B4EA2]" />,
-        iconBg: isDark
-          ? 'bg-[#0B4EA2]/25 border-[#38BDF8]/25'
-          : 'bg-[#EFF5FF] border-[#0B4EA2]/15',
-        onClick: () => setShowSupportSheet(true),
-      },
+      ...(isPrimeMember
+        ? [
+            {
+              id: 'support',
+              label: isAr ? 'طلب الدعم الفني' : 'Support Request',
+              subtitle: isAr
+                ? `بريد ${SUPPORT_EMAIL} · اتصال ${SUPPORT_PHONE_DISPLAY}`
+                : `Email ${SUPPORT_EMAIL} · Call ${SUPPORT_PHONE_DISPLAY}`,
+              icon: <Headphones className="h-4 w-4 text-[#0B4EA2]" />,
+              iconBg: isDark
+                ? 'bg-[#0B4EA2]/25 border-[#38BDF8]/25'
+                : 'bg-[#EFF5FF] border-[#0B4EA2]/15',
+              onClick: () => {
+                setSupportOfferId('');
+                setSupportBranchId('');
+                setSupportKeywords('');
+                setSupportComposingAi(false);
+                setSupportError(null);
+                setSupportSentResult(null);
+                setShowSupportSheet(true);
+              },
+            },
+          ]
+        : []),
       {
         id: 'about',
         label: isAr ? 'عن برنامج جود' : 'About JOOD',
@@ -4079,161 +4988,18 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         </div>
 
         <div className="no-scrollbar relative z-10 flex-1 space-y-4 overflow-x-clip overflow-y-auto px-4 pt-2 pb-5">
-          {/* 1. Digital JOOD Card View (No employee photo) + Add to Wallet */}
-          <div
-            className={`overflow-hidden rounded-[24px] border p-2.5 transition-colors ${glassCardClass}`}
-          >
-            {/* Interactive Digital Pass Surface matching Corporate QF + JOOD Card Layout */}
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => onNavigate('digital-card')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') onNavigate('digital-card');
-              }}
-              className={`group relative cursor-pointer overflow-hidden rounded-[18px] border p-3.5 backdrop-blur-xl transition active:scale-[0.99] ${
-                isDark
-                  ? 'border-white/20 bg-gradient-to-br from-[#0F2758]/78 via-[#13214B]/74 to-[#1D1545]/78 text-white shadow-[0_12px_28px_rgba(2,6,23,0.45),inset_0_1px_0_rgba(255,255,255,0.2)]'
-                  : 'border-white/90 bg-gradient-to-br from-white/75 via-[#F4F8FF]/68 to-[#EBF2FC]/70 text-slate-900 shadow-[0_10px_24px_rgba(11,78,162,0.09),inset_0_1px_0_rgba(255,255,255,0.95)]'
-              }`}
+          {/* 1. Top Executive Digital ID Card + Single Device-Aware Add to Wallet Action */}
+          <div className="space-y-2.5">
+            {renderDigitalIdCard({ interactive: true })}
+
+            <button
+              type="button"
+              onClick={() => setShowWalletSheet(detectedWalletPlatform)}
+              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
             >
-              {/* Subtle Chromatic Top Hairline & Soft Geometric Accent */}
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]" />
-              <div
-                className={`pointer-events-none absolute -right-6 -bottom-6 h-24 w-24 rounded-full border ${
-                  isDark ? 'border-white/10' : 'border-[#0B4EA2]/10'
-                }`}
-              />
-
-              {/* Top Row: Digital Card Tag (start) + QF Logo & 3-Color JOOD Logo (end) */}
-              <div className="relative z-10 flex items-center justify-between gap-2 pt-0.5">
-                <span
-                  className={`rounded-full border px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase backdrop-blur-md ${
-                    isDark
-                      ? 'border-white/20 bg-white/15 text-white/90'
-                      : 'border-white/85 bg-[#EFF5FF]/80 text-[#0B4EA2]'
-                  }`}
-                >
-                  {isAr ? 'البطاقة الرقمية' : 'Digital Card'}
-                </span>
-                <div
-                  dir="ltr"
-                  className={`flex items-center gap-2 rounded-xl px-2 py-1 ${
-                    isDark ? 'bg-white/95 shadow-xs' : ''
-                  }`}
-                >
-                  <TransparentQfLogo className="h-6 w-auto object-contain" />
-                  <span className="h-5 w-[1px] bg-slate-300/80" />
-                  <JoodWordmark variant="color" className="scale-90" />
-                </div>
-              </div>
-
-              {/* Bottom Row: Employee / Member Identity + Live Mini QR */}
-              <div className="relative z-10 mt-3.5 flex items-end justify-between gap-2.5">
-                <div className="min-w-0 space-y-0.5">
-                  <p
-                    className={`truncate text-[15px] leading-tight font-extrabold tracking-tight ${
-                      isDark ? 'text-white' : 'text-[#082B6B]'
-                    }`}
-                  >
-                    {activeProfile.fullName}
-                  </p>
-                  <p
-                    className={`font-mono-num text-[10.5px] font-bold ${
-                      isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
-                    }`}
-                  >
-                    {activeProfile.memberId}
-                  </p>
-                  <p
-                    className={`truncate text-[10px] font-semibold ${
-                      isDark ? 'text-white/85' : 'text-slate-700'
-                    }`}
-                  >
-                    {activeProfile.designation}
-                  </p>
-                  <p
-                    className={`truncate text-[9.5px] font-medium ${
-                      isDark ? 'text-white/65' : 'text-slate-500'
-                    }`}
-                  >
-                    {activeProfile.department}
-                  </p>
-                </div>
-
-                {/* Tactile Mini Cashier QR */}
-                <div className="flex shrink-0 flex-col items-center rounded-xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-sm transition-transform group-hover:scale-105">
-                  <QrCodeSvg seed={qrSeed} className="h-11 w-11" />
-                  <span className="mt-0.5 text-[7.5px] font-extrabold tracking-tight text-[#082B6B]">
-                    {isAr ? 'اضغط للرمز' : 'Tap for QR'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Add to Wallet Action Bar */}
-            <div className="mt-2.5 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setShowWalletSheet('apple')}
-                className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-2.5 text-[10.5px] font-bold text-white shadow-xs transition hover:bg-slate-800 active:scale-[0.98]"
-              >
-                <Wallet className="h-3.5 w-3.5 text-[#F57E25]" />
-                <span>{isAr ? 'إضافة إلى Apple Wallet' : 'Add to Apple Wallet'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowWalletSheet('google')}
-                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[10.5px] font-bold transition active:scale-[0.98] ${glassSubtleClass} ${
-                  isDark
-                    ? 'text-white hover:bg-white/15'
-                    : 'text-[#0B4EA2] hover:border-[#0B4EA2]/35 hover:bg-white/75'
-                }`}
-              >
-                <Wallet className="h-3.5 w-3.5 text-[#0B4EA2]" />
-                <span>{isAr ? 'إضافة إلى Google Wallet' : 'Add to Google Wallet'}</span>
-              </button>
-            </div>
-
-            {/* Compact Activity Metrics */}
-            <div
-              className={`mt-2.5 grid grid-cols-3 gap-2 border-t pt-2.5 text-center ${
-                isDark ? 'border-white/12' : 'border-white/80'
-              }`}
-            >
-              <div className={`rounded-xl border py-1.5 ${glassSubtleClass}`}>
-                <p
-                  className={`font-mono-num text-sm font-extrabold ${
-                    isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
-                  }`}
-                >
-                  {savedIds.length}
-                </p>
-                <p className="text-[9.5px] font-semibold text-slate-400">
-                  {isAr ? 'محفوظة' : 'Offline'}
-                </p>
-              </div>
-              <div className={`rounded-xl border py-1.5 ${glassSubtleClass}`}>
-                <p
-                  className={`font-mono-num text-sm font-extrabold ${
-                    isDark ? 'text-[#F472B6]' : 'text-[#9E1F63]'
-                  }`}
-                >
-                  {favoriteIds.length}
-                </p>
-                <p className="text-[9.5px] font-semibold text-slate-400">
-                  {isAr ? 'المفضلة' : 'Favorites'}
-                </p>
-              </div>
-              <div className={`rounded-xl border py-1.5 ${glassSubtleClass}`}>
-                <p className="font-mono-num text-sm font-extrabold text-[#F57E25]">
-                  {activeProfile.redemptionsCount}
-                </p>
-                <p className="text-[9.5px] font-semibold text-slate-400">
-                  {isAr ? 'المستخدمة' : 'Redeemed'}
-                </p>
-              </div>
-            </div>
+              <Wallet className="h-4 w-4" />
+              <span>{walletButtonLabel}</span>
+            </button>
           </div>
 
           {/* 2. Membership & Perks */}
@@ -4500,6 +5266,156 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 isAr={isAr}
                 onToast={showToast}
               />
+
+              {/* Biometric Sign-In Toggle */}
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border ${
+                      isDark
+                        ? 'border-emerald-400/30 bg-emerald-500/20'
+                        : 'border-emerald-500/20 bg-emerald-50'
+                    }`}
+                  >
+                    <Fingerprint
+                      className={`h-4 w-4 ${isDark ? 'text-emerald-300' : 'text-[#0E4D3A]'}`}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p
+                      className={`text-[12px] font-bold ${
+                        isDark ? 'text-white' : 'text-[#082B6B]'
+                      }`}
+                    >
+                      {isAr ? 'تسجيل الدخول بالبصمة' : 'Biometric Sign-In'}
+                    </p>
+                    <p className="truncate text-[10px] font-medium text-slate-400">
+                      {biometricEnabled
+                        ? isAr
+                          ? 'مفعّل · التحقق بالبصمة في شاشة الدخول'
+                          : 'Enabled · Verify via biometric on Login'
+                        : isAr
+                          ? 'معطّل · من البداية للرئيسية مباشرة'
+                          : 'Disabled · Splash goes straight to Home'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={biometricEnabled}
+                  aria-label={isAr ? 'تفعيل الدخول بالبصمة' : 'Enable Biometric Sign-In'}
+                  onClick={() => {
+                    setBiometricEnabled((prev) => {
+                      const next = !prev;
+                      try {
+                        window.localStorage.setItem('jood_biometric_enabled_v1', String(next));
+                      } catch {
+                        // Ignore storage quota restrictions
+                      }
+                      showToast(
+                        next
+                          ? isAr
+                            ? 'تم تفعيل الدخول بالبصمة'
+                            : 'Biometric Sign-In enabled'
+                          : isAr
+                            ? 'تم تعطيل البصمة · دخول مباشر من شاشة البداية'
+                            : 'Biometric disabled · Splash goes straight to Home'
+                      );
+                      return next;
+                    });
+                  }}
+                  className={`relative inline-flex h-5.5 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                    biometricEnabled
+                      ? 'bg-gradient-to-r from-[#0B4EA2] to-[#0E4D3A]'
+                      : isDark
+                        ? 'bg-white/20'
+                        : 'bg-slate-200'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform ${
+                      biometricEnabled
+                        ? isAr
+                          ? '-translate-x-4.5'
+                          : 'translate-x-4.5'
+                        : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Demo-only Button: Preview Auto Sign-In Flow from Splash */}
+              <button
+                type="button"
+                onClick={() => {
+                  const existing = getValidJoodSession();
+                  const session =
+                    existing ??
+                    issueOneYearJoodSession({
+                      email: MEMBER_PROFILE.email,
+                      role: 'employee',
+                      fullName: MEMBER_PROFILE.fullName,
+                      memberId: MEMBER_PROFILE.memberId,
+                      verifiedVia: 'microsoft_authenticator',
+                    });
+                  setAuthSession(session);
+                  setLoginRole(session.role);
+                  setEmployeeAuthStep('choice');
+                  setLoginError(null);
+                  setBiometricDemoStatus('scanning');
+                  setBiometricDemoActive(biometricEnabled);
+                  setInternalSplashReplay((k) => k + 1);
+                  onNavigate('splash');
+                }}
+                className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 transition ${
+                  isAr ? 'text-right' : 'text-left'
+                } ${isDark ? 'hover:bg-white/5' : 'hover:bg-[#F8FAFE]'}`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border ${
+                      isDark
+                        ? 'border-sky-400/30 bg-sky-500/20'
+                        : 'border-[#0B4EA2]/20 bg-[#EEF4FF]'
+                    }`}
+                  >
+                    <ShieldCheck
+                      className={`h-4 w-4 ${isDark ? 'text-sky-300' : 'text-[#0B4EA2]'}`}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p
+                        className={`text-[12px] font-bold ${
+                          isDark ? 'text-white' : 'text-[#082B6B]'
+                        }`}
+                      >
+                        {isAr ? 'عرض الدخول التلقائي' : 'Demo: Auto Sign-In Flow'}
+                      </p>
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase ${
+                          isDark
+                            ? 'bg-[#F57E25]/25 text-[#FDBA74]'
+                            : 'bg-[#FFF5EE] text-[#C8530E]'
+                        }`}
+                      >
+                        {isAr ? 'عرض' : 'Demo'}
+                      </span>
+                    </div>
+                    <p className="truncate text-[10px] font-medium text-slate-400">
+                      {biometricEnabled
+                        ? isAr
+                          ? 'شاشة البداية ← البصمة على الدخول ← الرئيسية'
+                          : 'Splash → Login (Biometric) → Home'
+                        : isAr
+                          ? 'شاشة البداية ← الرئيسية مباشرة (بدون بصمة)'
+                          : 'Splash → Home (Without biometric)'}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 rtl:rotate-180" />
+              </button>
             </div>
           </div>
 
@@ -4545,11 +5461,45 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
           {/* 5. Footer & Sign Out */}
           <div className="space-y-2.5 pt-0.5">
+            {authSession ? (
+              <div
+                className={`flex items-center justify-between rounded-2xl border px-3.5 py-2 text-[10.5px] ${glassSubtleClass}`}
+              >
+                <span
+                  className={`font-bold ${
+                    isDark ? 'text-slate-200' : 'text-[#082B6B]'
+                  }`}
+                >
+                  {authSession.role === 'family'
+                    ? isAr
+                      ? 'عضو العائلة'
+                      : 'Family Member'
+                    : isAr
+                      ? 'موظف مؤسسة قطر'
+                      : 'QF Employee'}
+                </span>
+                <span className={isDark ? 'text-emerald-300' : 'text-[#0E4D3A]'}>
+                  {isAr ? 'صالح حتى ' : 'Valid until '}
+                  {new Date(authSession.expiresAt).toLocaleDateString(isAr ? 'ar-QA' : 'en-GB', {
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </span>
+              </div>
+            ) : null}
+
             <button
               type="button"
               onClick={() => {
+                clearJoodSession();
+                setAuthSession(null);
+                setBiometricDemoActive(false);
+                setBiometricDemoStatus('scanning');
+                setEmployeeAuthStep('choice');
+                setAuthenticatorStatus('waiting');
+                setLoginError(null);
                 showToast(isAr ? 'تم تسجيل الخروج' : 'Signed out');
-                onNavigate('splash');
+                onNavigate('login');
               }}
               className={`flex w-full items-center justify-center gap-2 rounded-2xl border py-2.5 text-xs font-bold shadow-xs backdrop-blur-lg transition active:scale-[0.99] ${
                 isDark
@@ -4573,6 +5523,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 {isAr
                   ? 'بدعم من مشتريات مؤسسة قطر'
                   : 'Powered by Qatar Foundation Procurement'}
+              </p>
+              <p
+                className={`font-mono-num mt-1 text-[9.5px] font-semibold tracking-tight tabular-nums ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                {isAr ? `الإصدار ${APP_VERSION}` : `Version ${APP_VERSION}`}
               </p>
             </div>
           </div>
@@ -4658,24 +5615,25 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
-                      <div
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                        style={{
-                          backgroundColor: linkedOffer
-                            ? linkedOffer.badgeColor
-                            : localizedPopup.category === 'family'
-                              ? '#9E1F63'
-                              : '#0B4EA2',
-                        }}
-                      >
-                        {linkedOffer ? (
-                          renderBrandEmblem(linkedOffer.id, linkedOffer.initials, 'h-5 w-5')
-                        ) : localizedPopup.category === 'family' ? (
+                      {linkedOffer ? (
+                        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl bg-slate-100 shadow-xs ring-1 ring-white/50">
+                          {renderOfferMedia(linkedOffer, 'h-full w-full object-cover')}
+                          <span
+                            className="absolute bottom-0.5 left-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-white text-white shadow-xs"
+                            style={{ backgroundColor: linkedOffer.badgeColor }}
+                          >
+                            {renderBrandEmblem(linkedOffer.id, linkedOffer.initials, 'h-2.5 w-2.5')}
+                          </span>
+                        </div>
+                      ) : localizedPopup.category === 'family' ? (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#9E1F63] to-[#F57E25] text-white shadow-xs">
                           <Users className="h-5 w-5" />
-                        ) : (
+                        </div>
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0B4EA2] to-[#9E1F63] text-white shadow-xs">
                           <Bell className="h-5 w-5" />
-                        )}
-                      </div>
+                        </div>
+                      )}
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
@@ -4739,7 +5697,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </div>
         ) : null}
 
-        {/* Redeem Offer Modal Sheet */}
+        {/* Redeem Offer Modal Sheet — Shows Digital ID Card */}
         {showRedeemSheet ? (
           <div
             className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
@@ -4756,7 +5714,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               />
               <div className="flex items-center justify-between">
                 <h3 className={`text-base font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                  {isAr ? 'جاهز للاستخدام' : 'Ready to Redeem'}
+                  {isAr ? 'أبرز البطاقة الرقمية للاستخدام' : 'Present Digital ID'}
                 </h3>
                 <button
                   type="button"
@@ -4771,33 +5729,28 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 </button>
               </div>
               <p className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                {isAr ? 'أبرز رمز التحقق هذا للكاشير في ' : 'Present this cashier verification code at '}
+                {isAr
+                  ? 'أبرز بطاقة الهوية الرقمية لجود للكاشير في '
+                  : 'Show your JOOD Digital ID Card to the cashier at '}
                 <strong className={isDark ? 'text-white' : 'text-slate-800'}>
                   {activeOffer.brand}
                 </strong>
                 .
               </p>
-              <div
-                className={`mt-4 flex flex-col items-center rounded-2xl border p-4 ${glassSubtleClass}`}
-              >
-                <div className="rounded-xl bg-white p-2">
-                  <QrCodeSvg seed={qrSeed + 3} className="h-32 w-32" />
-                </div>
-                <p
-                  className={`font-mono-num mt-2 text-xs font-bold ${
-                    isDark ? 'text-[#93C5FD]' : 'text-[#082B6B]'
-                  }`}
-                >
-                  {activeProfile.memberId} · {activeOffer.headline}
-                </p>
+              <div className="mt-4">
+                {renderDigitalIdCard({ contextOffer: activeOffer })}
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setShowRedeemSheet(false);
-                  showToast(isAr ? 'تم تسجيل الاستخدام في بطاقتك' : 'Redemption logged to your pass');
+                  showToast(
+                    isAr
+                      ? 'تم التحقق من العرض عبر بطاقتك الرقمية'
+                      : 'Offer redeemed with your Digital ID'
+                  );
                 }}
-                className="mt-4 min-h-[44px] w-full rounded-full bg-[#F37021] text-xs font-bold text-white"
+                className="mt-4 min-h-[44px] w-full rounded-2xl bg-[#F37021] text-xs font-bold text-white shadow-sm transition hover:bg-[#e56418] active:scale-[0.98]"
               >
                 {isAr ? 'تم' : 'Done'}
               </button>
@@ -4838,8 +5791,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               </div>
               <p className={`mt-1 text-xs ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {isAr
-                  ? `شارك قسيمة لمرة واحدة (${activeOffer.headline}) لدى ${activeOffer.brand} مع أحد أفراد العائلة والأصدقاء.`
-                  : `Share a one-time ${activeOffer.headline} pass for ${activeOffer.brand} with a Family & Friends member.`}
+                  ? `شارك قسيمة لمرة واحدة (${activeOffer.headline}) لدى ${activeOffer.brand} مع أحد أفراد العائلة.`
+                  : `Share a one-time ${activeOffer.headline} pass for ${activeOffer.brand} with a Family member.`}
               </p>
               <input
                 type="text"
@@ -4917,48 +5870,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div
-                className={`mt-3 rounded-2xl border p-4 backdrop-blur-xl ${
-                  isDark
-                    ? 'border-white/20 bg-gradient-to-br from-[#0F2758]/78 via-[#13214B]/74 to-[#1D1545]/78 text-white'
-                    : 'border-white/90 bg-gradient-to-br from-white/75 via-[#F4F8FF]/68 to-[#EBF2FC]/70 text-slate-900'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    dir="ltr"
-                    className={`flex items-center gap-2 rounded-xl px-2 py-1 ${
-                      isDark ? 'bg-white/95 shadow-xs' : ''
-                    }`}
-                  >
-                    <TransparentQfLogo className="h-6 w-auto object-contain" />
-                    <JoodWordmark variant="color" className="scale-75" />
-                  </div>
-                  <span
-                    className={`font-mono-num text-xs font-bold ${
-                      isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
-                    }`}
-                  >
-                    {activeProfile.memberId}
-                  </span>
-                </div>
-                <p
-                  className={`mt-3 text-base font-extrabold ${
-                    isDark ? 'text-white' : 'text-[#082B6B]'
-                  }`}
-                >
-                  {activeProfile.fullName}
-                </p>
-                <p
-                  className={`text-[11px] font-semibold ${
-                    isDark ? 'text-white/85' : 'text-slate-700'
-                  }`}
-                >
-                  {activeProfile.designation}
-                </p>
-                <p className={`text-[10.5px] ${isDark ? 'text-white/65' : 'text-slate-500'}`}>
-                  {activeProfile.department}
-                </p>
+              <div className="mt-3">
+                {renderDigitalIdCard()}
               </div>
               <button
                 type="button"
@@ -4969,130 +5882,205 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     isAr ? `تمت إضافة بطاقة جود إلى ${target}` : `Added JOOD card to ${target}`
                   );
                 }}
-                className="mt-4 min-h-[44px] w-full rounded-full bg-[#0B3B8C] text-xs font-bold text-white"
+                className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
               >
-                {showWalletSheet === 'apple'
-                  ? isAr
-                    ? 'تأكيد الإضافة إلى Apple Wallet'
-                    : 'Confirm Add to Apple Wallet'
-                  : isAr
-                    ? 'تأكيد الإضافة إلى Google Wallet'
-                    : 'Confirm Add to Google Wallet'}
+                <Wallet className="h-4 w-4" />
+                <span>
+                  {showWalletSheet === 'apple'
+                    ? isAr
+                      ? 'تأكيد الإضافة إلى Apple Wallet'
+                      : 'Confirm Add to Apple Wallet'
+                    : isAr
+                      ? 'تأكيد الإضافة إلى Google Wallet'
+                      : 'Confirm Add to Google Wallet'}
+                </span>
               </button>
             </div>
           </div>
         ) : null}
 
-        {/* AI JOOD Simple Conversational Concierge Sheet */}
+        {/* AI JOOD Modern Conversational Concierge Window */}
         {showAiFinder ? (
           <div
-            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
+            className="absolute inset-0 z-40 flex items-end bg-slate-950/45 backdrop-blur-xs"
             onClick={() => setShowAiFinder(false)}
           >
             <div
-              className={`flex h-[82%] w-full flex-col overflow-hidden rounded-t-[30px] ${glassSheetClass}`}
+              className={`relative flex h-[88%] w-full flex-col overflow-hidden rounded-t-[30px] border-t transition-colors ${screenMeshClass} ${
+                isDark
+                  ? 'border-white/20 shadow-[0_-20px_50px_rgba(2,6,23,0.72)]'
+                  : 'border-white/90 shadow-[0_-20px_50px_rgba(11,78,162,0.18)]'
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Compact Sticky Sheet Header */}
+              {/* Same Ambient Glass Orbs & Subtle Coral Dot Accent as Home Page */}
+              {renderGlassOrbs()}
+              <svg
+                viewBox="0 0 90 70"
+                className={`pointer-events-none absolute top-4 right-2 h-18 w-22 ${
+                  isDark ? 'opacity-20' : 'opacity-30'
+                }`}
+                aria-hidden="true"
+              >
+                {[0, 1, 2, 3].map((r) =>
+                  [0, 1, 2, 3, 4].map((c) => (
+                    <rect
+                      key={`aid-${r}-${c}`}
+                      x={12 + c * 15}
+                      y={8 + r * 14}
+                      width={3}
+                      height={3}
+                      rx={0.8}
+                      fill="#F57E25"
+                      fillOpacity={Math.max(0.15, (c + (4 - r)) * 0.08)}
+                    />
+                  ))
+                )}
+              </svg>
+
+              {/* Top Handle & Translucent Frosted Header */}
               <div
-                className={`flex items-center justify-between border-b px-4 pt-3 pb-2.5 ${
-                  isDark ? 'border-white/15' : 'border-white/80'
+                className={`relative z-10 border-b px-4 pt-2 pb-3 backdrop-blur-xl ${
+                  isDark
+                    ? 'border-white/15 bg-[#08173A]/45'
+                    : 'border-white/80 bg-white/45'
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <JoodRoboMascot
-                    size="xs"
-                    state={aiSearchLoading ? 'thinking' : aiChatMessages.length > 0 ? 'happy' : 'idle'}
-                    className="h-7 w-7"
-                  />
-                  <div>
-                    <h3
-                      className={`bg-gradient-to-r bg-clip-text text-[13.5px] font-extrabold tracking-tight text-transparent ${
+                <div
+                  className={`mx-auto mb-2.5 h-1 w-10 rounded-full ${
+                    isDark ? 'bg-white/25' : 'bg-[#082B6B]/18'
+                  }`}
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border shadow-xs ${
                         isDark
-                          ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
-                          : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
+                          ? 'border-white/20 bg-white/10'
+                          : 'border-white/90 bg-white/75'
                       }`}
                     >
-                      AI JOOD
-                    </h3>
-                    <p className={`text-[9.5px] font-medium ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
-                      {isAr ? 'اسأل عن العروض، المسافات والأوقات' : 'Ask about offers, distance & timings'}
-                    </p>
+                      <JoodRoboMascot
+                        size="xs"
+                        state={aiSearchLoading ? 'thinking' : aiChatMessages.length > 0 ? 'happy' : 'idle'}
+                        className="h-7 w-7"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <h3
+                        className={`bg-gradient-to-r bg-clip-text text-[14.5px] leading-tight font-extrabold tracking-tight text-transparent ${
+                          isDark
+                            ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
+                            : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
+                        }`}
+                      >
+                        AI JOOD
+                      </h3>
+                      <p
+                        className={`truncate text-[10px] font-medium ${
+                          isDark ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        {isAr ? 'اسأل عن العروض، المسافات والأوقات' : 'Your smart offer & dining guide'}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-1.5">
-                  {aiChatMessages.length > 0 ? (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {aiChatMessages.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={clearAiSearch}
+                        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-[10.5px] font-bold shadow-xs backdrop-blur-md transition active:scale-95 ${
+                          isDark
+                            ? 'border-[#60A5FA]/35 bg-[#0B4EA2]/35 text-[#93C5FD] hover:bg-[#0B4EA2]/50'
+                            : 'border-[#0B4EA2]/20 bg-white/80 text-[#0B4EA2] hover:border-[#0B4EA2]/40 hover:bg-white'
+                        }`}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span>{isAr ? 'محادثة جديدة' : 'New Chat'}</span>
+                      </button>
+                    ) : null}
                     <button
                       type="button"
-                      onClick={clearAiSearch}
-                      className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${glassPillClass} ${
+                      onClick={() => setShowAiFinder(false)}
+                      className={`flex h-8.5 w-8.5 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
                         isDark
-                          ? 'text-slate-200 hover:bg-white/20'
-                          : 'text-[#0B4EA2] hover:bg-white/80'
+                          ? 'text-slate-200 hover:bg-white/20 hover:text-white'
+                          : 'text-[#082B6B] hover:bg-white/90'
                       }`}
+                      aria-label={isAr ? 'إغلاق' : 'Close'}
                     >
-                      {isAr ? 'جديد' : 'New'}
+                      <X className="h-4 w-4" />
                     </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setShowAiFinder(false)}
-                    className={`rounded-full p-1.5 transition ${
-                      isDark
-                        ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                        : 'text-slate-500 hover:bg-white/70 hover:text-slate-800'
-                    }`}
-                    aria-label={isAr ? 'إغلاق' : 'Close'}
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  </div>
                 </div>
               </div>
 
               {/* Scrollable Chat Thread */}
               <div
                 ref={aiChatScrollRef}
-                className="no-scrollbar flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
+                className="no-scrollbar relative z-10 flex-1 space-y-3.5 overflow-y-auto px-4 py-4"
               >
                 {aiChatMessages.length === 0 ? (
                   <div className="flex flex-col items-center pt-2 text-center">
-                    <JoodRoboMascot size="lg" state={aiSearchLoading ? 'thinking' : 'idle'} />
+                    <div className="relative flex items-center justify-center">
+                      <div
+                        className={`pointer-events-none absolute h-20 w-20 rounded-full blur-xl ${
+                          isDark
+                            ? 'bg-gradient-to-tr from-[#60A5FA]/35 via-[#F472B6]/30 to-[#FB923C]/35'
+                            : 'bg-gradient-to-tr from-[#0B4EA2]/22 via-[#9E1F63]/20 to-[#F57E25]/25'
+                        }`}
+                      />
+                      <JoodRoboMascot size="lg" state={aiSearchLoading ? 'thinking' : 'idle'} />
+                    </div>
                     <h4
-                      className={`mt-2 text-[15px] font-extrabold tracking-tight ${
+                      className={`mt-2.5 text-[16px] font-extrabold tracking-tight ${
                         isDark ? 'text-white' : 'text-[#082B6B]'
                       }`}
                     >
                       {isAr
                         ? `أهلاً ${activeProfile.firstName}، كيف مزاجك اليوم؟`
-                        : `Hi ${activeProfile.firstName}, tell JOOD your mood`}
+                        : `Hi ${activeProfile.firstName}, what are you in the mood for?`}
                     </h4>
-                    <p className={`mt-1 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+                    <p
+                      className={`mt-1 max-w-[260px] text-[11px] leading-snug font-medium ${
+                        isDark ? 'text-slate-300' : 'text-slate-600'
+                      }`}
+                    >
                       {isAr
                         ? 'اختر مزاجك وسأقترح عليك العروض مع أوقات العمل والمسافة'
-                        : 'Pick one below, then ask me about distance or branch timings'}
+                        : 'Tap a quick topic below or ask about offers, distances, and timings'}
                     </p>
 
-                    <div className="mt-4 grid w-full grid-cols-2 gap-2">
+                    <div className="mt-4 grid w-full grid-cols-2 gap-2.5">
                       {[
                         {
-                          emoji: '☕',
-                          label: isAr ? 'متوتر · قهوة' : 'Stressed · Coffee',
+                          icon: <Coffee className="h-4 w-4" />,
+                          iconBg: isDark ? 'bg-[#F57E25]/25 text-[#FB923C]' : 'bg-[#FFF5EE] text-[#F57E25]',
+                          label: isAr ? 'متوتر · قهوة' : 'Coffee & Unwind',
+                          sub: isAr ? 'أقرب المقاهي' : 'Warm cafes nearby',
                           prompt: isAr ? 'أشعر بالتوتر' : "I'm stressed",
                         },
                         {
-                          emoji: '🍦',
-                          label: isAr ? 'آيس كريم قريب' : 'Ice Cream Nearby',
+                          icon: <Sparkles className="h-4 w-4" />,
+                          iconBg: isDark ? 'bg-[#F472B6]/25 text-[#F472B6]' : 'bg-[#FDF2F8] text-[#9E1F63]',
+                          label: isAr ? 'آيس كريم قريب' : 'Sweet Cravings',
+                          sub: isAr ? 'خصم حتى 25%' : 'Ice cream & treats',
                           prompt: isAr ? 'آيس كريم قريب مني' : 'Ice cream nearby',
                         },
                         {
-                          emoji: '🛍️',
-                          label: isAr ? 'تسوق · فيلاجيو' : 'Shopping · 2.5 km',
+                          icon: <ShoppingBag className="h-4 w-4" />,
+                          iconBg: isDark ? 'bg-[#60A5FA]/25 text-[#93C5FD]' : 'bg-[#EFF5FF] text-[#0B4EA2]',
+                          label: isAr ? 'تسوق · فيلاجيو' : 'Mall Shopping',
+                          sub: isAr ? 'على بُعد 2.5 كم' : 'Villaggio · 2.5 km',
                           prompt: isAr ? 'تسوق' : 'Shopping',
                         },
                         {
-                          emoji: '🧖',
+                          icon: <HeartPulse className="h-4 w-4" />,
+                          iconBg: isDark ? 'bg-emerald-500/25 text-emerald-300' : 'bg-emerald-50 text-[#0E4D3A]',
                           label: isAr ? 'سبا وعافية' : 'Spa & Wellness',
+                          sub: isAr ? 'خصومات استجمام' : 'Retreat privileges',
                           prompt: isAr
                             ? 'خصومات السبا والعافية والاسترخاء'
                             : 'Luxury spa and wellness discounts',
@@ -5102,14 +6090,31 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           key={opt.label}
                           type="button"
                           onClick={() => void runAiJoodSearch(opt.prompt)}
-                          className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-[11px] font-bold transition active:scale-95 ${glassSubtleClass} ${
+                          className={`group flex flex-col items-start gap-2 rounded-[20px] border p-3 text-start transition active:scale-[0.98] ${glassCardClass} ${
                             isDark
-                              ? 'text-slate-100 hover:border-white/25 hover:bg-white/12'
-                              : 'text-[#082B6B] hover:border-[#9E1F63]/40 hover:bg-white/75'
+                              ? 'hover:border-white/30'
+                              : 'hover:border-[#0B4EA2]/35'
                           }`}
                         >
-                          <span className="text-sm leading-none">{opt.emoji}</span>
-                          <span className="truncate">{opt.label}</span>
+                          <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${opt.iconBg}`}>
+                            {opt.icon}
+                          </span>
+                          <div className="min-w-0 w-full">
+                            <p
+                              className={`truncate text-[11.5px] font-extrabold ${
+                                isDark ? 'text-white' : 'text-[#082B6B]'
+                              }`}
+                            >
+                              {opt.label}
+                            </p>
+                            <p
+                              className={`mt-0.5 truncate text-[9.5px] font-medium ${
+                                isDark ? 'text-slate-300' : 'text-slate-500'
+                              }`}
+                            >
+                              {opt.sub}
+                            </p>
+                          </div>
                         </button>
                       ))}
                     </div>
@@ -5122,7 +6127,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     if (msg.role === 'user') {
                       return (
                         <div key={msg.id} className="flex justify-end">
-                          <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[#0B4EA2] px-3.5 py-2 text-[11.5px] font-semibold text-white shadow-xs">
+                          <div className="max-w-[82%] rounded-[20px] rounded-br-[6px] bg-gradient-to-r from-[#0B4EA2] to-[#1D4ED8] px-3.5 py-2.5 text-[11.5px] font-semibold text-white shadow-sm shadow-[#0B4EA2]/20">
                             {msg.text}
                           </div>
                         </div>
@@ -5130,11 +6135,17 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     }
 
                     return (
-                      <div key={msg.id} className="space-y-2">
+                      <div key={msg.id} className="space-y-2.5">
                         <div className="flex items-start gap-2">
-                          <JoodRoboMascot size="xs" state="happy" className="mt-0.5 h-6 w-6" />
                           <div
-                            className={`max-w-[86%] rounded-2xl rounded-tl-sm border px-3.5 py-2.5 text-[11.5px] leading-relaxed font-medium whitespace-pre-line ${glassSubtleClass} ${
+                            className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border shadow-2xs ${
+                              isDark ? 'border-white/20 bg-white/10' : 'border-white/90 bg-white/80'
+                            }`}
+                          >
+                            <JoodRoboMascot size="xs" state="happy" className="h-5.5 w-5.5" />
+                          </div>
+                          <div
+                            className={`max-w-[85%] rounded-[20px] rounded-tl-[6px] border px-3.5 py-2.5 text-[11.5px] leading-relaxed font-medium whitespace-pre-line ${glassCardClass} ${
                               isDark ? 'text-slate-100' : 'text-[#082B6B]'
                             }`}
                           >
@@ -5143,53 +6154,74 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         </div>
 
                         {msg.matches && msg.matches.length > 0 ? (
-                          <div className="space-y-1.5 ps-8">
+                          <div className="space-y-2 ps-9">
                             {msg.matches.slice(0, 3).map((match) => {
                               const rawRec = OFFERS_DATA.find((o) => o.id === match.offerId);
                               if (!rawRec) return null;
                               const rec = getLocalizedOffer(rawRec, appLanguage);
+                              const recRating = getOfferRatingStats(rec);
                               return (
                                 <button
                                   key={`${msg.id}-${rec.id}`}
                                   type="button"
                                   onClick={() => {
-                                    setShowAiFinder(false);
-                                    handleOpenOffer(rec.id);
+                                    handleOpenOffer(rec.id, { fromAiJood: true });
                                   }}
-                                  className={`flex w-full items-center justify-between gap-2 rounded-2xl border p-2.5 transition hover:border-[#F57E25] active:scale-[0.99] ${glassCardClass} ${
+                                  className={`group flex w-full items-center justify-between gap-2.5 rounded-[20px] border p-2.5 transition active:scale-[0.99] ${glassCardClass} ${
                                     isAr ? 'text-right' : 'text-left'
-                                  } ${isDark ? 'text-white' : 'text-slate-900'}`}
+                                  } ${
+                                    isDark
+                                      ? 'text-white hover:border-white/35'
+                                      : 'text-slate-900 hover:border-[#0B4EA2]/35'
+                                  }`}
                                 >
                                   <div className="flex min-w-0 items-center gap-2.5">
-                                    <span
-                                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
-                                      style={{ backgroundColor: rec.badgeColor }}
-                                    >
-                                      {renderBrandEmblem(rec.id, rec.initials, 'h-4 w-4')}
-                                    </span>
+                                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[14px] bg-slate-100">
+                                      {renderOfferMedia(
+                                        rec,
+                                        'h-full w-full object-cover transition-transform duration-300 group-hover:scale-105'
+                                      )}
+                                      <span
+                                        className="absolute bottom-1 left-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-white text-[8px] font-extrabold text-white shadow-xs"
+                                        style={{ backgroundColor: rec.badgeColor }}
+                                      >
+                                        {renderBrandEmblem(rec.id, rec.initials, 'h-2.5 w-2.5')}
+                                      </span>
+                                    </div>
                                     <div className="min-w-0">
-                                      <div className="flex items-center gap-1.5">
+                                      <div className="flex items-center justify-between gap-2">
                                         <p
-                                          className={`truncate text-[11.5px] font-extrabold ${
+                                          className={`truncate text-[12px] font-extrabold ${
                                             isDark ? 'text-white' : 'text-[#082B6B]'
                                           }`}
                                         >
                                           {rec.brand}
                                         </p>
-                                        <span className="shrink-0 rounded-full bg-[#F57E25]/15 px-1.5 py-0.5 text-[8.5px] font-extrabold text-[#F57E25]">
-                                          {rec.headline}
-                                        </span>
                                       </div>
+                                      <p className="mt-0.5 text-[10.5px] font-extrabold text-[#F57E25]">
+                                        {rec.headline}
+                                      </p>
                                       <p
-                                        className={`mt-0.5 truncate text-[10px] font-medium ${
+                                        className={`mt-0.5 line-clamp-1 text-[10px] font-medium ${
                                           isDark ? 'text-slate-300' : 'text-slate-500'
                                         }`}
                                       >
-                                        {match.reason}
+                                        <span className={isDark ? 'text-amber-300' : 'text-amber-600'}>
+                                          ★ {recRating.avg.toFixed(1)}
+                                        </span>{' '}
+                                        ({recRating.count}) · {match.reason}
                                       </p>
                                     </div>
                                   </div>
-                                  <ChevronRight className="h-4 w-4 shrink-0 text-[#F57E25] rtl:rotate-180" />
+                                  <span
+                                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition group-hover:translate-x-0.5 ${
+                                      isDark
+                                        ? 'bg-white/10 text-[#FB923C]'
+                                        : 'bg-[#FFF5EE] text-[#F57E25]'
+                                    }`}
+                                  >
+                                    <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+                                  </span>
                                 </button>
                               );
                             })}
@@ -5197,19 +6229,20 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         ) : null}
 
                         {isLatestAssistant && msg.followUps && msg.followUps.length > 0 && !aiSearchLoading ? (
-                          <div className="flex flex-wrap gap-1.5 ps-8 pt-0.5">
+                          <div className="flex flex-wrap gap-1.5 ps-9 pt-0.5">
                             {msg.followUps.map((q) => (
                               <button
                                 key={q}
                                 type="button"
                                 onClick={() => void runAiJoodSearch(q)}
-                                className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition active:scale-95 ${glassPillClass} ${
+                                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[10px] font-bold transition active:scale-95 ${glassPillClass} ${
                                   isDark
-                                    ? 'border-[#60A5FA]/35 text-[#93C5FD] hover:bg-[#0B4EA2]/30'
-                                    : 'text-[#0B4EA2] hover:border-[#0B4EA2]/50'
+                                    ? 'border-[#60A5FA]/35 text-[#93C5FD] hover:bg-[#0B4EA2]/35'
+                                    : 'text-[#082B6B] hover:border-[#0B4EA2]/45 hover:bg-white/90'
                                 }`}
                               >
-                                {q}
+                                <Sparkles className="h-2.5 w-2.5 text-[#F57E25]" />
+                                <span>{q}</span>
                               </button>
                             ))}
                           </div>
@@ -5221,22 +6254,28 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
                 {aiSearchLoading ? (
                   <div className="flex items-center gap-2">
-                    <JoodRoboMascot size="xs" state="thinking" className="h-6 w-6" />
                     <div
-                      className={`rounded-2xl rounded-tl-sm border px-3.5 py-2 text-[11px] font-semibold ${glassSubtleClass} ${
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
+                        isDark ? 'border-white/20 bg-white/10' : 'border-white/90 bg-white/80'
+                      }`}
+                    >
+                      <JoodRoboMascot size="xs" state="thinking" className="h-5.5 w-5.5" />
+                    </div>
+                    <div
+                      className={`rounded-[20px] rounded-tl-[6px] border px-3.5 py-2 text-[11px] font-semibold ${glassCardClass} ${
                         isDark ? 'text-slate-200' : 'text-[#082B6B]'
                       }`}
                     >
-                      {isAr ? 'جود الذكي يكتب...' : 'AI JOOD is checking...'}
+                      {isAr ? 'جود الذكية تكتب...' : 'AI JOOD is checking...'}
                     </div>
                   </div>
                 ) : null}
               </div>
 
-              {/* Sticky Bottom Chat Input */}
+              {/* Sticky Bottom Frosted Chat Input */}
               <div
-                className={`border-t p-3 backdrop-blur-xl ${
-                  isDark ? 'border-white/15 bg-[#081633]/65' : 'border-white/80 bg-white/55'
+                className={`relative z-10 border-t px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] backdrop-blur-2xl ${
+                  isDark ? 'border-white/15 bg-[#08173A]/55' : 'border-white/85 bg-white/55'
                 }`}
               >
                 <form
@@ -5245,11 +6284,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     if (!aiChatInput.trim()) return;
                     void runAiJoodSearch(aiChatInput);
                   }}
-                  className="rounded-2xl bg-gradient-to-r from-[#0B4EA2]/85 via-[#9E1F63]/85 to-[#F57E25]/85 p-[1.5px]"
+                  className="rounded-2xl bg-gradient-to-r from-[#0B4EA2]/70 via-[#9E1F63]/70 to-[#F57E25]/75 p-[1.5px] shadow-[0_8px_22px_rgba(11,78,162,0.1)]"
                 >
                   <div
                     className={`flex items-center gap-2 rounded-[14.5px] px-3 py-1.5 backdrop-blur-xl ${
-                      isDark ? 'bg-[#0B1E47]/78' : 'bg-white/80'
+                      isDark ? 'bg-[#0B1E47]/78' : 'bg-white/82'
                     }`}
                   >
                     <input
@@ -5274,7 +6313,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     <button
                       type="submit"
                       disabled={aiSearchLoading || !aiChatInput.trim()}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-white shadow-xs transition active:scale-95 disabled:opacity-45"
+                      className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-white shadow-xs transition active:scale-95 disabled:opacity-45"
                       aria-label={isAr ? 'إرسال' : 'Send'}
                     >
                       <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -5286,8 +6325,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </div>
         ) : null}
 
-        {/* Family & Friends Sheet */}
-        {showFamilySheet ? (
+        {/* Family Sheet (Prime Member only) */}
+        {showFamilySheet && isPrimeMember ? (
           <div
             className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
             onClick={() => setShowFamilySheet(false)}
@@ -5300,7 +6339,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 <div className="flex items-center gap-2">
                   <Users className="h-4.5 w-4.5 text-[#9E1F63]" />
                   <h3 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                    {isAr ? 'بطاقة العائلة والأصدقاء' : 'Family & Friends Pass'}
+                    {isAr ? 'بطاقة العائلة' : 'Family Pass'}
                   </h3>
                 </div>
                 <button
@@ -5424,106 +6463,661 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </div>
         ) : null}
 
-        {/* Support Request Sheet */}
-        {showSupportSheet ? (
-          <div
-            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
-            onClick={() => setShowSupportSheet(false)}
-          >
+        {/* Support Request Sheet — Prime Member Only · Direct Email, Call & AI JOOD Compose */}
+        {showSupportSheet && isPrimeMember ? (() => {
+          const localizedSupportOffers = OFFERS_DATA.map((o) =>
+            getLocalizedOffer(o, appLanguage)
+          );
+          const selectedSupportOfferRaw =
+            supportTopic === 'Offer Issue' && supportOfferId
+              ? OFFERS_DATA.find((o) => o.id === supportOfferId) ?? null
+              : null;
+          const selectedSupportOffer = selectedSupportOfferRaw
+            ? localizedSupportOffers.find((o) => o.id === selectedSupportOfferRaw.id) ?? null
+            : null;
+          const supportOfferBranches = selectedSupportOfferRaw
+            ? getLocalizedBranches(selectedSupportOfferRaw, appLanguage)
+            : [];
+          const selectedSupportBranch =
+            supportOfferBranches.find((b) => b.id === supportBranchId) ?? null;
+
+          const effectiveSubject =
+            supportSubject.trim() ||
+            (selectedSupportOffer
+              ? `JOOD Offer Issue: ${selectedSupportOffer.brand}${selectedSupportBranch ? ` (${selectedSupportBranch.name})` : ''} (${activeProfile.memberId})`
+              : `JOOD Support · ${supportTopic} (${activeProfile.memberId})`);
+          const mailtoBody = [
+            supportMessage.trim() ||
+              (isAr ? 'مرحباً فريق دعم جود،' : 'Hello JOOD Support Team,'),
+            '',
+            `Member: ${activeProfile.fullName} (${activeProfile.memberId})`,
+            `Email: ${activeProfile.email}`,
+          ].join('\n');
+          const mailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+            effectiveSubject
+          )}&body=${encodeURIComponent(mailtoBody)}`;
+
+          const closeSupportSheet = () => {
+            setShowSupportSheet(false);
+            setSupportOfferId('');
+            setSupportBranchId('');
+            setSupportKeywords('');
+            setSupportComposingAi(false);
+            setSupportError(null);
+            setSupportSentResult(null);
+            setSupportSending(false);
+          };
+
+          const handleComposeSupportEmailWithAi = async () => {
+            const trimmedKeywords = supportKeywords.trim();
+            if (trimmedKeywords.length < 2) {
+              setSupportError(
+                isAr
+                  ? 'يرجى إدخال كلمات مفتاحية للمشكلة لتتمكن جود الذكية من صياغة البريد.'
+                  : 'Enter a few issue keywords so AI JOOD can compose your email.'
+              );
+              return;
+            }
+
+            setSupportError(null);
+            setSupportComposingAi(true);
+            try {
+              const response = await fetch('/api/ai-jood/compose-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  keywords: trimmedKeywords,
+                  topic: supportTopic,
+                  offerBrand: selectedSupportOffer?.brand ?? '',
+                  offerHeadline: selectedSupportOffer?.headline ?? '',
+                  offerLocation: selectedSupportBranch
+                    ? `${selectedSupportBranch.name}, ${selectedSupportBranch.area}`
+                    : selectedSupportOffer?.location ?? '',
+                  memberName: activeProfile.fullName,
+                  memberId: activeProfile.memberId,
+                  memberEmail: activeProfile.email,
+                  language: appLanguage,
+                }),
+              });
+
+              const data = await response.json().catch(() => ({}));
+              if (!response.ok) {
+                setSupportError(
+                  typeof data?.error === 'string' && data.error
+                    ? data.error
+                    : isAr
+                      ? 'تعذر صياغة البريد عبر جود الذكية.'
+                      : 'AI JOOD could not compose the email right now.'
+                );
+                return;
+              }
+
+              if (typeof data?.subject === 'string' && data.subject.trim()) {
+                setSupportSubject(data.subject.trim());
+              }
+              if (typeof data?.body === 'string' && data.body.trim()) {
+                setSupportMessage(data.body.trim());
+              }
+              showToast(
+                isAr
+                  ? 'صاغت جود الذكية رسالة الدعم لك'
+                  : 'AI JOOD drafted your support email'
+              );
+            } catch {
+              setSupportError(
+                isAr
+                  ? 'تعذر الاتصال بمساعد جود الذكي حالياً.'
+                  : 'Could not reach AI JOOD right now.'
+              );
+            } finally {
+              setSupportComposingAi(false);
+            }
+          };
+
+          const handleSendDirectEmail = (e: React.FormEvent) => {
+            e.preventDefault();
+            const trimmed = supportMessage.trim();
+            if (trimmed.length < 3) {
+              setSupportError(
+                isAr
+                  ? 'يرجى كتابة تفاصيل استفسارك قبل الإرسال.'
+                  : 'Please enter your message before sending.'
+              );
+              return;
+            }
+            setSupportError(null);
+            setSupportSending(true);
+            const ticketId = `JOOD-${Math.floor(1000 + Math.random() * 9000)}`;
+            window.setTimeout(() => {
+              setSupportSending(false);
+              setSupportSentResult({
+                ticketId,
+                to: SUPPORT_EMAIL,
+                delivery: 'demo',
+              });
+              setSupportOfferId('');
+              setSupportBranchId('');
+              setSupportKeywords('');
+              setSupportMessage('');
+              setSupportSubject('');
+              showToast(
+                isAr
+                  ? `تم إرسال البريد إلى ${SUPPORT_EMAIL}`
+                  : `Email sent to ${SUPPORT_EMAIL}`
+              );
+            }, 350);
+          };
+
+          const quickKeywordChips =
+            supportTopic === 'Offer Issue'
+              ? isAr
+                ? ['رفض الخصم عند الكاشير', 'العرض منتهي مبكراً', 'نسبة خصم غير صحيحة']
+                : ['Discount rejected at counter', 'Wrong discount applied', 'Offer expired early']
+              : supportTopic === 'Digital Card'
+                ? isAr
+                  ? ['البطاقة لا تفتح', 'مشكلة الإضافة للمحفظة']
+                  : ['Digital card not loading', 'Add to Wallet issue']
+                : supportTopic === 'Family Pass'
+                  ? isAr
+                    ? ['دعوة العائلة لم تصل', 'استبدال فرد عائلة']
+                    : ['Family invite not received', 'Replace family member']
+                  : isAr
+                    ? ['تحديث بيانات الحساب', 'استفسار عام']
+                    : ['Account update needed', 'General inquiry'];
+
+          return (
             <div
-              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
-              onClick={(e) => e.stopPropagation()}
+              className="absolute inset-0 z-40 flex items-end bg-slate-950/45 backdrop-blur-xs"
+              onClick={closeSupportSheet}
             >
               <div
-                className={`mx-auto mb-3 h-1 w-10 rounded-full ${
-                  isDark ? 'bg-white/25' : 'bg-slate-300/80'
+                className={`relative flex h-[88%] w-full flex-col overflow-hidden rounded-t-[30px] border-t transition-colors ${screenMeshClass} ${
+                  isDark
+                    ? 'border-white/20 shadow-[0_-20px_50px_rgba(2,6,23,0.72)]'
+                    : 'border-white/90 shadow-[0_-20px_50px_rgba(11,78,162,0.18)]'
                 }`}
-              />
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Headphones className="h-4.5 w-4.5 text-[#0B4EA2]" />
-                  <h3 className={`text-sm font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                    {isAr ? 'طلب الدعم الفني' : 'Support Request'}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowSupportSheet(false)}
-                  className={`rounded-full p-1 ${
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Same Ambient Glass Orbs & Subtle Coral Dot Accent as AI JOOD & Home Page */}
+                {renderGlassOrbs()}
+                <svg
+                  viewBox="0 0 90 70"
+                  className={`pointer-events-none absolute top-4 right-2 h-18 w-22 ${
+                    isDark ? 'opacity-20' : 'opacity-30'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {[0, 1, 2, 3].map((r) =>
+                    [0, 1, 2, 3, 4].map((c) => (
+                      <rect
+                        key={`supd-${r}-${c}`}
+                        x={12 + c * 15}
+                        y={8 + r * 14}
+                        width={3}
+                        height={3}
+                        rx={0.8}
+                        fill="#F57E25"
+                        fillOpacity={Math.max(0.15, (c + (4 - r)) * 0.08)}
+                      />
+                    ))
+                  )}
+                </svg>
+
+                {/* Top Handle & Translucent Frosted Header (matching AI JOOD) */}
+                <div
+                  className={`relative z-10 border-b px-4 pt-2 pb-3 backdrop-blur-xl ${
                     isDark
-                      ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-500 hover:bg-white/70'
+                      ? 'border-white/15 bg-[#08173A]/45'
+                      : 'border-white/80 bg-white/45'
                   }`}
                 >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <p className={`mt-1 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                {isAr
-                  ? `هل تحتاج إلى مساعدة بشأن عرض أو بطاقة جود (${activeProfile.memberId})؟`
-                  : `Need assistance with a merchant offer or your JOOD card (${activeProfile.memberId})?`}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: 'Card & QR', label: isAr ? 'البطاقة وQR' : 'Card & QR' },
-                    { id: 'Offer Issue', label: isAr ? 'مشكلة في العرض' : 'Offer Issue' },
-                    { id: 'Family Pass', label: isAr ? 'بطاقة العائلة' : 'Family Pass' },
-                    { id: 'General', label: isAr ? 'عام' : 'General' },
-                  ] as const
-                ).map((topic) => (
-                  <button
-                    key={topic.id}
-                    type="button"
-                    onClick={() => setSupportTopic(topic.id)}
-                    className={`rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold transition ${
-                      supportTopic === topic.id
-                        ? 'border-[#0B4EA2] bg-[#0B4EA2]/90 text-white'
-                        : `${glassPillClass} ${
+                  <div
+                    className={`mx-auto mb-2.5 h-1 w-10 rounded-full ${
+                      isDark ? 'bg-white/25' : 'bg-[#082B6B]/18'
+                    }`}
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border shadow-xs ${
+                          isDark
+                            ? 'border-white/20 bg-white/10'
+                            : 'border-white/90 bg-white/75'
+                        }`}
+                      >
+                        <Headphones
+                          className={`h-4.5 w-4.5 ${
+                            isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'
+                          }`}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <h3
+                          className={`bg-gradient-to-r bg-clip-text text-[14.5px] leading-tight font-extrabold tracking-tight text-transparent ${
                             isDark
-                              ? 'text-slate-200 hover:bg-white/15'
-                              : 'text-slate-600 hover:bg-white/80'
-                          }`
+                              ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
+                              : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
+                          }`}
+                        >
+                          {isAr ? 'طلب الدعم الفني' : 'Support Request'}
+                        </h3>
+                        <p
+                          className={`truncate text-[10px] font-medium ${
+                            isDark ? 'text-slate-300' : 'text-slate-600'
+                          }`}
+                        >
+                          {isAr
+                            ? `عضوية أساسية · ${activeProfile.memberId}`
+                            : `Prime Support · ID ${activeProfile.memberId}`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={closeSupportSheet}
+                      className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
+                        isDark
+                          ? 'text-slate-200 hover:bg-white/20 hover:text-white'
+                          : 'text-[#082B6B] hover:bg-white/90'
+                      }`}
+                      aria-label={isAr ? 'إغلاق' : 'Close'}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Scrollable Body */}
+                <div className="no-scrollbar relative z-10 flex-1 overflow-y-auto px-4 py-3.5">
+                  {/* Direct Contact Bar: Direct Email & Direct Call */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={mailtoHref}
+                      className={`flex min-h-[46px] items-center gap-2 rounded-2xl border px-3 py-2 backdrop-blur-xl transition active:scale-[0.98] ${glassCardClass} ${
+                        isDark ? 'hover:bg-white/12' : 'hover:border-[#0B4EA2]/35 hover:bg-white/90'
+                      }`}
+                    >
+                      <Mail className={`h-4 w-4 shrink-0 ${isDark ? 'text-[#60A5FA]' : 'text-[#082B6B]'}`} />
+                      <div className="min-w-0">
+                        <p className={`text-[9px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {isAr ? 'بريد مباشر' : 'Email Support'}
+                        </p>
+                        <p
+                          dir="ltr"
+                          className={`truncate text-[10.5px] font-bold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}
+                        >
+                          {SUPPORT_EMAIL}
+                        </p>
+                      </div>
+                    </a>
+
+                    <a
+                      href={`tel:${SUPPORT_PHONE_TEL}`}
+                      className={`flex min-h-[46px] items-center gap-2 rounded-2xl border px-3 py-2 backdrop-blur-xl transition active:scale-[0.98] ${glassCardClass} ${
+                        isDark ? 'hover:bg-white/12' : 'hover:border-[#0B4EA2]/35 hover:bg-white/90'
+                      }`}
+                    >
+                      <Phone className={`h-4 w-4 shrink-0 ${isDark ? 'text-[#60A5FA]' : 'text-[#082B6B]'}`} />
+                      <div className="min-w-0">
+                        <p className={`text-[9px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          {isAr ? 'اتصال مباشر' : 'Call Direct'}
+                        </p>
+                        <p
+                          dir="ltr"
+                          className={`font-mono-num truncate text-[10.5px] font-bold tabular-nums ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
+                          }`}
+                        >
+                          {SUPPORT_PHONE_DISPLAY}
+                        </p>
+                      </div>
+                    </a>
+                  </div>
+
+                  {supportSentResult ? (
+                    <div className="mt-6 space-y-3">
+                      <div
+                        className={`rounded-3xl border p-6 text-center backdrop-blur-xl ${glassCardClass}`}
+                      >
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
+                          <CheckCircle2 className="h-6 w-6" />
+                        </div>
+                        <p
+                          className={`mt-3 text-sm font-extrabold ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
+                          }`}
+                        >
+                          {isAr
+                            ? 'تم إرسال رسالتك بنجاح من تطبيق جود'
+                            : 'Email Sent Directly from JOOD'}
+                        </p>
+                        <p
+                          className={`mt-1.5 text-xs font-medium ${
+                            isDark ? 'text-slate-300' : 'text-slate-600'
+                          }`}
+                        >
+                          {isAr ? 'إلى' : 'To'}:{' '}
+                          <span dir="ltr" className="font-bold">
+                            {supportSentResult.to}
+                          </span>{' '}
+                          ·{' '}
+                          <span className="font-mono-num font-bold">
+                            #{supportSentResult.ticketId}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setSupportSentResult(null)}
+                          className={`min-h-[44px] rounded-full border text-xs font-bold transition ${glassPillClass} ${
+                            isDark ? 'text-white hover:bg-white/15' : 'text-[#082B6B] hover:bg-white/90'
+                          }`}
+                        >
+                          {isAr ? 'رسالة أخرى' : 'Send Another'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={closeSupportSheet}
+                          className="min-h-[44px] rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-sm ring-1 ring-white/30"
+                        >
+                          {isAr ? 'تم' : 'Done'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <form id="jood-support-form" onSubmit={(e) => void handleSendDirectEmail(e)} className="mt-3 space-y-2.5">
+                      <p
+                        className={`text-[10.5px] font-medium ${
+                          isDark ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        <span>{isAr ? 'إرسال إلى: ' : 'To: '}</span>
+                        <span dir="ltr" className="font-bold">
+                          {SUPPORT_EMAIL}
+                        </span>
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            { id: 'Digital Card', label: isAr ? 'البطاقة الرقمية' : 'Digital Card' },
+                            { id: 'Offer Issue', label: isAr ? 'مشكلة في العرض' : 'Offer Issue' },
+                            { id: 'Family Pass', label: isAr ? 'بطاقة العائلة' : 'Family Pass' },
+                            { id: 'General', label: isAr ? 'عام' : 'General' },
+                          ] as const
+                        ).map((topic) => (
+                          <button
+                            key={topic.id}
+                            type="button"
+                            onClick={() => setSupportTopic(topic.id)}
+                            className={`rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold transition ${
+                              supportTopic === topic.id
+                                ? 'border-[#0B4EA2] bg-[#0B4EA2] text-white shadow-xs'
+                                : `${glassPillClass} ${
+                                    isDark
+                                      ? 'text-slate-200 hover:bg-white/15'
+                                      : 'text-slate-700 hover:bg-white/90'
+                                  }`
+                            }`}
+                          >
+                            {topic.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Specific Offer Picker when Offer Issue is selected */}
+                      {supportTopic === 'Offer Issue' ? (
+                        <div
+                          className={`rounded-2xl border p-2.5 backdrop-blur-xl ${glassCardClass}`}
+                        >
+                          <label
+                            htmlFor="jood-support-offer-select"
+                            className={`block text-[10px] font-extrabold uppercase tracking-wide ${
+                              isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
+                            }`}
+                          >
+                            {isAr ? 'اختر العرض المتعلق بالمشكلة' : 'Select Specific Offer'}
+                          </label>
+                          <select
+                            id="jood-support-offer-select"
+                            value={supportOfferId}
+                            onChange={(e) => {
+                              setSupportOfferId(e.target.value);
+                              setSupportBranchId('');
+                            }}
+                            className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-[11px] font-bold focus:outline-none ${glassPillClass} ${
+                              isDark
+                                ? 'bg-[#0E2452]/80 text-white focus:border-[#60A5FA]'
+                                : 'bg-white/90 text-[#082B6B] focus:border-[#0B4EA2]'
+                            }`}
+                          >
+                            <option value="">
+                              {isAr ? '— عرض عام / غير مدرج —' : '— General / Other Offer —'}
+                            </option>
+                            {localizedSupportOffers.map((offer) => (
+                              <option key={offer.id} value={offer.id}>
+                                {offer.brand} · {offer.headline}
+                              </option>
+                            ))}
+                          </select>
+
+                          {supportOfferBranches.length > 1 ? (
+                            <div className="mt-2">
+                              <label
+                                htmlFor="jood-support-branch-select"
+                                className={`block text-[9.5px] font-bold uppercase tracking-wide ${
+                                  isDark ? 'text-slate-400' : 'text-slate-500'
+                                }`}
+                              >
+                                {isAr
+                                  ? `الفرع المتأثر (${supportOfferBranches.length} فروع)`
+                                  : `Specific Branch (${supportOfferBranches.length} outlets)`}
+                              </label>
+                              <select
+                                id="jood-support-branch-select"
+                                value={supportBranchId}
+                                onChange={(e) => setSupportBranchId(e.target.value)}
+                                className={`mt-1 w-full rounded-xl border px-3 py-2 text-[11px] font-semibold focus:outline-none ${glassPillClass} ${
+                                  isDark
+                                    ? 'bg-[#0E2452]/80 text-white focus:border-[#60A5FA]'
+                                    : 'bg-white/90 text-[#082B6B] focus:border-[#0B4EA2]'
+                                }`}
+                              >
+                                <option value="">
+                                  {isAr ? '— جميع الفروع / فرع آخر —' : '— All / Any Branch —'}
+                                </option>
+                                {supportOfferBranches.map((branch) => (
+                                  <option key={branch.id} value={branch.id}>
+                                    {branch.name} · {branch.area}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      {/* AI JOOD Compose Email Assistant */}
+                      <div
+                        className={`rounded-2xl border p-3 backdrop-blur-xl ${glassCardClass} ${
+                          isDark ? 'border-[#38BDF8]/25' : 'border-white/90'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <JoodRoboMascot
+                              size="xs"
+                              state={supportComposingAi ? 'thinking' : 'idle'}
+                              className="h-5 w-5"
+                            />
+                            <span
+                              className={`text-[11px] font-extrabold ${
+                                isDark ? 'text-white' : 'text-[#082B6B]'
+                              }`}
+                            >
+                              {isAr ? 'جود الذكية · صياغة البريد' : 'AI JOOD · Compose Email'}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[9.5px] font-semibold ${
+                              isDark ? 'text-slate-400' : 'text-slate-500'
+                            }`}
+                          >
+                            {isAr ? 'من كلمات مفتاحية' : 'From keywords'}
+                          </span>
+                        </div>
+
+                        <div className="mt-2 flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={supportKeywords}
+                            onChange={(e) => {
+                              setSupportKeywords(e.target.value);
+                              if (supportError) setSupportError(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                void handleComposeSupportEmailWithAi();
+                              }
+                            }}
+                            placeholder={
+                              isAr
+                                ? 'مثال: رفض خصم كاريبو كوفي في فيلاجيو...'
+                                : 'Keywords (e.g. Caribou Coffee discount rejected)...'
+                            }
+                            className={`min-w-0 flex-1 rounded-xl border px-3 py-2 text-[11px] focus:outline-none ${glassPillClass} ${
+                              isDark
+                                ? 'text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
+                                : 'text-slate-800 placeholder:text-slate-400 focus:border-[#0B4EA2]'
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleComposeSupportEmailWithAi()}
+                            disabled={supportComposingAi || !supportKeywords.trim()}
+                            className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 text-[11px] font-bold text-white shadow-sm ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
+                          >
+                            {supportComposingAi ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5" />
+                            )}
+                            <span>
+                              {supportComposingAi
+                                ? isAr
+                                  ? 'صياغة...'
+                                  : 'Drafting...'
+                                : isAr
+                                  ? 'صياغة'
+                                  : 'Compose'}
+                            </span>
+                          </button>
+                        </div>
+
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {quickKeywordChips.map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => {
+                                setSupportKeywords(chip);
+                                if (supportError) setSupportError(null);
+                              }}
+                              className={`rounded-lg border px-2 py-0.5 text-[9.5px] font-semibold transition ${glassPillClass} ${
+                                isDark
+                                  ? 'text-slate-300 hover:bg-white/15'
+                                  : 'text-slate-600 hover:bg-white'
+                              }`}
+                            >
+                              + {chip}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={supportSubject}
+                        onChange={(e) => setSupportSubject(e.target.value)}
+                        placeholder={
+                          isAr
+                            ? `الموضوع: دعم جود · ${supportTopic}`
+                            : `Subject: JOOD Support · ${supportTopic}`
+                        }
+                        className={`w-full rounded-2xl border px-3.5 py-2.5 text-xs backdrop-blur-xl focus:outline-none ${glassCardClass} ${
+                          isDark
+                            ? 'text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
+                            : 'text-slate-800 placeholder:text-slate-400 focus:border-[#0B4EA2]'
+                        }`}
+                      />
+
+                      <textarea
+                        rows={6}
+                        value={supportMessage}
+                        onChange={(e) => {
+                          setSupportMessage(e.target.value);
+                          if (supportError) setSupportError(null);
+                        }}
+                        placeholder={
+                          isAr
+                            ? 'اكتب رسالتك ليتم إرسالها مباشرة عبر البريد إلى دعم جود...'
+                            : 'Write your message to send an email directly to JOOD support...'
+                        }
+                        className={`w-full resize-none rounded-2xl border p-3.5 text-xs leading-relaxed backdrop-blur-xl focus:outline-none ${glassCardClass} ${
+                          isDark
+                            ? 'text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
+                            : 'text-slate-800 placeholder:text-slate-400 focus:border-[#0B4EA2]'
+                        }`}
+                      />
+
+                      {supportError ? (
+                        <p className="text-[11px] font-semibold text-rose-500">
+                          {supportError}
+                        </p>
+                      ) : null}
+                    </form>
+                  )}
+                </div>
+
+                {/* Translucent Bottom Action Bar (matching AI JOOD footer) */}
+                {!supportSentResult ? (
+                  <div
+                    className={`relative z-10 border-t px-4 pt-2.5 pb-4 backdrop-blur-xl ${
+                      isDark
+                        ? 'border-white/15 bg-[#08173A]/60'
+                        : 'border-white/85 bg-white/55'
                     }`}
                   >
-                    {topic.label}
-                  </button>
-                ))}
+                    <button
+                      type="submit"
+                      form="jood-support-form"
+                      disabled={supportSending}
+                      className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98] disabled:opacity-60"
+                    >
+                      {supportSending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5 rtl:rotate-180" />
+                      )}
+                      <span>
+                        {supportSending
+                          ? isAr
+                            ? 'جاري إرسال البريد...'
+                            : 'Sending Email...'
+                          : isAr
+                            ? 'إرسال البريد مباشرة'
+                            : 'Send Email Directly'}
+                      </span>
+                    </button>
+                  </div>
+                ) : null}
               </div>
-              <textarea
-                rows={3}
-                value={supportMessage}
-                onChange={(e) => setSupportMessage(e.target.value)}
-                placeholder={
-                  isAr
-                    ? 'اشرح كيف يمكن لفريق دعم جود مساعدتك...'
-                    : 'Describe how our JOOD support team can assist you...'
-                }
-                className={`mt-3 w-full resize-none rounded-2xl border p-3 text-xs focus:outline-none ${glassSubtleClass} ${
-                  isDark
-                    ? 'text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
-                    : 'text-slate-800 placeholder:text-slate-400 focus:border-[#0B4EA2]'
-                }`}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSupportSheet(false);
-                  setSupportMessage('');
-                  showToast(
-                    isAr
-                      ? 'تم إرسال طلب الدعم #JOOD-4821'
-                      : 'Support ticket #JOOD-4821 submitted'
-                  );
-                }}
-                className="mt-3 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-sm"
-              >
-                <Send className="h-3.5 w-3.5 rtl:rotate-180" />
-                <span>{isAr ? 'إرسال طلب الدعم' : 'Submit Support Request'}</span>
-              </button>
             </div>
-          </div>
-        ) : null}
+          );
+        })() : null}
 
         {/* About JOOD / Privacy Policy / Terms of Service Sheet */}
         {profileDocSheet ? (
@@ -5584,7 +7178,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   isAr ? (
                     <>
                       <p>
-                        يعد <strong className={isDark ? 'text-white' : 'text-[#082B6B]'}>برنامج جود للامتيازات</strong> مبادرة مزايا مؤسسية ونمط حياة حصرية بدعم من مشتريات مؤسسة قطر للموظفين وأعضاء هيئة التدريس والخريجين وأعضاء العائلة والأصدقاء المؤهلين.
+                        يعد <strong className={isDark ? 'text-white' : 'text-[#082B6B]'}>برنامج جود للامتيازات</strong> مبادرة مزايا مؤسسية ونمط حياة حصرية بدعم من مشتريات مؤسسة قطر للموظفين وأعضاء هيئة التدريس والخريجين وأعضاء العائلة المؤهلين.
                       </p>
                       <p>
                         أبرز بطاقة جود الرقمية النشطة لدى شركائنا في الضيافة والتسوق والعافية والسفر في أنحاء قطر للاستفادة الفورية من العروض.
@@ -5596,7 +7190,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         The <strong className={isDark ? 'text-white' : 'text-[#082B6B]'}>JOOD Privilege Program</strong> is an
                         exclusive lifestyle and corporate benefits initiative powered by Qatar
                         Foundation Procurement for eligible employees, faculty, alumni, and Family
-                        &amp; Friends members.
+                        members.
                       </p>
                       <p>
                         Present your active Digital JOOD Card across dining, shopping, wellness, and
@@ -5611,7 +7205,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         تحترم مؤسسة قطر خصوصيتك. يستخدم ملفك الشخصي في جود بيانات تحقق محدودة ({activeProfile.memberId}) موثقة بأمان عبر حسابك المؤسسي.
                       </p>
                       <p>
-                        تتجدد رموز التحقق من الاسترداد تلقائياً كل 60 ثانية، ولا تتم مشاركة تفضيلاتك الشخصية مطلقاً مع معلنين خارجيين.
+                        بطاقة جود الرقمية الخاصة بك موثقة بأمان عبر حسابك المؤسسي، ولا تتم مشاركة تفضيلاتك الشخصية مطلقاً مع معلنين خارجيين.
                       </p>
                     </>
                   ) : (
@@ -5622,7 +7216,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         your institutional account.
                       </p>
                       <p>
-                        Redemption verification tokens refresh automatically every 60 seconds, and
+                        Your JOOD Digital ID card is verified securely via your institutional account, and
                         personal preferences are never shared with third-party advertisers.
                       </p>
                     </>
@@ -5630,7 +7224,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 ) : isAr ? (
                   <>
                     <p>
-                      تسري امتيازات جود حصرياً للأعضاء النشطين وحاملي بطاقة العائلة والأصدقاء المسجلين عند إبراز بطاقة جود الرقمية المباشرة قبل إتمام الدفع.
+                      تسري امتيازات جود حصرياً للأعضاء النشطين وحاملي بطاقة العائلة المسجلين عند إبراز بطاقة جود الرقمية المباشرة قبل إتمام الدفع.
                     </p>
                     <p>
                       لا يمكن دمج خصومات المتاجر مع عروض ترويجية خارجية ما لم ينص على ذلك صراحةً في شروط العرض.
@@ -5640,7 +7234,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   <>
                     <p>
                       JOOD privileges are valid strictly for active members and registered Family
-                      &amp; Friends pass holders upon presenting a live Digital JOOD Card prior to
+                      pass holders upon presenting a live Digital JOOD Card prior to
                       checkout.
                     </p>
                     <p>
@@ -5660,6 +7254,308 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             </div>
           </div>
         ) : null}
+
+        {/* Store Locations & Multi-Branch Navigation Modal (1 to 20 Outlets) */}
+        {showNavigationModal ? (() => {
+          const branchFilterNorm = branchSearchQuery.trim().toLowerCase();
+          const filteredBranches = branchFilterNorm
+            ? activeOfferBranches.filter(
+                (b) =>
+                  b.name.toLowerCase().includes(branchFilterNorm) ||
+                  b.area.toLowerCase().includes(branchFilterNorm)
+              )
+            : activeOfferBranches;
+
+          const mapDestinationQuery = encodeURIComponent(
+            `${activeOffer.brand} ${activeBranch.name} ${activeBranch.area}`
+          );
+          const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapDestinationQuery}`;
+          const appleMapsUrl = `https://maps.apple.com/?q=${mapDestinationQuery}`;
+
+          return (
+            <div
+              className="absolute inset-0 z-40 flex items-end bg-slate-950/45 backdrop-blur-xs"
+              onClick={() => setShowNavigationModal(false)}
+            >
+              <div
+                className={`relative flex max-h-[88%] w-full flex-col overflow-hidden rounded-t-[30px] border-t transition-colors ${
+                  activeOfferBranches.length > 4 ? 'h-[88%]' : ''
+                } ${screenMeshClass} ${
+                  isDark
+                    ? 'border-white/20 shadow-[0_-20px_50px_rgba(2,6,23,0.72)]'
+                    : 'border-white/90 shadow-[0_-20px_50px_rgba(11,78,162,0.18)]'
+                }`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {renderGlassOrbs()}
+
+                {/* Translucent Header */}
+                <div
+                  className={`relative z-10 border-b px-4 pt-2 pb-3 backdrop-blur-xl ${
+                    isDark
+                      ? 'border-white/15 bg-[#08173A]/45'
+                      : 'border-white/80 bg-white/45'
+                  }`}
+                >
+                  <div
+                    className={`mx-auto mb-2.5 h-1 w-10 rounded-full ${
+                      isDark ? 'bg-white/25' : 'bg-[#082B6B]/18'
+                    }`}
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-white shadow-xs"
+                        style={{ backgroundColor: activeOffer.badgeColor }}
+                      >
+                        {renderBrandEmblem(activeOffer.id, activeOffer.initials, 'h-4.5 w-4.5')}
+                      </span>
+                      <div className="min-w-0">
+                        <h3
+                          className={`truncate text-sm font-extrabold tracking-tight ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
+                          }`}
+                        >
+                          {activeOffer.brand}
+                        </h3>
+                        <p
+                          className={`text-[10.5px] font-semibold ${
+                            isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
+                          }`}
+                        >
+                          {activeOfferBranches.length > 1
+                            ? isAr
+                              ? `${activeOfferBranches.length} فروع · الأقرب أولاً`
+                              : `${activeOfferBranches.length} Branches · Nearest first`
+                            : isAr
+                              ? 'فرع واحد معتمد'
+                              : '1 Store Location'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowNavigationModal(false)}
+                      className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
+                        isDark
+                          ? 'text-slate-200 hover:bg-white/20 hover:text-white'
+                          : 'text-[#082B6B] hover:bg-white/90'
+                      }`}
+                      aria-label={isAr ? 'إغلاق' : 'Close'}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {/* Quick Branch Search for 5–20 Outlets */}
+                  {activeOfferBranches.length > 4 ? (
+                    <div className="relative mt-2.5">
+                      <Search className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={branchSearchQuery}
+                        onChange={(e) => setBranchSearchQuery(e.target.value)}
+                        placeholder={
+                          isAr
+                            ? `ابحث ضمن ${activeOfferBranches.length} فرعاً (مثل فيلاجيو، لوسيل)...`
+                            : `Search ${activeOfferBranches.length} branches (e.g. Villaggio, Lusail)...`
+                        }
+                        className={`w-full rounded-xl border py-2 ps-8.5 pe-3 text-[11px] focus:outline-none ${glassPillClass} ${
+                          isDark
+                            ? 'text-white placeholder:text-slate-400 focus:border-[#60A5FA]'
+                            : 'text-slate-800 placeholder:text-slate-400 focus:border-[#0B4EA2]'
+                        }`}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Scrollable Outlets List (Sorted Nearest First, Vendor Contact on Main Screen) */}
+                <div className="no-scrollbar relative z-10 flex-1 space-y-2 overflow-y-auto px-4 py-3">
+                  {filteredBranches.length === 0 ? (
+                    <div className={`rounded-2xl border p-6 text-center ${glassCardClass}`}>
+                      <p className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
+                        {isAr ? 'لم يتم العثور على فرع مطابق' : 'No matching branch found'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setBranchSearchQuery('')}
+                        className="mt-2 text-[11px] font-bold text-[#F57E25]"
+                      >
+                        {isAr ? 'عرض جميع الفروع' : 'Show all branches'}
+                      </button>
+                    </div>
+                  ) : (
+                    filteredBranches.map((branch, idx) => {
+                      const isSelected = branch.id === activeBranch.id;
+                      const isNearest = branch.id === nearestBranch.id;
+                      return (
+                        <div
+                          key={branch.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSelectedBranchId(branch.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedBranchId(branch.id);
+                            }
+                          }}
+                          className={`flex w-full cursor-pointer items-start justify-between gap-2.5 rounded-2xl border p-3 backdrop-blur-xl transition active:scale-[0.99] ${
+                            isSelected
+                              ? isDark
+                                ? 'border-[#60A5FA]/70 bg-[#0B4EA2]/35 shadow-sm'
+                                : 'border-[#0B4EA2]/55 bg-white/90 shadow-sm'
+                              : `${glassCardClass} ${
+                                  isDark ? 'hover:border-white/30' : 'hover:border-[#0B4EA2]/30'
+                                }`
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            <span
+                              className={`font-mono-num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold ${
+                                isSelected
+                                  ? 'bg-[#0B4EA2] text-white'
+                                  : isDark
+                                    ? 'bg-white/10 text-slate-300'
+                                    : 'bg-[#EFF5FF] text-[#0B4EA2]'
+                              }`}
+                            >
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <p
+                                  className={`truncate text-xs font-extrabold ${
+                                    isDark ? 'text-white' : 'text-[#082B6B]'
+                                  }`}
+                                >
+                                  {branch.name}
+                                </p>
+                                {isNearest && activeOfferBranches.length > 1 ? (
+                                  <span className="shrink-0 text-[9.5px] font-bold text-[#F57E25] whitespace-nowrap">
+                                    · {isAr ? 'الأقرب' : 'Nearest'}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p
+                                className={`mt-0.5 truncate text-[10.5px] font-medium ${
+                                  isDark ? 'text-slate-300' : 'text-slate-600'
+                                }`}
+                              >
+                                {branch.area}
+                                {branch.distance ? ` · ${branch.distance}` : ''}
+                              </p>
+                              {branch.hours ? (
+                                <p
+                                  className={`mt-0.5 flex items-center gap-1 truncate text-[10px] ${
+                                    isDark ? 'text-slate-400' : 'text-slate-500'
+                                  }`}
+                                >
+                                  <Clock className="h-2.5 w-2.5 shrink-0" />
+                                  <span className="truncate">{branch.hours}</span>
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center">
+                            <span
+                              className={`flex h-6 w-6 items-center justify-center rounded-full border ${
+                                isSelected
+                                  ? 'border-[#0B4EA2] bg-[#0B4EA2] text-white'
+                                  : isDark
+                                    ? 'border-white/20 text-transparent'
+                                    : 'border-slate-300 text-transparent'
+                              }`}
+                            >
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Sticky Directions Launcher Footer */}
+                <div
+                  className={`relative z-10 border-t px-4 pt-2.5 pb-4 backdrop-blur-xl ${
+                    isDark
+                      ? 'border-white/15 bg-[#08173A]/65'
+                      : 'border-white/85 bg-white/60'
+                  }`}
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <p
+                      className={`truncate text-[10.5px] font-bold ${
+                        isDark ? 'text-slate-200' : 'text-[#082B6B]'
+                      }`}
+                    >
+                      {isAr ? 'الوجهة المختارة: ' : 'Route to: '}
+                      <span className="text-[#F57E25]">{activeBranch.name}</span>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(`${activeOffer.brand} — ${activeBranch.name}, ${activeBranch.area}`);
+                        showToast(isAr ? 'تم نسخ عنوان الفرع' : 'Branch address copied');
+                      }}
+                      className={`inline-flex shrink-0 items-center gap-1 text-[10px] font-bold ${
+                        isDark ? 'text-[#93C5FD]' : 'text-[#0B4EA2]'
+                      }`}
+                    >
+                      <Copy className="h-3 w-3" />
+                      <span>{isAr ? 'نسخ' : 'Copy'}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        showToast(
+                          isAr
+                            ? `جاري فتح خرائط جوجل إلى ${activeBranch.name}`
+                            : `Opening Google Maps to ${activeBranch.name}`
+                        )
+                      }
+                      className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-[11px] font-bold text-white shadow-sm ring-1 ring-white/25 transition hover:brightness-105"
+                    >
+                      <Navigation className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'خرائط جوجل' : 'Google Maps'}</span>
+                      <ExternalLink className="h-3 w-3 opacity-80" />
+                    </a>
+                    <a
+                      href={appleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        showToast(
+                          isAr
+                            ? `جاري فتح خرائط أبل إلى ${activeBranch.name}`
+                            : `Opening Apple Maps to ${activeBranch.name}`
+                        )
+                      }
+                      className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border text-[11px] font-bold transition ${glassPillClass} ${
+                        isDark
+                          ? 'text-white hover:bg-white/15'
+                          : 'text-[#082B6B] hover:bg-white/95'
+                      }`}
+                    >
+                      <MapPin className="h-3.5 w-3.5 text-[#F57E25]" />
+                      <span>{isAr ? 'خرائط أبل' : 'Apple Maps'}</span>
+                      <ExternalLink className="h-3 w-3 opacity-70" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })() : null}
 
         {/* Internal Advertisement Detail Sheet */}
         {activeInternalAd ? (

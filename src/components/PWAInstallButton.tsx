@@ -159,8 +159,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     ? 'إضافة إلى الشاشة الرئيسية'
                     : 'Add to iPhone Home Screen'
                   : isAr
-                    ? 'الوصول الفوري دون اتصال'
-                    : 'Launch full-screen with offline access'}
+                    ? 'الوصول الفوري للعروض المحفوظة'
+                    : 'Launch full-screen with saved access'}
               </p>
             </div>
           </div>
@@ -201,8 +201,8 @@ export const OfflineIndicator: React.FC<{ isAr?: boolean }> = ({ isAr = false })
         <WifiOff className="h-3 w-3" />
         <span>
           {isAr
-            ? 'وضع عدم الاتصال — العروض المحفوظة متاحة'
-            : 'Offline Mode — Saved offers & card ready'}
+            ? 'لا يوجد اتصال — العروض المحفوظة متاحة'
+            : 'No Connection — Saved offers & card ready'}
         </span>
       </div>
     </div>

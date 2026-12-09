@@ -8,6 +8,18 @@ export type ScreenId =
   | 'alerts'
   | 'profile';
 
+export interface OfferBranch {
+  id: string;
+  name: string;
+  nameAr?: string;
+  area: string;
+  areaAr?: string;
+  distance?: string;
+  distanceAr?: string;
+  hours?: string;
+  isPrimary?: boolean;
+}
+
 export interface OfferItem {
   id: string;
   brand: string;
@@ -19,6 +31,10 @@ export interface OfferItem {
   headline: string;
   subline: string;
   location: string;
+  branches?: OfferBranch[];
+  contactPhone?: string;
+  contactEmail?: string;
+  website?: string;
   description: string;
   validTill: string;
   daysLeft: string;
@@ -31,6 +47,8 @@ export interface OfferItem {
   hours?: string;
   distanceLabel?: string;
   imageUrl: string;
+  rating: number;
+  ratingCount: number;
 }
 
 export interface AlertItem {
@@ -101,28 +119,28 @@ export const SCREENS_META: ScreenMeta[] = [
     shortTitle: 'Home',
     approvedGroup: true,
     description:
-      'Clean light-themed dashboard with time-of-day JOOD logo greeting, Mall of Qatar banner, visual category tiles, and unified Our Offers tabs (Near Me, Featured, Limited, Recently Added, Most Visited, Offline).',
+      'Clean light-themed dashboard with time-of-day JOOD logo greeting, Mall of Qatar banner, and Our Offers icon filtration (Near Me, Featured, Limited Offer, Recently Added, Most Visited, Saved) with carousel.',
   },
   {
     id: 'offer-details',
     title: 'Offer Details',
     shortTitle: 'Offer',
     approvedGroup: true,
-    description: 'Merchant privilege detail sheet with validity strip, offline save, gift, and redeem.',
+    description: 'Merchant privilege detail sheet with validity strip, saved toggle, gift, and redeem.',
   },
   {
     id: 'digital-card',
     title: 'Digital JOOD Card',
     shortTitle: 'My Card',
     approvedGroup: true,
-    description: 'Fullscreen cashier QR pass with live countdown refresh and Apple/Google Wallet actions.',
+    description: 'Executive Qatar Foundation × JOOD Digital ID Card with device-adaptive Wallet pass action.',
   },
   {
     id: 'offers',
-    title: 'Offers Catalog',
-    shortTitle: 'Catalog',
+    title: 'Categories',
+    shortTitle: 'Categories',
     approvedGroup: false,
-    description: 'Interactive Dining & Shopping privilege explorer accessible from Home categories and Offers tab.',
+    description: 'Interactive Dining, Shopping, Wellness & Travel categories and privilege explorer accessible from the Categories tab.',
   },
   {
     id: 'alerts',
@@ -137,7 +155,7 @@ export const SCREENS_META: ScreenMeta[] = [
     shortTitle: 'Profile',
     approvedGroup: false,
     description:
-      'Modern organized Profile hub featuring Digital JOOD Card preview, Apple/Google Wallet actions, English/Arabic language switch, Light/Dark theme selector, newsletter toggle, support requests, and legal/about sheets.',
+      'Profile hub featuring top Digital JOOD ID Card, unified Add to Wallet action, Prime-only Family access, English/Arabic switch, Light/Dark theme, newsletter toggle, support requests, and legal sheets.',
   },
 ];
 
@@ -153,6 +171,22 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: 'From €275',
     subline: 'with Breakfast included',
     location: 'Istanbul, Turkey',
+    branches: [
+      {
+        id: 'shangrila-besiktas',
+        name: 'Shangri-La Bosphorus Flagship',
+        nameAr: 'فندق شانغريلا البوسفور الرئيسي',
+        area: 'Sinanpaşa, Beşiktaş, Istanbul',
+        areaAr: 'سنان باشا، بشيكتاش، إسطنبول',
+        distance: 'International Partner',
+        distanceAr: 'شريك دولي',
+        hours: '24/7 Concierge · Breakfast 6:30 AM – 10:30 AM',
+        isPrimary: true,
+      },
+    ],
+    contactPhone: '+90 212 275 8888',
+    contactEmail: 'reservations.slib@shangri-la.com',
+    website: 'shangri-la.com/istanbul',
     description: 'Special luxury rates starting from €275 per night including daily breakfast at Shangri-La Bosphorus, Istanbul for Qatar Foundation members.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -164,6 +198,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: '24/7 Hotel Concierge · Breakfast 6:30 AM – 10:30 AM',
     distanceLabel: 'Istanbul, Turkey (International)',
     imageUrl: '/src/assets/images/offer_nike_store_1796291868355.jpg',
+    rating: 4.9,
+    ratingCount: 118,
   },
   {
     id: 'hilton-the-pearl',
@@ -176,6 +212,22 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: 'From QAR 500',
     subline: 'Special Winter Rates including Breakfast',
     location: 'The Pearl Qatar, Doha',
+    branches: [
+      {
+        id: 'hilton-pearl-main',
+        name: 'Abraj Quartier · Tower 1',
+        nameAr: 'أبراج كارتييه · البرج 1',
+        area: 'The Pearl Qatar, Doha',
+        areaAr: 'اللؤلؤة قطر، الدوحة',
+        distance: '4.5 km away',
+        distanceAr: 'على بُعد 4.5 كم',
+        hours: '24/7 Front Desk · Check-in 3:00 PM',
+        isPrimary: true,
+      },
+    ],
+    contactPhone: '+974 4492 4444',
+    contactEmail: 'doha.pearl@hilton.com',
+    website: 'hilton.com/the-pearl',
     description: 'Special winter rates starting from QAR 500 per night including breakfast at Hilton The Pearl Hotel & Residences.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -188,6 +240,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: '24/7 Front Desk · Check-in 3:00 PM',
     distanceLabel: '4.5 km away (~10 min drive)',
     imageUrl: '/src/assets/images/offer_cheesecake_factory_1796291868916.jpg',
+    rating: 4.5,
+    ratingCount: 42,
   },
   {
     id: 'toyota-vehicles',
@@ -200,6 +254,42 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: 'QAR 1,395 /mo',
     subline: 'Toyota Land Cruiser FJ 2027 at 0% Profit Rate',
     location: 'Doha Showroom, Qatar',
+    branches: [
+      {
+        id: 'toyota-al-wakrah',
+        name: 'Al Wakrah Flagship Showroom',
+        nameAr: 'معرض الوكرة الرئيسي',
+        area: 'Al Wakrah Main Road, Doha',
+        areaAr: 'طريق الوكرة الرئيسي، الدوحة',
+        distance: '2.8 km away',
+        distanceAr: 'على بُعد 2.8 كم',
+        hours: 'Sat–Thu 8:00 AM – 9:00 PM · Fri 4:00 PM – 9:00 PM',
+        isPrimary: true,
+      },
+      {
+        id: 'toyota-salwa',
+        name: 'Salwa Road Showroom',
+        nameAr: 'معرض طريق سلوى',
+        area: 'Salwa Road, Al Aziziya',
+        areaAr: 'طريق سلوى، العزيزية',
+        distance: '4.1 km away',
+        distanceAr: 'على بُعد 4.1 كم',
+        hours: 'Sat–Thu 8:00 AM – 9:00 PM',
+      },
+      {
+        id: 'toyota-lusail',
+        name: 'Lusail City Gallery',
+        nameAr: 'صالة عرض مدينة لوسيل',
+        area: 'Marina District, Lusail',
+        areaAr: 'منطقة المارينا، لوسيل',
+        distance: '11.4 km away',
+        distanceAr: 'على بُعد 11.4 كم',
+        hours: 'Daily 10:00 AM – 10:00 PM',
+      },
+    ],
+    contactPhone: '+974 4428 7777',
+    contactEmail: 'fleet@toyotaqatar.com.qa',
+    website: 'toyotaqatar.com',
     description: 'Exclusive Qatar Foundation member rates: Toyota Land Cruiser FJ 2027 starting from QAR 1,395 per month at 0% profit rate.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -212,6 +302,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sat–Thu 8:00 AM – 9:00 PM · Fri 4:00 PM – 9:00 PM',
     distanceLabel: '2.8 km away (~8 min drive)',
     imageUrl: '/src/assets/images/offer_fnac_qatar_1796291868302.jpg',
+    rating: 4.7,
+    ratingCount: 86,
   },
   {
     id: 'caribou-coffee',
@@ -224,6 +316,23 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '20% OFF',
     subline: 'on all beverages and food items',
     location: 'Villaggio Mall, Doha',
+    branches: [
+      { id: 'cc-villaggio', name: 'Villaggio Mall', nameAr: 'فيلاجيو مول', area: 'Al Waab, Doha', areaAr: 'الوعب، الدوحة', distance: '1.2 km away', distanceAr: '1.2 كم', hours: '7:30 AM – 11:30 PM', isPrimary: true },
+      { id: 'cc-ec', name: 'Education City Student Center', nameAr: 'المركز الطلابي - المدينة التعليمية', area: 'Ar-Rayyan, Education City', areaAr: 'المدينة التعليمية، الريان', distance: '0.6 km away', distanceAr: '0.6 كم', hours: '7:00 AM – 9:00 PM' },
+      { id: 'cc-moq', name: 'Mall of Qatar', nameAr: 'قطر مول', area: 'Al Jahhaniya, Al Rayyan', areaAr: 'الجهانية، الريان', distance: '5.4 km away', distanceAr: '5.4 كم', hours: '8:00 AM – 12:00 AM' },
+      { id: 'cc-dfc', name: 'Doha Festival City', nameAr: 'دوحة فيستيفال سيتي', area: 'Umm Salal Mohammed', areaAr: 'أم صلال محمد', distance: '8.1 km away', distanceAr: '8.1 كم', hours: '8:00 AM – 12:00 AM' },
+      { id: 'cc-vendome', name: 'Place Vendôme', nameAr: 'بلاس فاندوم', area: 'Lusail Marina', areaAr: 'مارينا لوسيل', distance: '12.3 km away', distanceAr: '12.3 كم', hours: '8:00 AM – 12:00 AM' },
+      { id: 'cc-citycenter', name: 'City Center Doha', nameAr: 'سيتي سنتر الدوحة', area: 'West Bay, Doha', areaAr: 'الخليج الغربي، الدوحة', distance: '7.8 km away', distanceAr: '7.8 كم', hours: '8:00 AM – 11:30 PM' },
+      { id: 'cc-lagoona', name: 'Lagoona Mall', nameAr: 'لاجونا مول', area: 'West Bay Lagoon', areaAr: 'بحيرة الخليج الغربي', distance: '9.5 km away', distanceAr: '9.5 كم', hours: '8:00 AM – 11:00 PM' },
+      { id: 'cc-msheireb', name: 'Msheireb Downtown', nameAr: 'مشيرب قلب الدوحة', area: 'Msheireb, Doha', areaAr: 'مشيرب، الدوحة', distance: '6.2 km away', distanceAr: '6.2 كم', hours: '7:00 AM – 11:30 PM' },
+      { id: 'cc-pearl', name: 'Medina Centrale', nameAr: 'مدينة سنترال - اللؤلؤة', area: 'The Pearl Qatar', areaAr: 'اللؤلؤة قطر', distance: '10.6 km away', distanceAr: '10.6 كم', hours: '7:30 AM – 12:00 AM' },
+      { id: 'cc-landmark', name: 'Landmark Mall', nameAr: 'لاندمارك مول', area: 'Al Gharaffa, Doha', areaAr: 'الغرافة، الدوحة', distance: '3.9 km away', distanceAr: '3.9 كم', hours: '8:00 AM – 11:00 PM' },
+      { id: 'cc-wakra', name: 'Al Wakrah Boulevard', nameAr: 'بوليفارد الوكرة', area: 'Al Wakrah', areaAr: 'الوكرة', distance: '15.2 km away', distanceAr: '15.2 كم', hours: '7:30 AM – 11:30 PM' },
+      { id: 'cc-hmc', name: 'Hamad Medical City', nameAr: 'مدينة حمد الطبية', area: 'Bin Omran, Doha', areaAr: 'بن عمران، الدوحة', distance: '4.4 km away', distanceAr: '4.4 كم', hours: '6:30 AM – 10:00 PM' },
+    ],
+    contactPhone: '+974 4412 8899',
+    contactEmail: 'care@cariboucoffee.com.qa',
+    website: 'cariboucoffee.com.qa',
     description: 'Enjoy 20% discount when you dine in or take away at Caribou Coffee.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -236,6 +345,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 7:30 AM – 11:00 PM · Thu–Sat 7:30 AM – 12:00 AM',
     distanceLabel: '1.2 km away (~4 min drive)',
     imageUrl: '/src/assets/images/offer_caribou_coffee_1796291868651.jpg',
+    rating: 4.8,
+    ratingCount: 214,
   },
   {
     id: 'nike-store',
@@ -248,6 +359,15 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '20% OFF',
     subline: 'on full-price footwear and apparel',
     location: 'Place Vendôme, Lusail',
+    branches: [
+      { id: 'nike-vendome', name: 'Place Vendôme Flagship', nameAr: 'بلاس فاندوم الرئيسي', area: 'Lusail Marina', areaAr: 'مارينا لوسيل', distance: '8.4 km away', distanceAr: '8.4 كم', hours: '10:00 AM – 11:00 PM', isPrimary: true },
+      { id: 'nike-villaggio', name: 'Villaggio Mall', nameAr: 'فيلاجيو مول', area: 'Al Waab, Doha', areaAr: 'الوعب، الدوحة', distance: '2.1 km away', distanceAr: '2.1 كم', hours: '9:30 AM – 11:00 PM' },
+      { id: 'nike-dfc', name: 'Doha Festival City', nameAr: 'دوحة فيستيفال سيتي', area: 'Umm Salal Mohammed', areaAr: 'أم صلال محمد', distance: '7.5 km away', distanceAr: '7.5 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'nike-moq', name: 'Mall of Qatar', nameAr: 'قطر مول', area: 'Al Rayyan', areaAr: 'الريان', distance: '5.9 km away', distanceAr: '5.9 كم', hours: '10:00 AM – 11:00 PM' },
+    ],
+    contactPhone: '+974 4481 3040',
+    contactEmail: 'doha.concierge@nike-retail.qa',
+    website: 'nike.com/qa',
     description: 'Receive 20% off full-price athletic footwear, apparel, and training accessories across Doha locations.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -259,6 +379,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 10:00 AM – 10:00 PM · Thu–Sat 10:00 AM – 12:00 AM',
     distanceLabel: '8.4 km away (~15 min drive)',
     imageUrl: '/src/assets/images/offer_nike_store_1796291868355.jpg',
+    rating: 4.6,
+    ratingCount: 163,
   },
   {
     id: 'cheesecake-factory',
@@ -271,6 +393,22 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '10% OFF',
     subline: 'on total dining bill for members',
     location: 'Doha Festival City, Doha',
+    branches: [
+      {
+        id: 'cf-dfc',
+        name: 'Doha Festival City · Ground Floor',
+        nameAr: 'دوحة فيستيفال سيتي · الطابق الأرضي',
+        area: 'Umm Salal Mohammed, Doha',
+        areaAr: 'أم صلال محمد، الدوحة',
+        distance: '3.1 km away',
+        distanceAr: '3.1 كم',
+        hours: '10:00 AM – 12:30 AM',
+        isPrimary: true,
+      },
+    ],
+    contactPhone: '+974 4451 7780',
+    contactEmail: 'guestcare.qa@thecheesecakefactory.com',
+    website: 'thecheesecakefactory.com',
     description: 'Enjoy 10% savings across all main courses, signature cheesecakes, and handcrafted beverages.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -283,6 +421,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 10:00 AM – 11:00 PM · Thu–Sat 10:00 AM – 12:30 AM',
     distanceLabel: '3.1 km away (~7 min drive)',
     imageUrl: '/src/assets/images/offer_cheesecake_factory_1796291868916.jpg',
+    rating: 4.7,
+    ratingCount: 149,
   },
   {
     id: 'fnac-qatar',
@@ -295,6 +435,13 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '15% OFF',
     subline: 'on books, stationery, and lifestyle audio',
     location: 'Lagoona Mall, Doha',
+    branches: [
+      { id: 'fnac-lagoona', name: 'Lagoona Mall', nameAr: 'لاجونا مول', area: 'West Bay Lagoon, Doha', areaAr: 'بحيرة الخليج الغربي، الدوحة', distance: '7.2 km away', distanceAr: '7.2 كم', hours: '10:00 AM – 11:00 PM', isPrimary: true },
+      { id: 'fnac-dfc', name: 'Doha Festival City', nameAr: 'دوحة فيستيفال سيتي', area: 'Umm Salal Mohammed', areaAr: 'أم صلال محمد', distance: '8.0 km away', distanceAr: '8.0 كم', hours: '10:00 AM – 11:30 PM' },
+    ],
+    contactPhone: '+974 4436 2222',
+    contactEmail: 'service@fnac.qa',
+    website: 'fnac.qa',
     description: 'Save 15% on curated books, design stationery, and selected consumer electronics.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -305,6 +452,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 10:00 AM – 10:00 PM · Thu–Sat 10:00 AM – 11:30 PM',
     distanceLabel: '7.2 km away (~14 min drive)',
     imageUrl: '/src/assets/images/offer_fnac_qatar_1796291868302.jpg',
+    rating: 4.4,
+    ratingCount: 57,
   },
   {
     id: 'arabica-doha',
@@ -317,6 +466,15 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '15% OFF',
     subline: 'on espresso bar drinks and beans',
     location: 'Msheireb Downtown, Doha',
+    branches: [
+      { id: 'ar-msheireb', name: 'Msheireb Downtown', nameAr: 'مشيرب قلب الدوحة', area: 'Barahat Msheireb, Doha', areaAr: 'براحة مشيرب، الدوحة', distance: '2.4 km away', distanceAr: '2.4 كم', hours: '7:00 AM – 11:30 PM', isPrimary: true },
+      { id: 'ar-vendome', name: 'Place Vendôme', nameAr: 'بلاس فاندوم', area: 'Lusail', areaAr: 'لوسيل', distance: '11.8 km away', distanceAr: '11.8 كم', hours: '8:00 AM – 12:00 AM' },
+      { id: 'ar-pearl', name: 'Porto Arabia', nameAr: 'بورتو أرابيا - اللؤلؤة', area: 'The Pearl Qatar', areaAr: 'اللؤلؤة قطر', distance: '10.2 km away', distanceAr: '10.2 كم', hours: '7:00 AM – 12:00 AM' },
+      { id: 'ar-katara', name: 'Katara South Hills', nameAr: 'تلال كتارا الجنوبية', area: 'Katara Cultural Village', areaAr: 'الحي الثقافي كتارا', distance: '8.7 km away', distanceAr: '8.7 كم', hours: '8:00 AM – 11:30 PM' },
+    ],
+    contactPhone: '+974 4002 1840',
+    contactEmail: 'hello@arabica.qa',
+    website: 'arabica.coffee',
     description: 'Enjoy 15% privilege savings on single-origin espresso drinks and packaged coffee beans.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -328,6 +486,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Daily 7:00 AM – 11:30 PM',
     distanceLabel: '2.4 km away (~6 min drive)',
     imageUrl: '/src/assets/images/offer_arabica_doha_1796291883040.jpg',
+    rating: 4.9,
+    ratingCount: 192,
   },
   {
     id: 'sephora-doha',
@@ -340,6 +500,16 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '12% OFF',
     subline: 'on skincare and fragrance collections',
     location: 'City Center Doha',
+    branches: [
+      { id: 'sp-citycenter', name: 'City Center Doha', nameAr: 'سيتي سنتر الدوحة', area: 'West Bay, Doha', areaAr: 'الخليج الغربي، الدوحة', distance: '3.5 km away', distanceAr: '3.5 كم', hours: '10:00 AM – 11:00 PM', isPrimary: true },
+      { id: 'sp-vendome', name: 'Place Vendôme', nameAr: 'بلاس فاندوم', area: 'Lusail Marina', areaAr: 'مارينا لوسيل', distance: '11.5 km away', distanceAr: '11.5 كم', hours: '10:00 AM – 12:00 AM' },
+      { id: 'sp-villaggio', name: 'Villaggio Mall', nameAr: 'فيلاجيو مول', area: 'Al Waab, Doha', areaAr: 'الوعب، الدوحة', distance: '1.9 km away', distanceAr: '1.9 كم', hours: '10:00 AM – 11:00 PM' },
+      { id: 'sp-dfc', name: 'Doha Festival City', nameAr: 'دوحة فيستيفال سيتي', area: 'Umm Salal', areaAr: 'أم صلال', distance: '7.9 km away', distanceAr: '7.9 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'sp-moq', name: 'Mall of Qatar', nameAr: 'قطر مول', area: 'Al Rayyan', areaAr: 'الريان', distance: '5.5 km away', distanceAr: '5.5 كم', hours: '10:00 AM – 11:00 PM' },
+    ],
+    contactPhone: '+974 4449 5900',
+    contactEmail: 'concierge.qa@sephora.me',
+    website: 'sephora.qa',
     description: 'Unlock 12% savings on selected skincare, cosmetics, and fragrance lines.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
@@ -351,6 +521,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sat–Wed 10:00 AM – 10:00 PM · Thu–Fri 10:00 AM – 12:00 AM',
     distanceLabel: '3.5 km away (~9 min drive)',
     imageUrl: '/src/assets/images/offer_sephora_doha_1796291884685.jpg',
+    rating: 4.6,
+    ratingCount: 112,
   },
   {
     id: 'zulal-wellness',
@@ -363,6 +535,22 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '25% OFF',
     subline: 'on full-day thermal & spa retreat passes',
     location: 'Al Ruwais, North Qatar',
+    branches: [
+      {
+        id: 'zulal-main',
+        name: 'Zulal Wellness Resort by Chiva-Som',
+        nameAr: 'منتجع زلال الصحي من شيفا سوم',
+        area: 'Al Ruwais, North Qatar',
+        areaAr: 'الرويس، شمال قطر',
+        distance: '85 km north',
+        distanceAr: '85 كم شمالاً',
+        hours: 'Daily 9:00 AM – 9:00 PM (Advance booking)',
+        isPrimary: true,
+      },
+    ],
+    contactPhone: '+974 4477 6500',
+    contactEmail: 'reservations@zulal.com',
+    website: 'zulal.com',
     description:
       'Unwind with 25% exclusive savings on holistic spa rituals, hydrotherapy circuits, and wellness dining.',
     validTill: '31 Dec 2026',
@@ -374,6 +562,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Daily 9:00 AM – 9:00 PM (Advance booking)',
     distanceLabel: '85 km north (~55 min highway drive)',
     imageUrl: '/src/assets/images/offer_zulal_wellness_1796291883715.jpg',
+    rating: 4.9,
+    ratingCount: 64,
   },
   {
     id: 'qatar-holidays',
@@ -386,6 +576,22 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '15% OFF',
     subline: 'on curated staycations & desert escapes',
     location: 'Doha & Global Destinations',
+    branches: [
+      {
+        id: 'dq-msheireb',
+        name: 'Discover Qatar Concierge Desk',
+        nameAr: 'مكتب اكتشف قطر للاستقبال',
+        area: 'Msheireb & Online Member Portal',
+        areaAr: 'مشيرب وبوابة الأعضاء الإلكترونية',
+        distance: '4.0 km away',
+        distanceAr: '4.0 كم',
+        hours: 'Sun–Thu 8:00 AM – 6:00 PM (24/7 Online)',
+        isPrimary: true,
+      },
+    ],
+    contactPhone: '+974 4423 7999',
+    contactEmail: 'dq.partners@qatarairways.com.qa',
+    website: 'discoverqatar.qa',
     description:
       'Enjoy 15% preferred member rates on luxury weekend staycations, resort transfers, and curated excursions.',
     validTill: '31 Dec 2026',
@@ -397,6 +603,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Thu 8:00 AM – 6:00 PM (24/7 Online Booking)',
     distanceLabel: 'Online Portal & Doha Desk (4.0 km)',
     imageUrl: '/src/assets/images/offer_qatar_holidays_1796291884889.jpg',
+    rating: 4.7,
+    ratingCount: 73,
   },
   {
     id: 'baskin-robbins-qatar',
@@ -409,6 +617,31 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '25% OFF',
     subline: 'on ice cream scoops, sundaes & cakes',
     location: 'Al Rayyan & Villaggio Mall, Doha',
+    branches: [
+      { id: 'br-rayyan', name: 'Al Rayyan Main Branch', nameAr: 'فرع الريان الرئيسي', area: 'Al Rayyan, Doha', areaAr: 'الريان، الدوحة', distance: '0.8 km away', distanceAr: '0.8 كم', hours: '10:00 AM – 12:00 AM', isPrimary: true },
+      { id: 'br-villaggio', name: 'Villaggio Mall', nameAr: 'فيلاجيو مول', area: 'Al Waab, Doha', areaAr: 'الوعب، الدوحة', distance: '1.3 km away', distanceAr: '1.3 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'br-ec', name: 'Education City Food Court', nameAr: 'ردهه طعام المدينة التعليمية', area: 'Education City', areaAr: 'المدينة التعليمية', distance: '0.9 km away', distanceAr: '0.9 كم', hours: '9:00 AM – 10:00 PM' },
+      { id: 'br-moq', name: 'Mall of Qatar', nameAr: 'قطر مول', area: 'Al Jahhaniya', areaAr: 'الجهانية', distance: '5.4 km away', distanceAr: '5.4 كم', hours: '10:00 AM – 12:00 AM' },
+      { id: 'br-dfc', name: 'Doha Festival City', nameAr: 'دوحة فيستيفال سيتي', area: 'Umm Salal', areaAr: 'أم صلال', distance: '8.1 km away', distanceAr: '8.1 كم', hours: '10:00 AM – 12:00 AM' },
+      { id: 'br-vendome', name: 'Place Vendôme', nameAr: 'بلاس فاندوم', area: 'Lusail', areaAr: 'لوسيل', distance: '12.1 km away', distanceAr: '12.1 كم', hours: '10:00 AM – 12:00 AM' },
+      { id: 'br-citycenter', name: 'City Center Doha', nameAr: 'سيتي سنتر الدوحة', area: 'West Bay', areaAr: 'الخليج الغربي', distance: '7.6 km away', distanceAr: '7.6 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'br-landmark', name: 'Landmark Mall', nameAr: 'لاندمارك مول', area: 'Al Gharaffa', areaAr: 'الغرافة', distance: '3.8 km away', distanceAr: '3.8 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'br-ezdan-g', name: 'Ezdan Mall Al Gharaffa', nameAr: 'إزدان مول الغرافة', area: 'Al Gharaffa', areaAr: 'الغرافة', distance: '4.1 km away', distanceAr: '4.1 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'br-ezdan-w', name: 'Ezdan Mall Al Wakrah', nameAr: 'إزدان مول الوكرة', area: 'Al Wakrah', areaAr: 'الوكرة', distance: '14.8 km away', distanceAr: '14.8 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'br-gulf', name: 'Gulf Mall', nameAr: 'جلف مول', area: 'Al Gharaffa', areaAr: 'الغرافة', distance: '4.3 km away', distanceAr: '4.3 كم', hours: '10:00 AM – 11:00 PM' },
+      { id: 'br-tawar', name: 'Tawar Mall', nameAr: 'طوار مول', area: 'Al Duhail', areaAr: 'الدحيل', distance: '5.1 km away', distanceAr: '5.1 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'br-mirqab', name: 'Mirqab Mall', nameAr: 'المرقاب مول', area: 'Al Nasr, Doha', areaAr: 'النصر، الدوحة', distance: '5.7 km away', distanceAr: '5.7 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'br-hyatt', name: 'Hyatt Plaza', nameAr: 'حياة بلازا', area: 'Al Waab', areaAr: 'الوعب', distance: '1.5 km away', distanceAr: '1.5 كم', hours: '10:00 AM – 11:30 PM' },
+      { id: 'br-dar', name: 'Dar Al Salam Mall', nameAr: 'دار السلام مول', area: 'Abu Hamour', areaAr: 'أبو هامور', distance: '6.3 km away', distanceAr: '6.3 كم', hours: '10:00 AM – 11:00 PM' },
+      { id: 'br-alkhor', name: 'Al Khor Mall', nameAr: 'الخور مول', area: 'Al Khor', areaAr: 'الخور', distance: '39.0 km away', distanceAr: '39.0 كم', hours: '10:00 AM – 11:00 PM' },
+      { id: 'br-souq', name: 'Souq Waqif Boutique', nameAr: 'فرع سوق واقف', area: 'Al Jasra, Doha', areaAr: 'الجسرة، الدوحة', distance: '6.9 km away', distanceAr: '6.9 كم', hours: '10:00 AM – 12:30 AM' },
+      { id: 'br-pearl', name: 'The Pearl Porto Arabia', nameAr: 'بورتو أرابيا - اللؤلؤة', area: 'The Pearl Qatar', areaAr: 'اللؤلؤة قطر', distance: '10.4 km away', distanceAr: '10.4 كم', hours: '10:00 AM – 12:00 AM' },
+      { id: 'br-lusail', name: 'Lusail Boulevard', nameAr: 'بوليفارد لوسيل', area: 'Lusail City', areaAr: 'مدينة لوسيل', distance: '11.9 km away', distanceAr: '11.9 كم', hours: '10:00 AM – 12:30 AM' },
+      { id: 'br-katara', name: 'Katara Beach Promenade', nameAr: 'كورنيش كتارا', area: 'Katara Cultural Village', areaAr: 'كتارا', distance: '8.8 km away', distanceAr: '8.8 كم', hours: '10:00 AM – 12:00 AM' },
+    ],
+    contactPhone: '+974 4488 3131',
+    contactEmail: 'qatar@baskinrobbins.me',
+    website: 'baskinrobbins.me',
     description:
       'Cool down with 25% off double scoops, waffle cones, sundaes, and ice cream cakes for JOOD members.',
     validTill: '31 Dec 2026',
@@ -421,6 +654,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Daily 10:00 AM – 12:00 AM',
     distanceLabel: '0.8 km away (~3 min drive)',
     imageUrl: 'custom:ice-cream',
+    rating: 4.5,
+    ratingCount: 91,
   },
   {
     id: 'villaggio-shopping-pass',
@@ -433,6 +668,17 @@ export const OFFERS_DATA: OfferItem[] = [
     headline: '20% OFF',
     subline: 'across participating fashion & lifestyle stores',
     location: 'Villaggio Mall, Doha',
+    branches: [
+      { id: 'vm-gate1', name: 'Gate 1 Fashion Boulevard', nameAr: 'بوابة 1 للأزياء', area: 'Villaggio Mall North', areaAr: 'فيلاجيو مول الشمالي', distance: '2.1 km away', distanceAr: '2.1 كم', hours: '9:00 AM – 10:30 PM' },
+      { id: 'vm-atrium', name: 'Main Atrium Concierge Desk', nameAr: 'مكتب الردهة الرئيسية', area: 'Villaggio Mall, Al Waab', areaAr: 'فيلاجيو مول، الوعب', distance: '2.3 km away', distanceAr: '2.3 كم', hours: '9:00 AM – 11:00 PM', isPrimary: true },
+      { id: 'vm-canal', name: 'Canal Walk Boutiques', nameAr: 'متاجر ممشى القناة', area: 'Villaggio Center', areaAr: 'وسط فيلاجيو', distance: '2.4 km away', distanceAr: '2.4 كم', hours: '9:00 AM – 11:00 PM' },
+      { id: 'vm-sports', name: 'Sports & Athleisure Wing', nameAr: 'جناح الرياضة', area: 'Villaggio Mall East', areaAr: 'فيلاجيو مول الشرقي', distance: '2.5 km away', distanceAr: '2.5 كم', hours: '9:00 AM – 11:00 PM' },
+      { id: 'vm-viadomo', name: 'Via Domo Luxury Wing', nameAr: 'جناح فيا دومو الفاخر', area: 'Villaggio Mall West', areaAr: 'فيلاجيو مول الغربي', distance: '2.6 km away', distanceAr: '2.6 كم', hours: '10:00 AM – 11:00 PM' },
+      { id: 'vm-gondola', name: 'Gondolania Lifestyle Zone', nameAr: 'منطقة جندولانيا', area: 'Villaggio Mall South', areaAr: 'فيلاجيو مول الجنوبي', distance: '2.8 km away', distanceAr: '2.8 كم', hours: '10:00 AM – 11:00 PM' },
+    ],
+    contactPhone: '+974 4422 7400',
+    contactEmail: 'concierge@villaggioqatar.com',
+    website: 'villaggioqatar.com',
     description:
       'Enjoy 20% exclusive savings across participating fashion, accessories, and luxury retail boutiques inside Villaggio Mall.',
     validTill: '31 Dec 2026',
@@ -446,6 +692,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 9:00 AM – 10:00 PM · Thu–Sat 9:00 AM – 11:00 PM',
     distanceLabel: '2.5 km away (~5 min drive)',
     imageUrl: '/src/assets/images/category_shopping_1796288428298.jpg',
+    rating: 4.6,
+    ratingCount: 105,
   },
 ];
 
@@ -462,7 +710,7 @@ export const INITIAL_ALERTS: AlertItem[] = [
   {
     id: 'alert-2',
     title: 'Family member added',
-    body: 'Amina Ismail joined your Family & Friends pass and can now redeem JOOD privileges.',
+    body: 'Amina Ismail joined your Family pass and can now redeem JOOD privileges.',
     time: '1h ago',
     unread: true,
     category: 'family',
@@ -517,7 +765,7 @@ export const LIVE_DEMO_ALERTS: AlertItem[] = [
   {
     id: 'alert-live-family',
     title: 'Family member added',
-    body: 'Omar Ismail accepted your Family & Friends pass (2 of 3 slots active).',
+    body: 'Omar Ismail accepted your Family pass (2 of 3 slots active).',
     time: 'Just now',
     unread: true,
     category: 'family',
@@ -707,7 +955,7 @@ const AR_ALERTS_MAP: Record<string, { title: string; body: string; time: string 
   },
   'alert-2': {
     title: 'تمت إضافة فرد عائلة',
-    body: 'انضمت أمينة إسماعيل إلى بطاقة العائلة والأصدقاء الخاصة بك ويمكنها الاستفادة من مزايا جود.',
+    body: 'انضمت أمينة إسماعيل إلى بطاقة العائلة الخاصة بك ويمكنها الاستفادة من مزايا جود.',
     time: 'منذ ساعة',
   },
   'alert-3': {
@@ -737,7 +985,7 @@ const AR_ALERTS_MAP: Record<string, { title: string; body: string; time: string 
   },
   'alert-live-family': {
     title: 'تمت إضافة فرد عائلة',
-    body: 'قبل عمر إسماعيل دعوة بطاقة العائلة والأصدقاء (2 من 3 مقاعد نشطة).',
+    body: 'قبل عمر إسماعيل دعوة بطاقة العائلة (2 من 3 مقاعد نشطة).',
     time: 'الآن',
   },
 };
@@ -760,6 +1008,39 @@ export const getLocalizedOffer = (offer: OfferItem, lang: 'en' | 'ar') => {
     ...offer,
     ...ar,
   };
+};
+
+const parseBranchDistanceKm = (distance?: string): number => {
+  if (!distance) return 9999;
+  const match = distance.match(/(\d+(?:\.\d+)?)/);
+  return match ? parseFloat(match[1]) : 9999;
+};
+
+export const getLocalizedBranches = (offer: OfferItem, lang: 'en' | 'ar'): OfferBranch[] => {
+  const rawList =
+    offer.branches && offer.branches.length > 0
+      ? [...offer.branches].slice(0, 20)
+      : [
+          {
+            id: `${offer.id}-primary`,
+            name: offer.location,
+            area: offer.location,
+            distance: offer.nearbyLabel || offer.distanceLabel || '',
+            hours: offer.hours,
+            isPrimary: true,
+          },
+        ];
+
+  const sortedByNearest = rawList.sort(
+    (a, b) => parseBranchDistanceKm(a.distance) - parseBranchDistanceKm(b.distance)
+  );
+
+  return sortedByNearest.map((b) => ({
+    ...b,
+    name: lang === 'ar' && b.nameAr ? b.nameAr : b.name,
+    area: lang === 'ar' && b.areaAr ? b.areaAr : b.area,
+    distance: lang === 'ar' && b.distanceAr ? b.distanceAr : b.distance,
+  }));
 };
 
 export const getLocalizedAlert = (alert: AlertItem, lang: 'en' | 'ar'): AlertItem => {
@@ -874,7 +1155,7 @@ export const matchClientDemoMood = (
         'how to use',
         'how do i',
         'card',
-        'qr',
+        'digital id',
         'terms',
         'كيف أستخدم',
         'استخدام',

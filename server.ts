@@ -1,9 +1,10 @@
 import 'dotenv/config';
 import express from 'express';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { OFFERS_DATA, getLocalizedOffer } from './src/data/joodData.ts';
+import { OFFERS_DATA, getLocalizedBranches, getLocalizedOffer } from './src/data/joodData.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,6 +34,7 @@ interface AiSearchResponsePayload {
 
 async function startServer() {
   const app = express();
+  const httpServer = http.createServer(app);
   app.use(express.json());
 
   app.post('/api/ai-jood/search', async (req, res) => {
@@ -69,6 +71,7 @@ async function startServer() {
 
       const catalogContext = OFFERS_DATA.map((offer) => {
         const loc = getLocalizedOffer(offer, language);
+        const branchList = getLocalizedBranches(offer, language);
         return {
           id: offer.id,
           brand: `${offer.brand} (${loc.brand})`,
@@ -76,6 +79,8 @@ async function startServer() {
           headline: offer.headline,
           subline: `${offer.subline} / ${loc.subline}`,
           location: `${offer.location} / ${loc.location}`,
+          branchCount: branchList.length,
+          branches: branchList.map((b) => `${b.name} — ${b.area}${b.distance ? ` (${b.distance})` : ''}`),
           distance: offer.distanceLabel ?? offer.nearbyLabel ?? '',
           openingHours: offer.hours ?? 'Daily 9:00 AM – 11:00 PM',
           terms: `${offer.terms} / ${loc.terms}`,
@@ -89,8 +94,8 @@ async function startServer() {
       const requestConfig = {
         systemInstruction:
           language === 'ar'
-            ? 'أنت مساعد جود الذكي (AI JOOD) لبرنامج امتيازات مؤسسة قطر. قد يطلب المستخدم توصية حسب مزاجه، ثم يسأل أسئلة متابعة مباشرة مثل: كم يبعد المتجر؟ أو ما هي ساعات العمل؟ أو كيف أستخدم العرض؟. إذا كان سؤال المستخدم متابعةً عن العروض النشطة في activeContextOfferIds (مثل المسافة أو أوقات الدوام أو طريقة الاسترداد)، فأجب مباشرة وباختصار ووضوح في حقل summary باستخدام بيانات distance و openingHours و terms من availableOffers، ويمكنك ترك قائمة matches فارغة إذا لم يطلب عروضاً جديدة. أما إذا طلب عروضاً جديدة فاختر أفضل العروض المطابقة باستخدام معرفاتها الدقيقة (id)، واقترح 2 إلى 3 أسئلة متابعة قصيرة.'
-            : 'You are AI JOOD, a simple conversational privilege concierge for Qatar Foundation members. A user may first ask by mood/need (e.g. stressed, coffee, shopping), and then ask natural follow-up questions like "how far is the shop?", "what is the branch timing?", or "how do I redeem?". If the user is asking a follow-up question about the activeContextOfferIds (such as distance, opening hours, location, or redemption terms), answer directly and concisely in summary using the exact distance, openingHours, location, and terms from availableOffers (you may leave matches empty if no new offers are requested). If they ask for offer recommendations, pick matching offers strictly from availableOffers using exact id values. Always provide 2-3 helpful short followUpSuggestions.',
+            ? 'أنت مساعد جود الذكي (AI JOOD) لبرنامج امتيازات مؤسسة قطر. قد يطلب المستخدم توصية حسب مزاجه، ثم يسأل أسئلة متابعة مباشرة مثل: كم يبعد المتجر؟ أو ما هي الفروع المتاحة؟ أو ما هي ساعات العمل؟. استخدم بيانات branchCount و branches و distance و openingHours و terms من availableOffers للإجابة بدقة واختصار. إذا طلب عروضاً جديدة فاختر أفضل العروض المطابقة باستخدام معرفاتها الدقيقة (id)، واقترح 2 إلى 3 أسئلة متابعة قصيرة.'
+            : 'You are AI JOOD, a simple conversational privilege concierge for Qatar Foundation members. A user may first ask by mood/need (e.g. stressed, coffee, shopping), and then ask natural follow-up questions like "how far is the shop?", "which branches are available?", "what is the branch timing?", or "how do I redeem?". If asking about activeContextOfferIds (distance, branches, opening hours, or redemption terms), answer directly and concisely in summary using exact branchCount, branches, distance, openingHours, location, and terms from availableOffers (leaving matches empty if no new offers are requested). When recommending offers, pick strictly from availableOffers using exact id values. Always provide 2-3 helpful short followUpSuggestions.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -233,10 +238,183 @@ async function startServer() {
     }
   });
 
+  app.post('/api/ai-jood/compose-email', async (req, res) => {
+    try {
+      const keywords = typeof req.body?.keywords === 'string' ? req.body.keywords.trim() : '';
+      const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : 'General';
+      const offerBrand =
+        typeof req.body?.offerBrand === 'string' ? req.body.offerBrand.trim() : '';
+      const offerHeadline =
+        typeof req.body?.offerHeadline === 'string' ? req.body.offerHeadline.trim() : '';
+      const offerLocation =
+        typeof req.body?.offerLocation === 'string' ? req.body.offerLocation.trim() : '';
+      const memberName =
+        typeof req.body?.memberName === 'string' ? req.body.memberName.trim() : 'JOOD Member';
+      const memberId = typeof req.body?.memberId === 'string' ? req.body.memberId.trim() : '';
+      const memberEmail =
+        typeof req.body?.memberEmail === 'string' ? req.body.memberEmail.trim() : '';
+      const language = req.body?.language === 'ar' ? 'ar' : 'en';
+
+      if (keywords.length < 2 || keywords.length > 240) {
+        return res.status(400).json({
+          error:
+            language === 'ar'
+              ? 'يرجى إدخال كلمات مفتاحية واضحة للمشكلة (من 2 إلى 240 حرفاً).'
+              : 'Please enter 2 to 240 characters of issue keywords.',
+        });
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(500).json({
+          error:
+            language === 'ar'
+              ? 'مفتاح Gemini API غير مهيأ في إعدادات المشروع.'
+              : 'GEMINI_API_KEY is not configured in project Secrets.',
+        });
+      }
+
+      const composeConfig = {
+        systemInstruction:
+          language === 'ar'
+            ? `أنت مساعد جود الذكي (AI JOOD) في برنامج امتيازات مؤسسة قطر. مهمتك مساعدة العضو الأساسي في صياغة بريد إلكتروني منسق ومرتب بفقرات واضحة وفواصل أسطر (\\n\\n) إلى فريق دعم جود (pprogram@qf.org.qa).
+يجب أن يتبع حقل body هذا التنسيق الدقيق بفواصل أسطر حقيقية:
+1) التحية في سطر مستقل: "مرحباً فريق دعم جود،"
+2) سطر فارغ ثم فقرة واضحة من سطرين تشرح المشكلة بناءً على الكلمات المفتاحية واسم العرض المحدد (إن وجد).
+3) سطر فارغ ثم قائمة تفاصيل بنقاط (•) تتضمن العرض والموقع ومعرّف العضوية.
+4) سطر فارغ ثم جملة ختامية مهذبة لطلب المساعدة.
+5) سطر فارغ ثم التوقيع في أسطر منفصلة:
+مع خالص التحية،
+${memberName}`
+            : `You are AI JOOD, the Qatar Foundation JOOD Privilege Program assistant. Draft a cleanly formatted, professional support email from a JOOD Prime Member to JOOD Support (pprogram@qf.org.qa).
+CRITICAL FORMATTING RULE for the "body" string: You MUST include real newline characters (\\n\\n between sections, \\n between signature lines) formatted exactly like a proper email:
+
+Dear JOOD Support Team,
+
+[1-2 clear sentences explaining the issue based on the keywords and selected offer, if provided.]
+
+• Topic: [topic]
+${offerBrand ? `• Offer: ${offerBrand}${offerHeadline ? ` (${offerHeadline})` : ''}\n${offerLocation ? `• Location: ${offerLocation}\n` : ''}` : ''}• Member ID: ${memberId || 'N/A'}
+
+[1 polite sentence requesting assistance or follow-up.]
+
+Best regards,
+${memberName}`,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            subject: {
+              type: Type.STRING,
+              description: 'Concise email subject line under 90 characters.',
+            },
+            body: {
+              type: Type.STRING,
+              description:
+                'Properly formatted multi-paragraph support email body with \\n\\n breaks between greeting, body, bulleted summary, closing, and multi-line signature.',
+            },
+          },
+          required: ['subject', 'body'],
+        },
+      };
+
+      const contentsPayload = JSON.stringify({
+        keywords,
+        topic,
+        selectedOffer: offerBrand
+          ? { brand: offerBrand, headline: offerHeadline, location: offerLocation }
+          : null,
+        memberName,
+        memberId,
+        memberEmail,
+        language,
+        supportAddress: 'pprogram@qf.org.qa',
+      });
+
+      let response;
+      try {
+        response = await ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: contentsPayload,
+          config: {
+            ...composeConfig,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
+        });
+      } catch (primaryErr) {
+        const errText = primaryErr instanceof Error ? primaryErr.message : '';
+        if (errText.includes('503') || errText.includes('UNAVAILABLE') || errText.includes('high demand')) {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          response = await ai.models.generateContent({
+            model: 'gemini-3.1-flash-lite',
+            contents: contentsPayload,
+            config: {
+              ...composeConfig,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+            },
+          });
+        } else {
+          throw primaryErr;
+        }
+      }
+
+      const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+        subject?: string;
+        body?: string;
+      };
+
+      const subject = typeof parsed.subject === 'string' ? parsed.subject.trim() : '';
+      let body = typeof parsed.body === 'string' ? parsed.body.trim() : '';
+
+      // Guarantee crisp paragraph & signature line breaks if model returned single-line text
+      if (body && !body.includes('\n')) {
+        body = body
+          .replace(/^(Dear [^,]+,|Hello [^,]+,|مرحباً[^،,]*[،,])\s+/i, '$1\n\n')
+          .replace(/\s+(Best regards,|Kind regards,|Sincerely,|Thank you,|مع خالص التحية،|مع أطيب التحيات،)/i, '\n\n$1')
+          .replace(/(Best regards,|Kind regards,|Sincerely,|مع خالص التحية،|مع أطيب التحيات،)\s+/i, '$1\n');
+      }
+
+      if (!subject || !body) {
+        return res.status(502).json({
+          error:
+            language === 'ar'
+              ? 'تعذر صياغة البريد الإلكتروني حالياً. يرجى المحاولة مجدداً.'
+              : 'Could not draft the email right now. Please try again.',
+        });
+      }
+
+      return res.json({ subject, body });
+    } catch (error) {
+      const rawMessage = error instanceof Error ? error.message : '';
+      let cleanMessage =
+        req.body?.language === 'ar'
+          ? 'خدمة الذكاء الاصطناعي مزدحمة حالياً. يرجى المحاولة بعد قليل.'
+          : 'AI JOOD is temporarily busy. Please try again in a moment.';
+
+      if (rawMessage) {
+        try {
+          const parsedErr = JSON.parse(rawMessage) as { error?: { message?: string; code?: number } };
+          if (parsedErr?.error?.message) {
+            cleanMessage = parsedErr.error.message;
+          }
+        } catch {
+          if (!rawMessage.includes('503') && !rawMessage.includes('UNAVAILABLE')) {
+            cleanMessage = rawMessage;
+          }
+        }
+      }
+
+      return res.status(503).json({ error: cleanMessage });
+    }
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -248,7 +426,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
   });
 }
