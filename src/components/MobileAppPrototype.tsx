@@ -25,6 +25,7 @@ import {
   TransparentQfLogo,
 } from './JoodBrand';
 import { OfflineIndicator, PWAInstallButton } from './PWAInstallButton';
+import { InlinePdfViewer } from './InlinePdfViewer';
 import {
   clearJoodSession,
   formatNameFromEmail,
@@ -2482,11 +2483,30 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                             )}
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/15" />
 
-                            {/* Top Bar: Minimalist Context Tag + Direct Save Button */}
+                            {/* Top Bar: Minimalist Context Tag + Scope Tag + Direct Save Button */}
                             <div className="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
-                              <span className="rounded-full bg-slate-950/55 px-2.5 py-0.5 text-[9.5px] font-bold text-white backdrop-blur-md">
-                                {contextTag}
-                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="rounded-full bg-slate-950/55 px-2.5 py-0.5 text-[9.5px] font-bold text-white backdrop-blur-md">
+                                  {contextTag}
+                                </span>
+                                {rawOffer.scopeTag ? (
+                                  <span
+                                    className={`rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide backdrop-blur-md text-white shadow-xs ${
+                                      rawOffer.scopeTag === 'international'
+                                        ? 'bg-amber-600/85'
+                                        : rawOffer.scopeTag === 'both'
+                                        ? 'bg-[#0B4EA2]/85'
+                                        : 'bg-emerald-600/85'
+                                    }`}
+                                  >
+                                    {rawOffer.scopeTag === 'international'
+                                      ? (isAr ? 'دولي' : 'International')
+                                      : rawOffer.scopeTag === 'both'
+                                      ? (isAr ? 'محلي ودولي' : 'Local & Intl')
+                                      : (isAr ? 'محلي' : 'Local')}
+                                  </span>
+                                ) : null}
+                              </div>
 
                               <button
                                 type="button"
@@ -2911,7 +2931,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             </div>
           </div>
 
-          {/* 3-Column Validity & Privilege Glass Metrics */}
+          {/* 3-Column Validity, Offer Type & Privilege Glass Metrics */}
           <div className="grid grid-cols-3 gap-2">
             <div className={`rounded-2xl border p-2.5 text-center ${glassCardClass}`}>
               <p className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -2927,14 +2947,20 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             </div>
             <div className={`rounded-2xl border p-2.5 text-center ${glassCardClass}`}>
               <p className={`text-[10px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                {isAr ? 'الوقت المتبقي' : 'Days Left'}
+                {isAr ? 'نوع العرض' : 'Offer Type'}
               </p>
               <p
-                className={`font-mono-num mt-0.5 text-[11px] font-extrabold ${
-                  isDark ? 'text-white' : 'text-[#082B6B]'
+                className={`mt-0.5 text-[11px] font-extrabold ${
+                  isDark ? 'text-[#FDBA74]' : 'text-[#E66517]'
                 }`}
               >
-                {activeOffer.daysLeft}
+                {activeOffer.offerType.includes('International') || activeOffer.offerType.includes('دولي')
+                  ? (isAr ? 'دولي' : 'International')
+                  : activeOffer.offerType.includes('Wellness') || activeOffer.offerType.includes('عافية')
+                  ? (isAr ? 'امتياز عافية' : 'Wellness Privilege')
+                  : activeOffer.offerType.includes('Travel') || activeOffer.offerType.includes('سفر')
+                  ? (isAr ? 'امتياز سفر' : 'Travel Privilege')
+                  : (isAr ? 'محلي' : 'Local')}
               </p>
             </div>
             <div className={`rounded-2xl border p-2.5 text-center ${glassCardClass}`}>
@@ -3248,79 +3274,56 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </button>
         </div>
 
-        {/* Official PDF Brochure Viewer Glass Modal */}
+        {/* Official PDF Brochure Inline Viewer Modal */}
         {showVendorFlierModal ? (
           <div
-            className="absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-2 backdrop-blur-md"
             onClick={() => setShowVendorFlierModal(false)}
           >
             <div
-              className={`w-full max-w-sm rounded-[28px] border p-5 backdrop-blur-2xl shadow-2xl ${
+              className={`relative flex h-[96%] w-full flex-col overflow-hidden rounded-[30px] border backdrop-blur-2xl shadow-2xl transition-colors duration-300 ${screenMeshClass} ${
                 isDark
-                  ? 'border-white/22 bg-[#0B1E47]/85 text-white'
-                  : 'border-white/90 bg-white/82 text-slate-900'
+                  ? 'border-white/22 bg-[#08173A]/98 text-white shadow-[0_25px_60px_rgba(2,6,23,0.9)]'
+                  : 'border-white/90 bg-white/95 text-slate-900 shadow-[0_25px_60px_rgba(11,78,162,0.25)]'
               }`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E66517] text-white">
-                    <FileText className="h-3.5 w-3.5" />
+              {renderGlassOrbs()}
+
+              {/* Clean Header Bar */}
+              <div
+                className={`relative z-10 flex items-center justify-between border-b px-4 py-3 backdrop-blur-xl ${
+                  isDark
+                    ? 'border-white/15 bg-[#08173A]/70'
+                    : 'border-white/80 bg-white/70'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-white shadow-md">
+                    <FileText className="h-4 w-4" />
                   </div>
-                  <h3 className={`text-sm font-extrabold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                    {isAr ? `كتيب قطر فاونديشن و ${activeOffer.brand}` : `QF & ${activeOffer.brand} PDF Brochure`}
+                  <h3 className={`truncate text-xs font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
+                    {isAr ? `${activeOffer.brand} (PDF)` : `${activeOffer.brand} PDF`}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowVendorFlierModal(false)}
-                  className={`rounded-full p-1 ${
-                    isDark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-400 hover:bg-slate-100'
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
+                    isDark ? 'text-slate-200 hover:bg-white/20' : 'text-[#082B6B] hover:bg-white'
                   }`}
+                  aria-label={isAr ? 'إغلاق' : 'Close'}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {/* PDF Document Viewer Container */}
-              <div className="mt-3.5 overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-inner">
-                <div className="flex items-center justify-between bg-slate-800 px-3 py-1.5 text-[10px] text-slate-300 font-mono">
-                  <span>Page 1 of 3 (PDF)</span>
-                  <span className="text-[#E66517] font-bold">Qatar Foundation Partnership Doc</span>
-                </div>
-                <div className="relative h-40 w-full">
-                  {renderOfferMedia(activeOffer, 'h-full w-full object-cover')}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
-                  <div className="absolute bottom-2.5 right-3 left-3 text-white">
-                    <span className="rounded-full bg-[#E66517] px-2 py-0.5 text-[9px] font-bold">
-                      {isAr ? 'مستند معتمد لقطر فاونديشن' : 'QF Verified Partner Document'}
-                    </span>
-                    <p className="mt-1 font-mono-num text-[18px] font-extrabold leading-none">
-                      {activeOffer.headline}
-                    </p>
-                    <p className="mt-0.5 text-[10.5px] font-medium text-white/90">
-                      {activeOffer.subline}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                className={`mt-3 rounded-xl p-3 text-[11px] leading-relaxed ${
-                  isDark ? 'bg-white/5 text-slate-200' : 'bg-slate-50 text-slate-700'
-                }`}
-              >
-                <p className="font-bold">{isAr ? 'بنود الشراكة الرسمية لقطر فاونديشن:' : 'Official QF Partnership Terms:'}</p>
-                <p className="mt-1">{activeOffer.terms}</p>
-                <p className="mt-2 text-[10px] text-[#E66517] font-semibold">
-                  {activeOfferBranches.length > 1
-                    ? isAr
-                      ? `ساري لدى ${activeOfferBranches.length} فروع معتمدة (${activeBranch.name})`
-                      : `Valid across ${activeOfferBranches.length} approved outlets (${activeBranch.name})`
-                    : isAr
-                      ? `الفرع المعتمد: ${activeBranch.name}`
-                      : `Approved Branch: ${activeBranch.name}`}
-                </p>
+              {/* Single Scrollable Inline PDF Preview */}
+              <div className="relative z-10 flex flex-1 flex-col overflow-hidden">
+                <InlinePdfViewer
+                  url={`${import.meta.env.BASE_URL}${activeOffer.pdfUrl || 'assets/aistudio/Toyota_Discount_Flyer_2_Page_Portrait_97de8cd3.pdf'}`}
+                  isDark={isDark}
+                />
               </div>
             </div>
           </div>
@@ -4280,6 +4283,23 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         <span className="truncate text-[10.5px] font-extrabold text-slate-900">
                           {offer.brand}
                         </span>
+                        {rawOffer.scopeTag ? (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide text-white shadow-xs ${
+                              rawOffer.scopeTag === 'international'
+                                ? 'bg-amber-600'
+                                : rawOffer.scopeTag === 'both'
+                                ? 'bg-[#0B4EA2]'
+                                : 'bg-emerald-600'
+                            }`}
+                          >
+                            {rawOffer.scopeTag === 'international'
+                              ? (isAr ? 'دولي' : 'Intl')
+                              : rawOffer.scopeTag === 'both'
+                              ? (isAr ? 'محلي/دولي' : 'Both')
+                              : (isAr ? 'محلي' : 'Local')}
+                          </span>
+                        ) : null}
                       </div>
 
                       <div className="flex shrink-0 items-center gap-1.5">
@@ -7511,7 +7531,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div>
                     <a
                       href={googleMapsUrl}
                       target="_blank"
@@ -7519,36 +7539,15 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       onClick={() =>
                         showToast(
                           isAr
-                            ? `جاري فتح خرائط جوجل إلى ${activeBranch.name}`
-                            : `Opening Google Maps to ${activeBranch.name}`
+                            ? `جاري فتح الملاحة إلى ${activeBranch.name}`
+                            : `Opening navigation to ${activeBranch.name}`
                         )
                       }
-                      className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-[11px] font-bold text-white shadow-sm ring-1 ring-white/25 transition hover:brightness-105"
+                      className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md shadow-[#0B4EA2]/25 ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.98]"
                     >
-                      <Navigation className="h-3.5 w-3.5" />
-                      <span>{isAr ? 'خرائط جوجل' : 'Google Maps'}</span>
-                      <ExternalLink className="h-3 w-3 opacity-80" />
-                    </a>
-                    <a
-                      href={appleMapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() =>
-                        showToast(
-                          isAr
-                            ? `جاري فتح خرائط أبل إلى ${activeBranch.name}`
-                            : `Opening Apple Maps to ${activeBranch.name}`
-                        )
-                      }
-                      className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border text-[11px] font-bold transition ${glassPillClass} ${
-                        isDark
-                          ? 'text-white hover:bg-white/15'
-                          : 'text-[#082B6B] hover:bg-white/95'
-                      }`}
-                    >
-                      <MapPin className="h-3.5 w-3.5 text-[#F57E25]" />
-                      <span>{isAr ? 'خرائط أبل' : 'Apple Maps'}</span>
-                      <ExternalLink className="h-3 w-3 opacity-70" />
+                      <Navigation className="h-4 w-4" />
+                      <span>{isAr ? 'التوجيه إلى الفرع المختار' : 'Navigate to Branch'}</span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-80" />
                     </a>
                   </div>
                 </div>

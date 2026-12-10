@@ -26,6 +26,7 @@ export interface OfferItem {
   initials: string;
   badgeColor: string;
   category: 'Dining' | 'Shopping' | 'Wellness' | 'Travel';
+  scopeTag?: 'local' | 'international' | 'both';
   homeSummary: string;
   offerTag: string;
   headline: string;
@@ -47,6 +48,7 @@ export interface OfferItem {
   hours?: string;
   distanceLabel?: string;
   imageUrl: string;
+  pdfUrl?: string;
   rating: number;
   ratingCount: number;
 }
@@ -198,6 +200,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: '24/7 Hotel Concierge · Breakfast 6:30 AM – 10:30 AM',
     distanceLabel: 'Istanbul, Turkey (International)',
     imageUrl: '/src/assets/images/offer_nike_store_1796291868355.jpg',
+    scopeTag: 'international',
     rating: 4.9,
     ratingCount: 118,
   },
@@ -240,6 +243,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: '24/7 Front Desk · Check-in 3:00 PM',
     distanceLabel: '4.5 km away (~10 min drive)',
     imageUrl: '/src/assets/images/offer_cheesecake_factory_1796291868916.jpg',
+    scopeTag: 'both',
     rating: 4.5,
     ratingCount: 42,
   },
@@ -302,6 +306,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sat–Thu 8:00 AM – 9:00 PM · Fri 4:00 PM – 9:00 PM',
     distanceLabel: '2.8 km away (~8 min drive)',
     imageUrl: '/src/assets/images/offer_fnac_qatar_1796291868302.jpg',
+    pdfUrl: 'assets/aistudio/Toyota_Discount_Flyer_2_Page_Portrait_97de8cd3.pdf',
+    scopeTag: 'local',
     rating: 4.7,
     ratingCount: 86,
   },
@@ -345,6 +351,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 7:30 AM – 11:00 PM · Thu–Sat 7:30 AM – 12:00 AM',
     distanceLabel: '1.2 km away (~4 min drive)',
     imageUrl: '/src/assets/images/offer_caribou_coffee_1796291868651.jpg',
+    scopeTag: 'local',
     rating: 4.8,
     ratingCount: 214,
   },
@@ -379,6 +386,8 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 10:00 AM – 10:00 PM · Thu–Sat 10:00 AM – 12:00 AM',
     distanceLabel: '8.4 km away (~15 min drive)',
     imageUrl: '/src/assets/images/offer_nike_store_1796291868355.jpg',
+    pdfUrl: 'assets/aistudio/Nike_Sample_Discount_Flyer_Landscape_8d688704.pdf',
+    scopeTag: 'both',
     rating: 4.6,
     ratingCount: 163,
   },
@@ -421,6 +430,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 10:00 AM – 11:00 PM · Thu–Sat 10:00 AM – 12:30 AM',
     distanceLabel: '3.1 km away (~7 min drive)',
     imageUrl: '/src/assets/images/offer_cheesecake_factory_1796291868916.jpg',
+    scopeTag: 'local',
     rating: 4.7,
     ratingCount: 149,
   },
@@ -452,6 +462,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 10:00 AM – 10:00 PM · Thu–Sat 10:00 AM – 11:30 PM',
     distanceLabel: '7.2 km away (~14 min drive)',
     imageUrl: '/src/assets/images/offer_fnac_qatar_1796291868302.jpg',
+    scopeTag: 'local',
     rating: 4.4,
     ratingCount: 57,
   },
@@ -486,6 +497,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Daily 7:00 AM – 11:30 PM',
     distanceLabel: '2.4 km away (~6 min drive)',
     imageUrl: '/src/assets/images/offer_arabica_doha_1796291883040.jpg',
+    scopeTag: 'local',
     rating: 4.9,
     ratingCount: 192,
   },
@@ -521,6 +533,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sat–Wed 10:00 AM – 10:00 PM · Thu–Fri 10:00 AM – 12:00 AM',
     distanceLabel: '3.5 km away (~9 min drive)',
     imageUrl: '/src/assets/images/offer_sephora_doha_1796291884685.jpg',
+    scopeTag: 'both',
     rating: 4.6,
     ratingCount: 112,
   },
@@ -562,6 +575,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Daily 9:00 AM – 9:00 PM (Advance booking)',
     distanceLabel: '85 km north (~55 min highway drive)',
     imageUrl: '/src/assets/images/offer_zulal_wellness_1796291883715.jpg',
+    scopeTag: 'local',
     rating: 4.9,
     ratingCount: 64,
   },
@@ -603,6 +617,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Thu 8:00 AM – 6:00 PM (24/7 Online Booking)',
     distanceLabel: 'Online Portal & Doha Desk (4.0 km)',
     imageUrl: '/src/assets/images/offer_qatar_holidays_1796291884889.jpg',
+    scopeTag: 'both',
     rating: 4.7,
     ratingCount: 73,
   },
@@ -654,6 +669,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Daily 10:00 AM – 12:00 AM',
     distanceLabel: '0.8 km away (~3 min drive)',
     imageUrl: 'custom:ice-cream',
+    scopeTag: 'local',
     rating: 4.5,
     ratingCount: 91,
   },
@@ -692,6 +708,7 @@ export const OFFERS_DATA: OfferItem[] = [
     hours: 'Sun–Wed 9:00 AM – 10:00 PM · Thu–Sat 9:00 AM – 11:00 PM',
     distanceLabel: '2.5 km away (~5 min drive)',
     imageUrl: '/src/assets/images/category_shopping_1796288428298.jpg',
+    scopeTag: 'local',
     rating: 4.6,
     ratingCount: 105,
   },
