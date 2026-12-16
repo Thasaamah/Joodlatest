@@ -935,7 +935,7 @@ export const LIVE_DEMO_ALERTS: AlertItem[] = [
   {
     id: 'alert-live-family',
     title: 'Family member added',
-    body: 'Omar Ismail accepted your Family pass (2 of 3 slots active).',
+    body: 'Omar Ismail accepted your Family pass (2 of 15 slots active).',
     time: 'Just now',
     unread: true,
     category: 'family',
@@ -1155,7 +1155,7 @@ const AR_ALERTS_MAP: Record<string, { title: string; body: string; time: string 
   },
   'alert-live-family': {
     title: 'تمت إضافة فرد عائلة',
-    body: 'قبل عمر إسماعيل دعوة بطاقة العائلة (2 من 3 مقاعد نشطة).',
+    body: 'قبل عمر إسماعيل دعوة بطاقة العائلة (2 من 15 مقعداً نشطاً).',
     time: 'الآن',
   },
 };

@@ -5346,7 +5346,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             {
               id: 'family',
               label: isAr ? 'عائلة جود' : 'Family',
-              subtitle: isAr ? 'مشاركة المزايا حتى 3 أفراد' : 'Share privileges · Up to 3 members',
+              subtitle: isAr ? 'مشاركة المزايا حتى 15 فرداً' : 'Share privileges · Up to 15 members',
               icon: <Users className="h-4 w-4 text-[#9E1F63]" />,
               iconBg: isDark
                 ? 'bg-[#9E1F63]/25 border-[#F472B6]/25'
@@ -7134,8 +7134,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               </div>
               <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 {isAr
-                  ? 'شارك مزايا جود مع ما يصل إلى 3 من أفراد عائلتك المؤهلين ضمن حسابك في مؤسسة قطر.'
-                  : 'Share JOOD privileges with up to 3 eligible family members under your QF account.'}
+                  ? 'شارك مزايا جود مع ما يصل إلى 15 من أفراد عائلتك المؤهلين ضمن حسابك في مؤسسة قطر.'
+                  : 'Share JOOD privileges with up to 15 eligible family members under your QF account.'}
               </p>
               <div className="mt-3 space-y-2">
                 <div
