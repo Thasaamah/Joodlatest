@@ -5,6 +5,7 @@ export type ScreenId =
   | 'offer-details'
   | 'digital-card'
   | 'offers'
+  | 'favorites'
   | 'alerts'
   | 'profile';
 
@@ -18,6 +19,15 @@ export interface OfferBranch {
   distanceAr?: string;
   hours?: string;
   isPrimary?: boolean;
+}
+
+export interface OfferDocument {
+  id: string;
+  title: string;
+  titleAr?: string;
+  subtitle?: string;
+  subtitleAr?: string;
+  pdfUrl: string;
 }
 
 export interface OfferItem {
@@ -40,18 +50,26 @@ export interface OfferItem {
   validTill: string;
   daysLeft: string;
   offerType: string;
-  terms: string;
+  terms?: string;
   featuredOnHome?: boolean;
-  collectionTags?: ('limited' | 'recent' | 'popular' | 'nearby')[];
+  collectionTags?: ('limited' | 'recent' | 'popular' | 'nearby' | 'exclusive' | string)[];
   highlightMeta?: string;
   nearbyLabel?: string;
   hours?: string;
   distanceLabel?: string;
-  imageUrl: string;
+  imageUrl?: string;
   pdfUrl?: string;
+  pdfDocuments?: OfferDocument[];
   rating: number;
   ratingCount: number;
 }
+
+export const CATEGORY_GENERIC_IMAGES: Record<OfferItem['category'], string> = {
+  Dining: '/src/assets/images/category_dining_1796288427872.jpg',
+  Shopping: '/src/assets/images/category_shopping_1796288428298.jpg',
+  Wellness: '/src/assets/images/category_wellness_1796288428384.jpg',
+  Travel: '/src/assets/images/category_travel_1796288428843.jpg',
+};
 
 export interface AlertItem {
   id: string;
@@ -98,6 +116,72 @@ export const MEMBER_PROFILE = {
   redemptionsCount: 14,
 };
 
+export interface OurOfferCategoryConfig {
+  id: string;
+  label: string;
+  labelAr: string;
+  iconKey: 'near-me' | 'exclusive' | 'limited' | 'recent' | 'saved' | 'custom';
+  /** Dynamic icon URL uploaded from Admin Portal (optional; falls back to iconKey). */
+  iconUrl?: string;
+  accentLight: string;
+  accentDark: string;
+  badgeBgLight: string;
+  badgeBgDark: string;
+}
+
+export const OUR_OFFERS_CATEGORIES: OurOfferCategoryConfig[] = [
+  {
+    id: 'near-me',
+    label: 'Near Me',
+    labelAr: 'قريب مني',
+    iconKey: 'near-me',
+    accentLight: '#0B4EA2',
+    accentDark: '#60A5FA',
+    badgeBgLight: 'bg-[#EFF5FF]',
+    badgeBgDark: 'bg-[#0B4EA2]/25',
+  },
+  {
+    id: 'exclusive',
+    label: 'Exclusive',
+    labelAr: 'حصري',
+    iconKey: 'exclusive',
+    accentLight: '#0B4EA2',
+    accentDark: '#93C5FD',
+    badgeBgLight: 'bg-sky-50',
+    badgeBgDark: 'bg-sky-500/20',
+  },
+  {
+    id: 'limited',
+    label: 'Limited',
+    labelAr: 'محدودة',
+    iconKey: 'limited',
+    accentLight: '#F57E25',
+    accentDark: '#F57E25',
+    badgeBgLight: 'bg-[#FFF5EE]',
+    badgeBgDark: 'bg-[#F57E25]/22',
+  },
+  {
+    id: 'recent',
+    label: 'Recently',
+    labelAr: 'حديثاً',
+    iconKey: 'recent',
+    accentLight: '#9E1F63',
+    accentDark: '#F472B6',
+    badgeBgLight: 'bg-[#FDF2F8]',
+    badgeBgDark: 'bg-[#9E1F63]/22',
+  },
+  {
+    id: 'saved',
+    label: 'Saved',
+    labelAr: 'المحفوظة',
+    iconKey: 'saved',
+    accentLight: '#0B4EA2',
+    accentDark: '#60A5FA',
+    badgeBgLight: 'bg-[#EEF4FF]',
+    badgeBgDark: 'bg-[#0B4EA2]/25',
+  },
+];
+
 export const SCREENS_META: ScreenMeta[] = [
   {
     id: 'splash',
@@ -113,7 +197,7 @@ export const SCREENS_META: ScreenMeta[] = [
     shortTitle: 'Login',
     approvedGroup: true,
     description:
-      'Simple light-themed login with animated JOOD interlocking rings header and Microsoft account sign-in.',
+      'Simple light-themed login with animated JOOD header and Microsoft account sign-in.',
   },
   {
     id: 'home',
@@ -121,7 +205,7 @@ export const SCREENS_META: ScreenMeta[] = [
     shortTitle: 'Home',
     approvedGroup: true,
     description:
-      'Clean light-themed dashboard with time-of-day JOOD logo greeting, Mall of Qatar banner, and Our Offers icon filtration (Near Me, Featured, Limited Offer, Recently Added, Most Visited, Saved) with carousel.',
+      'Clean light-themed dashboard with time-of-day JOOD logo greeting, top-right notification bell, Mall of Qatar banner, and dynamic Our Offers filtration (Near Me, Exclusive, Limited, Recently, Saved).',
   },
   {
     id: 'offer-details',
@@ -145,11 +229,18 @@ export const SCREENS_META: ScreenMeta[] = [
     description: 'Interactive Dining, Shopping, Wellness & Travel categories and privilege explorer accessible from the Categories tab.',
   },
   {
+    id: 'favorites',
+    title: 'Favorites',
+    shortTitle: 'Favorites',
+    approvedGroup: false,
+    description: 'Saved favorite merchant privileges curated by the member.',
+  },
+  {
     id: 'alerts',
     title: 'Alerts & Updates',
     shortTitle: 'Alerts',
     approvedGroup: false,
-    description: 'Member notifications and redemption updates.',
+    description: 'Member notifications and redemption updates accessible from the top-right bell.',
   },
   {
     id: 'profile',
@@ -199,7 +290,25 @@ export const OFFERS_DATA: OfferItem[] = [
     highlightMeta: 'International Partner',
     hours: '24/7 Hotel Concierge · Breakfast 6:30 AM – 10:30 AM',
     distanceLabel: 'Istanbul, Turkey (International)',
-    imageUrl: '/src/assets/images/offer_nike_store_1796291868355.jpg',
+    imageUrl: '',
+    pdfDocuments: [
+      {
+        id: 'shangrila-rates',
+        title: 'QF & Shangri-La Room Privilege Sheet.pdf',
+        titleAr: 'جدول أسعار غرف شانغريلا لقطر فاونديشن.pdf',
+        subtitle: 'Seasonal €275 Room Rates',
+        subtitleAr: 'أسعار الغرف الموسمية 275 يورو',
+        pdfUrl: 'assets/aistudio/Nike_Sample_Discount_Flyer_Landscape_8d688704.pdf',
+      },
+      {
+        id: 'shangrila-spa',
+        title: 'CHI Spa & Bosphorus Dining Benefits.pdf',
+        titleAr: 'مزايا سبا CHI والمطاعم.pdf',
+        subtitle: 'Member Dining & Wellness Guide',
+        subtitleAr: 'دليل المطاعم والعافية للأعضاء',
+        pdfUrl: 'assets/aistudio/Toyota_Discount_Flyer_2_Page_Portrait_97de8cd3.pdf',
+      },
+    ],
     scopeTag: 'international',
     rating: 4.9,
     ratingCount: 118,
@@ -234,15 +343,33 @@ export const OFFERS_DATA: OfferItem[] = [
     description: 'Special winter rates starting from QAR 500 per night including breakfast at Hilton The Pearl Hotel & Residences.',
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
-    offerType: 'Hotels & Tourism',
-    terms: 'Present your Digital JOOD card upon check-in. Valid for Qatar Foundation members.',
+    offerType: 'Local offer',
+    terms: '',
     featuredOnHome: true,
     collectionTags: ['popular', 'nearby'],
     highlightMeta: 'Hotels & Tourism',
     nearbyLabel: '4.5 km away',
     hours: '24/7 Front Desk · Check-in 3:00 PM',
     distanceLabel: '4.5 km away (~10 min drive)',
-    imageUrl: '/src/assets/images/offer_cheesecake_factory_1796291868916.jpg',
+    imageUrl: '',
+    pdfDocuments: [
+      {
+        id: 'hilton-winter-brochure',
+        title: 'QF & Hilton The Pearl Offer Details.pdf',
+        titleAr: 'تفاصيل عروض هيلتون اللؤلؤة وقطر فاونديشن.pdf',
+        subtitle: 'Winter Staycation & Breakfast Rates',
+        subtitleAr: 'أسعار الإقامة الشتوية شاملة الإفطار',
+        pdfUrl: 'assets/aistudio/Toyota_Discount_Flyer_2_Page_Portrait_97de8cd3.pdf',
+      },
+      {
+        id: 'hilton-residences-guide',
+        title: 'Hilton Pearl Residences Suite Packages.pdf',
+        titleAr: 'باقات الأجنحة الفندقية هيلتون اللؤلؤة.pdf',
+        subtitle: 'Long-Stay & Family Suites',
+        subtitleAr: 'باقات الإقامة الطويلة والعائلية',
+        pdfUrl: 'assets/aistudio/Nike_Sample_Discount_Flyer_Landscape_8d688704.pdf',
+      },
+    ],
     scopeTag: 'both',
     rating: 4.5,
     ratingCount: 42,
@@ -305,8 +432,34 @@ export const OFFERS_DATA: OfferItem[] = [
     nearbyLabel: '2.8 km away',
     hours: 'Sat–Thu 8:00 AM – 9:00 PM · Fri 4:00 PM – 9:00 PM',
     distanceLabel: '2.8 km away (~8 min drive)',
-    imageUrl: '/src/assets/images/offer_fnac_qatar_1796291868302.jpg',
+    imageUrl: '',
     pdfUrl: 'assets/aistudio/Toyota_Discount_Flyer_2_Page_Portrait_97de8cd3.pdf',
+    pdfDocuments: [
+      {
+        id: 'toyota-fj-flyer',
+        title: 'Land Cruiser FJ 2027 Offer Flyer.pdf',
+        titleAr: 'نشرة عرض لاندكروزر FJ 2027.pdf',
+        subtitle: '0% Profit Rate Breakdown',
+        subtitleAr: 'تفاصيل عرض 0% مرابحة',
+        pdfUrl: 'assets/aistudio/Toyota_Discount_Flyer_2_Page_Portrait_97de8cd3.pdf',
+      },
+      {
+        id: 'toyota-fleet-pricing',
+        title: 'QF Staff Full Model Lineup & Pricing.pdf',
+        titleAr: 'أسعار جميع موديلات تويوتا لأعضاء QF.pdf',
+        subtitle: 'SUV & Sedan Monthly Rates',
+        subtitleAr: 'الأسعار الشهرية لجميع الفئات',
+        pdfUrl: 'assets/aistudio/Nike_Sample_Discount_Flyer_Landscape_8d688704.pdf',
+      },
+      {
+        id: 'toyota-service-pkg',
+        title: 'Service & Warranty Package Guide.pdf',
+        titleAr: 'دليل باقة الصيانة والضمان.pdf',
+        subtitle: 'Showroom & Maintenance Terms',
+        subtitleAr: 'تفاصيل الضمان والمعرض',
+        pdfUrl: 'assets/aistudio/Toyota_Discount_Flyer_2_Page_Portrait_97de8cd3.pdf',
+      },
+    ],
     scopeTag: 'local',
     rating: 4.7,
     ratingCount: 86,
@@ -490,7 +643,7 @@ export const OFFERS_DATA: OfferItem[] = [
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
     offerType: 'Local offer',
-    terms: 'One redemption per member per day at participating Doha branches.',
+    terms: '',
     collectionTags: ['limited', 'recent', 'nearby'],
     highlightMeta: 'Ends Sunday',
     nearbyLabel: '2.4 km away',
@@ -662,7 +815,7 @@ export const OFFERS_DATA: OfferItem[] = [
     validTill: '31 Dec 2026',
     daysLeft: '52 days',
     offerType: 'Local offer',
-    terms: 'Present your Digital JOOD card at the counter before ordering.',
+    terms: '',
     collectionTags: ['nearby', 'popular', 'limited'],
     highlightMeta: '0.8 km away',
     nearbyLabel: '0.8 km away',
@@ -811,7 +964,7 @@ const AR_OFFERS_MAP: Record<
     validTill: string;
     daysLeft: string;
     offerType: string;
-    terms: string;
+    terms?: string;
     highlightMeta?: string;
     nearbyLabel?: string;
   }
@@ -885,7 +1038,7 @@ const AR_OFFERS_MAP: Record<
     validTill: '31 ديسمبر 2026',
     daysLeft: '52 يوماً',
     offerType: 'عرض محلي',
-    terms: 'استخدام واحد يومياً للعضو في الفروع المشاركة بالدوحة.',
+    terms: '',
     highlightMeta: 'ينتهي الأحد',
     nearbyLabel: 'على بُعد 2.4 كم',
   },
@@ -943,7 +1096,7 @@ const AR_OFFERS_MAP: Record<
     validTill: '31 ديسمبر 2026',
     daysLeft: '52 يوماً',
     offerType: 'عرض محلي',
-    terms: 'أبرز بطاقة جود الرقمية عند المحاسبة قبل إتمام الطلب.',
+    terms: '',
     highlightMeta: 'على بُعد 0.8 كم',
     nearbyLabel: 'على بُعد 0.8 كم',
   },
@@ -1060,6 +1213,32 @@ export const getLocalizedBranches = (offer: OfferItem, lang: 'en' | 'ar'): Offer
   }));
 };
 
+export const getLocalizedDocuments = (
+  offer: OfferItem,
+  lang: 'en' | 'ar'
+): OfferDocument[] => {
+  if (offer.pdfDocuments && offer.pdfDocuments.length > 0) {
+    return offer.pdfDocuments.map((doc) => ({
+      ...doc,
+      title: lang === 'ar' && doc.titleAr ? doc.titleAr : doc.title,
+      subtitle: lang === 'ar' && doc.subtitleAr ? doc.subtitleAr : doc.subtitle,
+    }));
+  }
+  const singlePdfUrl =
+    offer.pdfUrl || 'assets/aistudio/Toyota_Discount_Flyer_2_Page_Portrait_97de8cd3.pdf';
+  return [
+    {
+      id: `${offer.id}-brochure`,
+      title:
+        lang === 'ar'
+          ? `كتيب عرض ${offer.brand}.pdf`
+          : `QF & ${offer.brand} Offer Details.pdf`,
+      subtitle: lang === 'ar' ? 'كتيب العرض الرسمي' : 'Official Offer Brochure',
+      pdfUrl: singlePdfUrl,
+    },
+  ];
+};
+
 export const getLocalizedAlert = (alert: AlertItem, lang: 'en' | 'ar'): AlertItem => {
   if (lang === 'en') return alert;
   const ar = AR_ALERTS_MAP[alert.id];
@@ -1118,8 +1297,8 @@ export const matchClientDemoMood = (
         return {
           summary:
             lang === 'ar'
-              ? `إليك المسافات للفروع المقترحة:\n• ${lines.join('\n• ')}`
-              : `Here are the distances from you:\n• ${lines.join('\n• ')}`,
+              ? `أكيد! إليك أقرب المسافات من موقعك الحالي:\n• ${lines.join('\n• ')}\nهل تود معرفة أوقات الدوام أو الفروع الأخرى؟`
+              : `Of course! Here is how close they are to you right now:\n• ${lines.join('\n• ')}\nWould you like me to check their opening hours or how to redeem?`,
           suggestedCategory: 'All',
           matches: [],
           followUpSuggestions:
@@ -1156,8 +1335,8 @@ export const matchClientDemoMood = (
         return {
           summary:
             lang === 'ar'
-              ? `أوقات عمل الفروع:\n• ${lines.join('\n• ')}`
-              : `Here are the branch timings:\n• ${lines.join('\n• ')}`,
+              ? `يسعدني مساعدتك! هذه مواعيد العمل الحالية:\n• ${lines.join('\n• ')}\nهل يناسبك أحد هذه الأوقات؟`
+              : `Happy to check that for you! Here are today's branch timings:\n• ${lines.join('\n• ')}\nDo any of these fit your schedule?`,
           suggestedCategory: 'All',
           matches: [],
           followUpSuggestions:
@@ -1188,8 +1367,8 @@ export const matchClientDemoMood = (
         return {
           summary:
             lang === 'ar'
-              ? `طريقة الاسترداد:\n• ${lines.join('\n• ')}`
-              : `How to redeem your perk:\n• ${lines.join('\n• ')}`,
+              ? `بكل سهولة! فقط أبرز بطاقة جود الرقمية عند الكاشير:\n• ${lines.join('\n• ')}`
+              : `It's super easy! Just show your JOOD Digital Card at checkout:\n• ${lines.join('\n• ')}`,
           suggestedCategory: 'All',
           matches: [],
           followUpSuggestions:
@@ -1208,7 +1387,6 @@ export const matchClientDemoMood = (
       'tired',
       'exhausted',
       'overwhelmed',
-      'mood',
       'توتر',
       'متوتر',
       'تعبان',
@@ -1220,7 +1398,7 @@ export const matchClientDemoMood = (
     return lang === 'ar'
       ? {
           summary:
-            'هل تشعر بالتوتر؟ كوب قهوة دافئ سيجعلك في مزاج أفضل — إلى جانب خصم سبا للاسترخاء القريب منك.',
+            'أهلاً بك، أتفهم شعورك تماماً بعد يوم طويل. ما رأيك بكوب قهوة دافئ أو جلسة استرخاء سبا قريبة لتجديد طاقتك؟ إليك أنسب الاختيارات لك الآن.',
           suggestedCategory: 'Dining',
           matches: [
             {
@@ -1240,7 +1418,7 @@ export const matchClientDemoMood = (
         }
       : {
           summary:
-            'Feeling stressed? A warm coffee will lift your mood — plus calming spa savings are ready for you.',
+            "I hear you — long days happen, and you deserve a break! A warm coffee or a calm spa session can really lift your spirits. Here are my favorite picks for you right now — would you prefer coffee or wellness?",
           suggestedCategory: 'Dining',
           matches: [
             {
@@ -1266,19 +1444,16 @@ export const matchClientDemoMood = (
       'icecream',
       'gelato',
       'sundae',
-      'sweet',
-      'dessert',
       'آيس كريم',
       'ايس كريم',
       'بوظة',
       'مثلجات',
-      'حلى',
     ])
   ) {
     return lang === 'ar'
       ? {
           summary:
-            'تشتهي آيس كريم منعش؟ إليك أقرب عروض الآيس كريم والحلويات المتاحة لك الآن.',
+            'اختيار رائع! الآيس كريم المنعش مثالي لتحسين المزاج فوراً. إليك أقرب عروض الآيس كريم والحلويات المتاحة لك الآن — أي واحد تفضل؟',
           suggestedCategory: 'Dining',
           matches: [
             {
@@ -1298,7 +1473,7 @@ export const matchClientDemoMood = (
         }
       : {
           summary:
-            'Craving ice cream? Here are the closest ice cream and chilled dessert offers near you right now.',
+            'Ooh, great choice! A sweet treat always brightens the day. Here are the closest ice cream and dessert perks near you — which spot sounds best?',
           suggestedCategory: 'Dining',
           matches: [
             {
@@ -1319,23 +1494,14 @@ export const matchClientDemoMood = (
   }
 
   if (
-    hasAny([
-      'shop',
-      'shopping',
-      'villaggio',
-      'mall',
-      'fashion',
-      'retail',
-      'تسوق',
-      'فيلاجيو',
-      'مول',
-      'شراء',
-    ])
+    q === 'shopping' ||
+    q === 'تسوق' ||
+    hasAny(['villaggio', 'فيلاجيو'])
   ) {
     return lang === 'ar'
       ? {
           summary:
-            'أنت قريب جداً من فيلاجيو مول — على بُعد 2.5 كم فقط! إليك عروض التسوق في فيلاجيو والمولات القريبة.',
+            'توقيت ممتاز! أنت على بُعد 2.5 كم فقط من فيلاجيو مول. جهزت لك أفضل عروض التسوق والقهوة القريبة — هل تبحث عن أزياء أم استراحة؟',
           suggestedCategory: 'Shopping',
           matches: [
             {
@@ -1355,7 +1521,7 @@ export const matchClientDemoMood = (
         }
       : {
           summary:
-            "You're very near to Villaggio Mall — only 2.5 km away! Here are your top shopping privileges nearby.",
+            "Good news — you're only 2.5 km away from Villaggio Mall! Here are your best nearby shopping and coffee privileges. Looking for fashion, sportswear, or a quick coffee break?",
           suggestedCategory: 'Shopping',
           matches: [
             {
@@ -1375,10 +1541,13 @@ export const matchClientDemoMood = (
         };
   }
 
-  if (hasAny(['spa', 'wellness', 'relax', 'massage', 'سبا', 'استرخاء', 'عافية'])) {
+  if (
+    q === 'luxury spa and wellness discounts' ||
+    q === 'خصومات السبا والعافية والاسترخاء'
+  ) {
     return lang === 'ar'
       ? {
-          summary: 'تحتاج إلى بعض الراحة؟ إليك أفضل عروض السبا والعافية والاستجمام لأعضاء جود.',
+          summary: 'تستحق لحظة هدوء وراحة بال! هذه أفضل عروض السبا والعافية لأعضاء جود — هل تفضل منتجع زلال أم إقامة في اللؤلؤة؟',
           suggestedCategory: 'Wellness',
           matches: [
             {
@@ -1393,7 +1562,7 @@ export const matchClientDemoMood = (
           followUpSuggestions: ['كم يبعد المنتجع؟', 'ما هي ساعات العمل؟', 'كيف أستخدم العرض؟'],
         }
       : {
-          summary: 'Ready to unwind? Here are your top spa & relaxation privileges as a JOOD member.',
+          summary: 'You definitely deserve some peaceful self-care! Here are your top spa and wellness escapes — would you like a day pass or a weekend staycation?',
           suggestedCategory: 'Wellness',
           matches: [
             {

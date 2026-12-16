@@ -20,6 +20,17 @@ const ai = new GoogleGenAI({
   },
 });
 
+// Dedicated v1beta client for Gemini transcription & Text-to-Speech models
+const audioAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: 'v1beta',
+  httpOptions: {
+    headers: {
+      'User-Agent': 'aistudio-build',
+    },
+  },
+});
+
 interface AiMatchItem {
   offerId: string;
   reason: string;
@@ -30,17 +41,85 @@ interface AiSearchResponsePayload {
   suggestedCategory: 'All' | 'Dining' | 'Shopping' | 'Wellness' | 'Travel';
   matches: AiMatchItem[];
   followUpSuggestions: string[];
+  isMissedOffer: boolean;
+  missedOfferTopic: string;
+}
+
+export interface MissedOfferQueryRecord {
+  id: string;
+  query: string;
+  topic: string;
+  category: string;
+  language: 'en' | 'ar';
+  memberName: string;
+  count: number;
+  lastAskedAt: string;
+}
+
+export interface AiFeedbackRecord {
+  id: string;
+  moodOutcome: 'much_better' | 'little_better' | 'same';
+  rating: number;
+  tags: string[];
+  comment: string;
+  messageCount: number;
+  language: 'en' | 'ar';
+  createdAt: string;
+}
+
+const missedOfferQueriesStore: MissedOfferQueryRecord[] = [];
+const aiFeedbackStore: AiFeedbackRecord[] = [];
+
+function recordMissedQuery(params: {
+  query: string;
+  topic?: string;
+  category?: string;
+  language?: 'en' | 'ar';
+  memberName?: string;
+}): MissedOfferQueryRecord {
+  const cleanQuery = params.query.trim();
+  const cleanTopic = (params.topic || cleanQuery).trim().slice(0, 80);
+  const normKey = cleanTopic.toLowerCase();
+  const existing = missedOfferQueriesStore.find(
+    (item) => item.topic.toLowerCase() === normKey || item.query.toLowerCase() === cleanQuery.toLowerCase()
+  );
+  const nowIso = new Date().toISOString();
+  if (existing) {
+    existing.count += 1;
+    existing.lastAskedAt = nowIso;
+    existing.query = cleanQuery;
+    return existing;
+  }
+  const entry: MissedOfferQueryRecord = {
+    id: `mq-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    query: cleanQuery,
+    topic: cleanTopic,
+    category: params.category || 'General',
+    language: params.language === 'ar' ? 'ar' : 'en',
+    memberName: params.memberName || 'JOOD Member',
+    count: 1,
+    lastAskedAt: nowIso,
+  };
+  missedOfferQueriesStore.unshift(entry);
+  if (missedOfferQueriesStore.length > 100) {
+    missedOfferQueriesStore.pop();
+  }
+  return entry;
 }
 
 async function startServer() {
   const app = express();
   const httpServer = http.createServer(app);
-  app.use(express.json());
+  app.use(express.json({ limit: '10mb' }));
 
   app.post('/api/ai-jood/search', async (req, res) => {
     try {
       const rawQuery = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
       const language = req.body?.language === 'ar' ? 'ar' : 'en';
+      const memberName =
+        typeof req.body?.memberName === 'string' && req.body.memberName.trim()
+          ? req.body.memberName.trim()
+          : 'Member';
       const savedIds = Array.isArray(req.body?.savedIds)
         ? (req.body.savedIds.filter((id: unknown) => typeof id === 'string') as string[])
         : [];
@@ -48,15 +127,15 @@ async function startServer() {
         ? (req.body.contextOfferIds.filter((id: unknown) => typeof id === 'string') as string[])
         : [];
       const chatHistory = Array.isArray(req.body?.chatHistory)
-        ? (req.body.chatHistory.slice(-6) as { role: string; text: string }[])
+        ? (req.body.chatHistory.slice(-10) as { role: string; text: string }[])
         : [];
 
-      if (!rawQuery || rawQuery.length > 280) {
+      if (!rawQuery || rawQuery.length > 400) {
         return res.status(400).json({
           error:
             language === 'ar'
-              ? 'يرجى كتابة سؤال واضح لا يتجاوز 280 حرفاً.'
-              : 'Please enter a search prompt under 280 characters.',
+              ? 'يرجى كتابة رسالة واضحة لا تتجاوز 400 حرف.'
+              : 'Please enter a message under 400 characters.',
         });
       }
 
@@ -91,79 +170,108 @@ async function startServer() {
         };
       });
 
-      const requestConfig = {
-        systemInstruction:
-          language === 'ar'
-            ? 'أنت مساعد جود الذكي (AI JOOD) لبرنامج امتيازات مؤسسة قطر. قد يطلب المستخدم توصية حسب مزاجه، ثم يسأل أسئلة متابعة مباشرة مثل: كم يبعد المتجر؟ أو ما هي الفروع المتاحة؟ أو ما هي ساعات العمل؟. استخدم بيانات branchCount و branches و distance و openingHours و terms من availableOffers للإجابة بدقة واختصار. إذا طلب عروضاً جديدة فاختر أفضل العروض المطابقة باستخدام معرفاتها الدقيقة (id)، واقترح 2 إلى 3 أسئلة متابعة قصيرة.'
-            : 'You are AI JOOD, a simple conversational privilege concierge for Qatar Foundation members. A user may first ask by mood/need (e.g. stressed, coffee, shopping), and then ask natural follow-up questions like "how far is the shop?", "which branches are available?", "what is the branch timing?", or "how do I redeem?". If asking about activeContextOfferIds (distance, branches, opening hours, or redemption terms), answer directly and concisely in summary using exact branchCount, branches, distance, openingHours, location, and terms from availableOffers (leaving matches empty if no new offers are requested). When recommending offers, pick strictly from availableOffers using exact id values. Always provide 2-3 helpful short followUpSuggestions.',
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            summary: {
-              type: Type.STRING,
-              description: 'Concise conversational answer or summary (1-3 short sentences or bullet lines).',
-            },
-            suggestedCategory: {
-              type: Type.STRING,
-              description: 'One of: All, Dining, Shopping, Wellness, Travel.',
-            },
-            matches: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  offerId: {
-                    type: Type.STRING,
-                    description: 'Exact offer id from availableOffers.',
-                  },
-                  reason: {
-                    type: Type.STRING,
-                    description: 'Short 3 to 7 word explanation why this offer matches.',
-                  },
+      const systemInstruction =
+        language === 'ar'
+          ? `أنتِ "جود" (AI JOOD)، مساعدة ذكية ودودة ومتعاطفة لبرنامج امتيازات مؤسسة قطر (للموظف/العضو: ${memberName}).
+تحدثي بأسلوب حواري طبيعي دافئ ومباشر كأنك رفيقة ذكية في الدوحة:
+1) في التحيات والدردشة العامة (مثل: مرحباً، شكراً، كيف حالك، ساعديني) ردي بلطف ودفء واسألي كيف تشعر اليوم أو ما الذي تبحث عنه (isMissedOffer: false، matches: []).
+2) عند التعبير عن المزاج أو الرغبة في عرض أو منتج أو مكان: تفاعلي مع مشاعر العضو أولاً بجملة دافئة ثم رشّحي أفضل العروض من availableOffers باستخدام معرفاتها الدقيقة (id)، واسألي سؤال متابعة طبيعي.
+3) عند أسئلة المتابعة عن العروض المعروضة (مثل المسافة، الفروع، الساعات، الشروط، المقارنة): أجيبي بمحادثة سلسة من بيانات availableOffers و activeContextOfferIds (matches: [] إذا لم يطلب عروضاً جديدة).
+4) مهم جداً — تتبع العروض غير المتوفرة (isMissedOffer): إذا طلب العضو علامة تجارية أو خدمة أو فئة محددة غير موجودة في availableOffers (مثل: ستاربكس، سينما، سيفورا، كارفور، جيم، أوبر، إلخ)، فلا تختلقي عرضاً غير موجود! اجعلي isMissedOffer: true واكتبي اسم الطلب المختصر في missedOfferTopic، وضعي matches: [] (أو اقترحي بديلاً قريباً فقط إذا كان مناسباً بوضوح مع التوضيح)، وأخبري العضو بلطف أن هذا العرض غير متوفر حالياً في جود وتم تسجيله لفريق العروض لتوفيره مستقبلاً.
+5) قدّمي دائماً 2 إلى 3 اقتراحات متابعة قصيرة وطبيعية في followUpSuggestions.`
+          : `You are JOOD (AI JOOD), a warm, witty, empathetic Arabic-female privilege concierge for Qatar Foundation members (speaking with ${memberName}).
+Be genuinely conversational, natural, and responsive like a thoughtful human concierge:
+1) For greetings, small talk, or thank-yous (e.g., "Hi", "Thanks", "What can you do?"), reply warmly in a natural 1-2 sentence chat tone and gently ask about their mood or plans today (set isMissedOffer: false, matches: []).
+2) When the member shares a mood, craving, or plan, acknowledge how they feel first in a warm conversational sentence, recommend up to 3 best matching privileges strictly from availableOffers (exact id), and ask a natural follow-up question.
+3) For follow-ups about activeContextOfferIds (distance, branches, hours, comparison, family suitability, redemption), answer conversationally and concisely using exact details from availableOffers (set matches: [] unless new offers are needed).
+4) CRITICAL — Missed Offer Tracking (isMissedOffer): If the member asks for a specific brand, store, cuisine, or perk that is NOT present in availableOffers (for example: Starbucks, cinema tickets, Carrefour, Sephora, gym membership, Uber, etc.), NEVER invent a deal! Set isMissedOffer: true, set missedOfferTopic to a concise 1-4 word label (e.g. "Starbucks", "Cinema Tickets", "Gym Membership"), leave matches: [] (unless there is a very close direct substitute you mention gently while clarifying the requested one is missing), and let them know warmly that it's not on JOOD yet and you've logged their request for the JOOD Offers team.
+5) Always provide 2-3 short, natural conversational followUpSuggestions.`;
+
+      const responseSchema = {
+        type: 'object',
+        properties: {
+          summary: {
+            type: 'string',
+            description: 'Warm, natural conversational response (1-3 sentences).',
+          },
+          suggestedCategory: {
+            type: 'string',
+            description: 'One of: All, Dining, Shopping, Wellness, Travel.',
+          },
+          isMissedOffer: {
+            type: 'boolean',
+            description:
+              'True ONLY when the user requested a specific brand, perk, or offer category that is unavailable in availableOffers.',
+          },
+          missedOfferTopic: {
+            type: 'string',
+            description:
+              'Short 1-4 word label for the missing offer/brand requested (empty string if isMissedOffer is false).',
+          },
+          matches: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                offerId: {
+                  type: 'string',
+                  description: 'Exact offer id from availableOffers.',
+                },
+                reason: {
+                  type: 'string',
+                  description: 'Short 3 to 7 word reason why this offer matches.',
                 },
               },
-            },
-            followUpSuggestions: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.STRING,
-              },
-              description: 'Up to 3 short natural-language follow-up questions.',
+              required: ['offerId', 'reason'],
             },
           },
+          followUpSuggestions: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Up to 3 short natural conversational follow-up prompts.',
+          },
         },
+        required: ['summary', 'suggestedCategory', 'isMissedOffer', 'missedOfferTopic', 'matches', 'followUpSuggestions'],
       };
 
       const contentsPayload = JSON.stringify({
         userQuery: rawQuery,
         preferredLanguage: language,
+        memberName,
         activeContextOfferIds: contextOfferIds,
         recentConversation: chatHistory,
         availableOffers: catalogContext,
       });
 
-      let response;
+      let interaction;
       try {
-        response = await ai.models.generateContent({
+        interaction = await ai.interactions.create({
           model: 'gemini-4-hydrogen',
-          contents: contentsPayload,
-          config: {
-            ...requestConfig,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          input: contentsPayload,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: 'low' },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: responseSchema,
           },
+          store: false,
         });
       } catch (primaryErr) {
         const errText = primaryErr instanceof Error ? primaryErr.message : '';
         if (errText.includes('503') || errText.includes('UNAVAILABLE') || errText.includes('high demand')) {
           await new Promise((resolve) => setTimeout(resolve, 350));
-          response = await ai.models.generateContent({
-            model: 'gemini-3.1-flash-lite',
-            contents: contentsPayload,
-            config: {
-              ...requestConfig,
-              thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          interaction = await ai.interactions.create({
+            model: 'gemini-3.5-flash-lite',
+            input: contentsPayload,
+            system_instruction: systemInstruction,
+            generation_config: { thinking_level: 'minimal' },
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: responseSchema,
             },
+            store: false,
           });
         } else {
           throw primaryErr;
@@ -172,7 +280,7 @@ async function startServer() {
 
       const validIds = new Set(OFFERS_DATA.map((o) => o.id));
       const allowedCategories = new Set(['All', 'Dining', 'Shopping', 'Wellness', 'Travel']);
-      const parsed = JSON.parse((response.text ?? '{}').trim()) as Partial<AiSearchResponsePayload>;
+      const parsed = JSON.parse((interaction.output_text ?? '{}').trim()) as Partial<AiSearchResponsePayload>;
 
       const cleanMatches: AiMatchItem[] = Array.isArray(parsed.matches)
         ? parsed.matches
@@ -192,6 +300,20 @@ async function startServer() {
           ? (parsed.suggestedCategory as AiSearchResponsePayload['suggestedCategory'])
           : 'All';
 
+      const isMissedOffer = Boolean(parsed.isMissedOffer);
+      const missedOfferTopic =
+        typeof parsed.missedOfferTopic === 'string' ? parsed.missedOfferTopic.trim() : '';
+
+      if (isMissedOffer) {
+        recordMissedQuery({
+          query: rawQuery,
+          topic: missedOfferTopic || rawQuery,
+          category: suggestedCategory,
+          language,
+          memberName,
+        });
+      }
+
       const payload: AiSearchResponsePayload = {
         summary:
           typeof parsed.summary === 'string' && parsed.summary.trim()
@@ -206,6 +328,8 @@ async function startServer() {
               .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
               .slice(0, 3)
           : [],
+        isMissedOffer,
+        missedOfferTopic,
       };
 
       return res.json(payload);
@@ -236,6 +360,159 @@ async function startServer() {
 
       return res.status(503).json({ error: cleanMessage });
     }
+  });
+
+  app.post('/api/ai-jood/transcribe', async (req, res) => {
+    try {
+      const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
+      const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : 'audio/webm';
+      const language = req.body?.language === 'ar' ? 'ar' : 'en';
+
+      if (!audioBase64) {
+        return res.status(400).json({
+          error: language === 'ar' ? 'لم يتم استلام مقطع صوتي.' : 'No audio recording received.',
+        });
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(500).json({ error: 'GEMINI_API_KEY is not configured.' });
+      }
+
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.5-transcribe',
+        input: [
+          {
+            type: 'audio',
+            data: audioBase64,
+            mime_type: mimeType,
+          },
+          {
+            type: 'text',
+            text:
+              language === 'ar'
+                ? 'اكتب النص المنطوق في هذا التسجيل الصوتي بدقة وبدون تعليقات إضافية.'
+                : 'Transcribe the spoken words accurately in the speaker language with no extra commentary.',
+          },
+        ],
+        store: false,
+      });
+
+      const transcript = (interaction.output_text ?? '').trim();
+      return res.json({ transcript });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Transcription failed.';
+      return res.status(503).json({ error: msg });
+    }
+  });
+
+  app.post('/api/ai-jood/tts', async (req, res) => {
+    try {
+      const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+      const language = req.body?.language === 'ar' ? 'ar' : 'en';
+
+      if (!text || text.length > 1000) {
+        return res.status(400).json({ error: 'Invalid TTS text length.' });
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(500).json({ error: 'GEMINI_API_KEY is not configured.' });
+      }
+
+      const cleanSpokenText = text.replace(/[•★]/g, '').replace(/\n+/g, '. ').trim();
+
+      const interaction = await audioAi.interactions.create({
+        model: 'gemini-3.8-flash-lite-tts',
+        input: [
+          {
+            type: 'text',
+            text: cleanSpokenText,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style:
+                  language === 'ar'
+                    ? 'Warm, friendly, calm Arabic female concierge voice'
+                    : 'Warm, friendly, articulate female concierge voice',
+              },
+            ],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [{ voice: 'Kore' }],
+        },
+        store: false,
+      });
+
+      const audioData = interaction.output_audio?.data;
+      if (!audioData) {
+        return res.status(502).json({ error: 'No audio returned from speech synthesizer.' });
+      }
+
+      return res.json({
+        audioBase64: audioData,
+        mimeType: interaction.output_audio?.mime_type || 'audio/wav',
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Speech synthesis failed.';
+      return res.status(503).json({ error: msg });
+    }
+  });
+
+  app.get('/api/ai-jood/missed-queries', (_req, res) => {
+    return res.json({ queries: missedOfferQueriesStore });
+  });
+
+  app.post('/api/ai-jood/missed-queries', (req, res) => {
+    const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+    const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : query;
+    const category = typeof req.body?.category === 'string' ? req.body.category.trim() : 'General';
+    const language = req.body?.language === 'ar' ? 'ar' : 'en';
+    const memberName =
+      typeof req.body?.memberName === 'string' ? req.body.memberName.trim() : 'JOOD Member';
+
+    if (!query) {
+      return res.status(400).json({ error: 'Query is required.' });
+    }
+
+    const record = recordMissedQuery({ query, topic, category, language, memberName });
+    return res.json({ record, queries: missedOfferQueriesStore });
+  });
+
+  app.post('/api/ai-jood/feedback', (req, res) => {
+    const moodOutcome =
+      req.body?.moodOutcome === 'much_better' ||
+      req.body?.moodOutcome === 'little_better' ||
+      req.body?.moodOutcome === 'same'
+        ? req.body.moodOutcome
+        : 'little_better';
+    const rating =
+      typeof req.body?.rating === 'number' && req.body.rating >= 1 && req.body.rating <= 5
+        ? Math.round(req.body.rating)
+        : 5;
+    const tags = Array.isArray(req.body?.tags)
+      ? (req.body.tags.filter((t: unknown) => typeof t === 'string') as string[]).slice(0, 6)
+      : [];
+    const comment = typeof req.body?.comment === 'string' ? req.body.comment.trim().slice(0, 300) : '';
+    const messageCount = typeof req.body?.messageCount === 'number' ? req.body.messageCount : 0;
+    const language = req.body?.language === 'ar' ? 'ar' : 'en';
+
+    const record: AiFeedbackRecord = {
+      id: `fb-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      moodOutcome,
+      rating,
+      tags,
+      comment,
+      messageCount,
+      language,
+      createdAt: new Date().toISOString(),
+    };
+    aiFeedbackStore.unshift(record);
+    if (aiFeedbackStore.length > 100) {
+      aiFeedbackStore.pop();
+    }
+
+    return res.json({ ok: true, record });
   });
 
   app.post('/api/ai-jood/compose-email', async (req, res) => {
@@ -345,7 +622,7 @@ ${memberName}`,
         if (errText.includes('503') || errText.includes('UNAVAILABLE') || errText.includes('high demand')) {
           await new Promise((resolve) => setTimeout(resolve, 350));
           response = await ai.models.generateContent({
-            model: 'gemini-3.1-flash-lite',
+            model: 'gemini-3.5-flash-lite',
             contents: contentsPayload,
             config: {
               ...composeConfig,
@@ -365,7 +642,6 @@ ${memberName}`,
       const subject = typeof parsed.subject === 'string' ? parsed.subject.trim() : '';
       let body = typeof parsed.body === 'string' ? parsed.body.trim() : '';
 
-      // Guarantee crisp paragraph & signature line breaks if model returned single-line text
       if (body && !body.includes('\n')) {
         body = body
           .replace(/^(Dear [^,]+,|Hello [^,]+,|مرحباً[^،,]*[،,])\s+/i, '$1\n\n')
