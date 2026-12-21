@@ -19,7 +19,13 @@ import {
   getLocalizedOffer,
   matchClientDemoMood,
 } from '../data/joodData';
-import { SubCategoryVendor, getVendorsForSubSubCategory } from '../data/subCategoryVendors';
+import {
+  SubCategoryVendor,
+  getFavoriteVendorCards,
+  getHomeVendorsForTab,
+  getVendorFavoriteKey,
+  getVendorsForSubSubCategory,
+} from '../data/subCategoryVendors';
 import {
   AnimatedLightLoginHeader,
   AnimatedLightSplashContent,
@@ -151,7 +157,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     vendor: SubCategoryVendor;
     subLabel: string;
     subSubLabel?: string;
+    fromScreen?: 'home' | 'offers' | 'favorites';
   } | null>(null);
+  const [favoritesCategoryFilter, setFavoritesCategoryFilter] = useState<string>('All');
   const [vendorHeroSlide, setVendorHeroSlide] = useState(0);
   const [showVendorLocations, setShowVendorLocations] = useState(false);
   const [showVendorInfoPanel, setShowVendorInfoPanel] = useState(false);
@@ -161,7 +169,16 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     'nike-store',
     'cheesecake-factory',
   ]);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(['nike-store']);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([
+    'vendor-divalounge',
+    'vendor-four-seasons-spa',
+    'arabica-doha',
+    'caribou-coffee',
+    'nike-store',
+    'vendor-ec-golf',
+    'hilton-the-pearl',
+    'toyota-vehicles',
+  ]);
   const [userRatings, setUserRatings] = useState<Record<string, number>>({});
   const [userRatingComments, setUserRatingComments] = useState<Record<string, string>>({});
   const [draftRatingStars, setDraftRatingStars] = useState<Record<string, number>>({});
@@ -173,7 +190,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const livePopupIndexRef = useRef(0);
   const autoPoppedOnAlertsRef = useRef(false);
   const livePopupTimerRef = useRef<number | null>(null);
-  const [homeOfferTab, setHomeOfferTab] = useState<string>('exclusive');
+  const homeVendorsScrollRef = useRef<HTMLDivElement | null>(null);
+  const homeVendorsDragRef = useRef({
+    active: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  });
+  const [homeOfferTab, setHomeOfferTab] = useState<string>('near-me');
   const [catalogCollection, setCatalogCollection] = useState<string>('all');
   const [catalogView, setCatalogView] = useState<'cards' | 'list'>('cards');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -1419,7 +1443,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onNavigate(item.id)}
+                onClick={() => {
+                  setSelectedVendor(null);
+                  onNavigate(item.id);
+                }}
                 className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl transition-all ${
                   active
                     ? 'bg-[#154894] text-white shadow-sm shadow-[#154894]/25'
@@ -1475,7 +1502,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onNavigate(item.id)}
+                onClick={() => {
+                  setSelectedVendor(null);
+                  onNavigate(item.id);
+                }}
                 className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl transition-all ${
                   active
                     ? 'bg-[#154894] text-white shadow-sm shadow-[#154894]/25'
@@ -2496,6 +2526,257 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     }
   };
 
+  const orderedMainCategories = [
+    'Automotive',
+    'Beauty and SPA',
+    'Education',
+    'Fashion',
+    'Health',
+    'Hotels and Tourism',
+    'Households',
+    'Restaurants and Cafes',
+    'Shipping and Cargo',
+    'Sports and Entertainment',
+    'Others',
+  ]
+    .map((id) => categoryTiles.find((c) => c.id === id))
+    .filter((c): c is (typeof categoryTiles)[number] => Boolean(c));
+
+  const allCategoryNavItems = [
+    {
+      id: 'All',
+      label: isAr ? 'الكل' : 'All',
+      badgeColor: '#0B4393',
+    },
+    ...orderedMainCategories.map((c) => ({
+      id: c.id,
+      label: getCategoryShortLabel(c.id, c.label, isAr),
+      badgeColor: c.badgeColor,
+    })),
+  ];
+
+  const renderLogoShowcaseVendorCard = (
+    vendor: SubCategoryVendor,
+    options: {
+      subLabel: string;
+      fromScreen: 'home' | 'favorites';
+      layoutMode: 'carousel' | 'grid';
+      favKey?: string;
+    }
+  ) => {
+    const resolvedFavKey = options.favKey ?? getVendorFavoriteKey(vendor);
+    const isFav = favoriteIds.includes(resolvedFavKey);
+    const hasLogoImage = Boolean(vendor.logoImage);
+    const isDarkLogoStage = hasLogoImage ? Boolean(vendor.logoTileBg) : true;
+    const isGrid = options.layoutMode === 'grid';
+    const formattedDist = Number.isInteger(vendor.distanceKm)
+      ? `${vendor.distanceKm} km`
+      : `${vendor.distanceKm.toFixed(1)} km`;
+
+    const openVendor = () => {
+      setVendorHeroSlide(0);
+      setShowVendorLocations(false);
+      setShowVendorInfoPanel(false);
+      setSelectedVendor({
+        vendor,
+        subLabel: options.subLabel,
+        fromScreen: options.fromScreen,
+      });
+      onNavigate('offers');
+    };
+
+    return (
+      <div
+        key={`${options.fromScreen}-${vendor.id}`}
+        role="button"
+        tabIndex={0}
+        onClick={openVendor}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openVendor();
+          }
+        }}
+        className={`group flex cursor-pointer flex-col overflow-hidden rounded-[18px] border transition-all duration-200 active:scale-[0.98] ${
+          isGrid ? 'w-full' : 'w-[calc(46.5%-3px)] min-w-[152px] shrink-0 snap-start'
+        } ${
+          isDark
+            ? 'border-white/12 bg-[#0F2450]/85 shadow-[0_6px_14px_-8px_rgba(2,6,23,0.55)] hover:border-white/25'
+            : 'border-[#E3EAF4] bg-white shadow-[0_6px_14px_-8px_rgba(8,43,107,0.14)] hover:border-[#C5D5EC] hover:shadow-[0_10px_18px_-8px_rgba(21,72,148,0.2)]'
+        }`}
+      >
+        {/* Logo-as-Background Brand Showcase Stage */}
+        <div
+          className={`relative flex w-full shrink-0 items-center justify-center overflow-hidden border-b px-2.5 pt-3.5 pb-1 ${
+            isGrid ? 'h-[58px]' : 'h-[62px]'
+          } ${
+            isDarkLogoStage
+              ? 'border-white/10'
+              : isDark
+                ? 'border-white/10'
+                : 'border-[#EEF2F7]'
+          }`}
+          style={
+            hasLogoImage
+              ? vendor.logoTileBg
+                ? { backgroundColor: vendor.logoTileBg }
+                : {
+                    background: `radial-gradient(circle at 50% 58%, #FFFFFF 42%, ${vendor.badgeColor}18 100%)`,
+                  }
+              : {
+                  background: `linear-gradient(135deg, ${vendor.badgeColor} 0%, ${vendor.badgeColor}DD 58%, #082B6B 100%)`,
+                }
+          }
+        >
+          {/* Ambient Decorative Geometry / Oversized Logo Watermark */}
+          {hasLogoImage ? (
+            <>
+              {!vendor.logoTileBg ? (
+                <img
+                  src={vendor.logoImage}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-contain opacity-[0.06] blur-[1.5px]"
+                />
+              ) : null}
+              <img
+                src={vendor.logoImage}
+                alt={isAr ? vendor.nameAr : vendor.name}
+                draggable={false}
+                className={`relative z-[1] transition-transform duration-300 group-hover:scale-105 ${
+                  vendor.logoTileBg
+                    ? isGrid
+                      ? 'h-[38px] w-[38px] object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.18)]'
+                      : 'h-[42px] w-[42px] object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.18)]'
+                    : isGrid
+                      ? 'h-[33px] max-w-[78%] object-contain'
+                      : 'h-[36px] max-w-[78%] object-contain'
+                }`}
+              />
+            </>
+          ) : (
+            <>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-5 -bottom-5 h-20 w-20 rounded-full border border-white/15 bg-white/[0.06]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-5 -left-5 h-14 w-14 rounded-full bg-white/[0.08]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-1.5 -bottom-1.5 text-white opacity-[0.14] transition-transform duration-300 group-hover:scale-110"
+              >
+                {renderBrandEmblem(vendor.offerId, vendor.initials, 'h-14 w-14')}
+              </span>
+              <span className="relative z-[1] flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-white/16 text-white ring-1 ring-white/25 backdrop-blur-xs transition-transform duration-300 group-hover:scale-105">
+                {renderBrandEmblem(vendor.offerId, vendor.initials, 'h-4.5 w-4.5')}
+              </span>
+            </>
+          )}
+
+          {/* Top Row: Distance Readout + Favorite Button */}
+          <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-1 px-2 pt-1.5">
+            <span
+              className={`inline-flex items-center gap-0.5 text-[9px] font-bold ${
+                isDarkLogoStage
+                  ? 'text-white/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)]'
+                  : 'text-[#082B6B]/85'
+              }`}
+            >
+              <MapPin
+                className={`h-2.5 w-2.5 shrink-0 ${
+                  isDarkLogoStage ? 'text-white/90' : 'text-[#154894]'
+                }`}
+              />
+              <span className="font-mono-num tabular-nums">{formattedDist}</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFavorite(resolvedFavKey);
+              }}
+              aria-label={isAr ? 'إضافة إلى المفضلة' : 'Toggle favorite'}
+              className={`flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${
+                isFav
+                  ? 'bg-[#9E1F63] text-white shadow-xs'
+                  : isDarkLogoStage
+                    ? 'bg-slate-950/30 text-white backdrop-blur-xs hover:bg-slate-950/45'
+                    : 'bg-[#082B6B]/[0.06] text-[#082B6B]/75 hover:bg-[#082B6B]/[0.12]'
+              }`}
+            >
+              <Heart className={`h-2.5 w-2.5 ${isFav ? 'fill-white' : ''}`} strokeWidth={2.2} />
+            </button>
+          </div>
+        </div>
+
+        {/* Editorial Vendor Details */}
+        <div className={`flex flex-1 flex-col pt-1.5 pb-1.5 ${isGrid ? 'px-2' : 'px-2.5'}`}>
+          <p
+            className={`truncate font-extrabold tracking-[-0.01em] ${
+              isGrid ? 'text-[10.5px] leading-[1.2]' : 'text-[11px] leading-[1.2]'
+            } ${isDark ? 'text-white' : 'text-[#082B6B]'}`}
+          >
+            {isAr ? vendor.nameAr : vendor.name}
+          </p>
+
+          <p
+            className={`mt-0.5 truncate leading-[1.2] font-medium ${
+              isGrid ? 'text-[8.5px]' : 'text-[9px]'
+            } ${isDark ? 'text-slate-400' : 'text-slate-500'}`}
+          >
+            {isAr ? vendor.addressAr : vendor.address}
+          </p>
+
+          <p
+            className={`mt-1 mb-1.5 truncate leading-[1.2] font-bold ${
+              isGrid ? 'text-[9px]' : 'text-[9.5px]'
+            } ${isDark ? 'text-sky-300' : 'text-[#154894]'}`}
+          >
+            {isAr ? vendor.offerSummaryAr : vendor.offerSummary}
+          </p>
+
+          {/* Rating & Action Chevron Row */}
+          <div
+            className={`mt-auto flex items-center justify-between gap-1 border-t pt-1.5 ${
+              isDark ? 'border-white/10 text-slate-200' : 'border-slate-100 text-slate-700'
+            }`}
+          >
+            <span className="inline-flex min-w-0 items-center gap-0.5 text-[9.5px] font-bold tabular-nums">
+              <Star className="h-2.5 w-2.5 shrink-0 fill-amber-400 text-amber-400" />
+              <span>{vendor.rating.toFixed(1)}</span>
+              <span className="text-[8.5px] font-medium text-slate-400">
+                ({vendor.ratingCount})
+              </span>
+              {vendor.trending ? (
+                <TrendingUp
+                  className={`ml-0.5 h-2.5 w-2.5 shrink-0 ${
+                    isDark ? 'text-amber-300' : 'text-[#F57E25]'
+                  }`}
+                  aria-hidden="true"
+                />
+              ) : null}
+            </span>
+
+            <span
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                isDark
+                  ? 'bg-white/10 text-sky-300 group-hover:bg-[#154894] group-hover:text-white'
+                  : 'bg-[#EEF3FB] text-[#154894] group-hover:bg-[#154894] group-hover:text-white'
+              }`}
+            >
+              <ChevronRight className="h-2.5 w-2.5 rtl:rotate-180" />
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const renderHome = () => {
     return (
       <div
@@ -2696,6 +2977,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       setCategoryFilter('All');
                       setCatalogCollection(homeOfferTab);
                       setFavoritesOnly(false);
+                      setSelectedVendor(null);
                       setSearchQuery('');
                       onNavigate('offers');
                     }}
@@ -2746,252 +3028,173 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   })}
                 </div>
 
-                {/* Clean Offers List Heading under Our Offers */}
-                <div className="mt-4 flex items-center justify-between px-0.5">
-                  <h3
-                    className={`text-[13px] font-extrabold tracking-tight ${
-                      isDark ? 'text-white' : 'text-[#082B6B]'
-                    }`}
-                  >
-                    {activeHomeTabMeta
-                      ? isAr
-                        ? `العروض المتاحة · ${activeHomeTabMeta.displayLabel}`
-                        : `Available Offers · ${activeHomeTabMeta.displayLabel}`
-                      : isAr
-                        ? 'العروض المتاحة'
-                        : 'Available Offers'}
-                  </h3>
-                </div>
+                {/* Available Offers Header (Clean Single-Line, Swipe-First) */}
+                {(() => {
+                  const homeVendors = getHomeVendorsForTab(
+                    homeOfferTab,
+                    visibleOffers,
+                    isAr
+                  );
 
-                {/* Vertical Downward-Scrolling Offers Feed */}
-                <div className="mt-2.5 space-y-3">
-                  {visibleOffers.length === 0 ? (
-                    <div
-                      className={`w-full rounded-[22px] border p-6 text-center ${glassCardClass} ${
-                        isDark ? 'text-white' : ''
-                      }`}
-                    >
-                      <Bookmark
-                        className={`mx-auto h-5 w-5 ${
-                          isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'
-                        }`}
-                      />
-                      <p
-                        className={`mt-2 text-xs font-bold ${
-                          isDark ? 'text-white' : 'text-[#082B6B]'
-                        }`}
-                      >
-                        {homeOfferTab === 'saved'
-                          ? isAr
-                            ? 'لا توجد عروض محفوظة بعد'
-                            : 'No saved offers yet'
-                          : isAr
-                            ? 'لا توجد عروض متاحة حالياً'
-                            : 'No offers available right now'}
-                      </p>
-                      <p
-                        className={`mt-1 text-[11px] ${
-                          isDark ? 'text-slate-300' : 'text-slate-500'
-                        }`}
-                      >
-                        {homeOfferTab === 'saved'
-                          ? isAr
-                            ? 'اضغط على أيقونة الحفظ في أي عرض للوصول السريع.'
-                            : 'Tap Save on any offer for quick access here.'
-                          : isAr
-                            ? 'تحقق مرة أخرى قريباً للاطلاع على أحدث العروض.'
-                            : 'Check back soon for newly added member offers.'}
-                      </p>
-                    </div>
-                  ) : (
-                    visibleOffers.map((rawOffer) => {
-                      const offer = getLocalizedOffer(rawOffer, appLanguage);
-                      const isSaved = savedIds.includes(offer.id);
-                      const isFav = favoriteIds.includes(offer.id);
-                      const ratingStats = getOfferRatingStats(offer);
-                      const contextTag =
-                        homeOfferTab === 'near-me'
-                          ? offer.nearbyLabel || (isAr ? 'قريب بالدوحة' : 'Nearby Doha')
-                          : homeOfferTab === 'saved'
-                            ? isAr
-                              ? 'محفوظ'
-                              : 'Saved'
-                            : homeOfferTab === 'most-visited'
-                              ? offer.highlightMeta || (isAr ? 'الأكثر زيارة' : 'Most Visited')
-                              : homeOfferTab === 'exclusive'
-                                ? isAr
-                                  ? 'حصري'
-                                  : 'Exclusive'
-                                : offer.highlightMeta || offer.categoryLabel;
-
-                      return (
-                        <div
-                          key={`${homeOfferTab}-${offer.id}`}
-                          onClick={() => handleOpenOffer(offer.id)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') handleOpenOffer(offer.id);
-                          }}
-                          className={`group relative w-full cursor-pointer overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${
-                            isAr ? 'text-right' : 'text-left'
-                          } ${
-                            isDark
-                              ? `${glassCardClass} hover:border-white/30`
-                              : 'border-[#E6EBF2] bg-white shadow-[0_6px_20px_rgba(15,23,42,0.05)] hover:border-[#CFD8E6]'
+                  return (
+                    <>
+                      <div className="mt-6 flex items-center justify-between">
+                        <h3
+                          className={`truncate text-[13px] leading-tight font-extrabold tracking-tight ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
                           }`}
                         >
-                          {/* Clean Full-Width Visual Cover */}
-                          <div className="relative h-[116px] w-full overflow-hidden bg-slate-100">
-                            {renderOfferMedia(
-                              offer,
-                              'h-full w-full object-cover transition-transform duration-500 group-hover:scale-105'
-                            )}
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/15" />
+                          {activeHomeTabMeta
+                            ? isAr
+                              ? `العروض المتاحة · ${activeHomeTabMeta.displayLabel}`
+                              : `Available Offers · ${activeHomeTabMeta.displayLabel}`
+                            : isAr
+                              ? 'العروض المتاحة'
+                              : 'Available Offers'}
+                        </h3>
+                      </div>
 
-                            {/* Top Bar: Minimalist Context Tag + Scope Tag + Favorite & Save Buttons */}
-                            <div className="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5">
-                                <span className="rounded-full bg-slate-950/55 px-2.5 py-0.5 text-[9.5px] font-bold text-white backdrop-blur-md">
-                                  {contextTag}
-                                </span>
-                                {rawOffer.scopeTag ? (
-                                  <span
-                                    className={`rounded-full px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide backdrop-blur-md text-white shadow-xs ${
-                                      rawOffer.scopeTag === 'international'
-                                        ? 'bg-amber-600/85'
-                                        : rawOffer.scopeTag === 'both'
-                                        ? 'bg-[#0B4EA2]/85'
-                                        : 'bg-emerald-600/85'
-                                    }`}
-                                  >
-                                    {rawOffer.scopeTag === 'international'
-                                      ? (isAr ? 'دولي' : 'International')
-                                      : rawOffer.scopeTag === 'both'
-                                      ? (isAr ? 'محلي ودولي' : 'Local & Intl')
-                                      : (isAr ? 'محلي' : 'Local')}
-                                  </span>
-                                ) : null}
-                              </div>
-
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleFavorite(offer.id);
-                                  }}
-                                  className={`flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition active:scale-90 ${
-                                    isFav
-                                      ? 'bg-[#9E1F63] text-white shadow-xs'
-                                      : 'bg-slate-950/45 text-white hover:bg-slate-950/65'
-                                  }`}
-                                  aria-label={
-                                    isFav
-                                      ? isAr
-                                        ? 'إزالة من المفضلة'
-                                        : 'Remove from Favorites'
-                                      : isAr
-                                        ? 'إضافة إلى المفضلة'
-                                        : 'Add to Favorites'
-                                  }
-                                >
-                                  <Heart className={`h-3.5 w-3.5 ${isFav ? 'fill-white' : ''}`} />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleSaveOffer(offer.id);
-                                  }}
-                                  className={`flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition active:scale-90 ${
-                                    isSaved
-                                      ? 'bg-[#0B4EA2] text-white shadow-xs'
-                                      : 'bg-slate-950/45 text-white hover:bg-slate-950/65'
-                                  }`}
-                                  aria-label={
-                                    isSaved
-                                      ? isAr
-                                        ? 'إزالة من المحفوظة'
-                                        : 'Remove from Saved'
-                                      : isAr
-                                        ? 'حفظ العرض'
-                                        : 'Save offer'
-                                  }
-                                >
-                                  <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Bottom Overlay: Brand Emblem + Headline */}
-                            <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
-                              <div className="flex min-w-0 items-center gap-2">
-                                <span
-                                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-[10px] font-extrabold text-white shadow-xs ring-1 ring-white/40"
-                                  style={{ backgroundColor: offer.badgeColor }}
-                                >
-                                  {renderBrandEmblem(offer.id, offer.initials, 'h-4 w-4')}
-                                </span>
-                                <div className="min-w-0">
-                                  <p className="truncate text-[12px] font-extrabold text-white drop-shadow-xs">
-                                    {offer.brand}
-                                  </p>
-                                  <p className="truncate text-[9.5px] font-medium text-white/85">
-                                    {offer.categoryLabel} ·{' '}
-                                    {getLocalizedBranches(rawOffer, appLanguage)[0]?.name || offer.location}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <p className="shrink-0 text-[18px] leading-none font-extrabold tracking-tight text-white drop-shadow-xs">
-                                {offer.headline}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Airy Card Footer with Modern Member Rating */}
-                          <div className="px-3.5 py-2.5">
-                            <p
-                              className={`truncate text-[11px] font-medium ${
-                                isDark ? 'text-slate-300' : 'text-slate-600'
+                      {/* Horizontal 2-Up Rich Vendor Carousel */}
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={homeOfferTab}
+                          initial={{ opacity: 0, x: 10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: -6 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          onAnimationComplete={() => {
+                            if (homeVendorsScrollRef.current) {
+                              homeVendorsScrollRef.current.scrollLeft = 0;
+                            }
+                          }}
+                          className="mt-2.5"
+                        >
+                          {homeVendors.length === 0 ? (
+                            <div
+                              className={`w-full rounded-[22px] border p-6 text-center ${glassCardClass} ${
+                                isDark ? 'text-white' : ''
                               }`}
                             >
-                              {offer.subline}
-                            </p>
-
-                            <div className="mt-2 flex items-center justify-between gap-2">
-                              <div className="flex min-w-0 items-center gap-1.5">
-                                <span
-                                  className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10.5px] font-extrabold ${
-                                    isDark
-                                      ? 'bg-amber-400/15 text-amber-300'
-                                      : 'bg-amber-50 text-amber-700'
-                                  }`}
-                                >
-                                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                  <span className="font-mono-num">{ratingStats.avg.toFixed(1)}</span>
-                                </span>
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenOffer(offer.id);
-                                }}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#154894] px-3.5 py-1.5 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#0F3A7A] active:scale-95"
+                              <Bookmark
+                                className={`mx-auto h-5 w-5 ${
+                                  isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'
+                                }`}
+                              />
+                              <p
+                                className={`mt-2 text-xs font-bold ${
+                                  isDark ? 'text-white' : 'text-[#082B6B]'
+                                }`}
                               >
-                                <span>{isAr ? 'استخدم' : 'Redeem'}</span>
-                                <ChevronRight className="h-3 w-3 rtl:rotate-180" />
-                              </button>
+                                {homeOfferTab === 'saved'
+                                  ? isAr
+                                    ? 'لا توجد عروض محفوظة بعد'
+                                    : 'No saved offers yet'
+                                  : isAr
+                                    ? 'لا توجد متاجر متاحة حالياً'
+                                    : 'No vendors available right now'}
+                              </p>
+                              <p
+                                className={`mt-1 text-[11px] ${
+                                  isDark ? 'text-slate-300' : 'text-slate-500'
+                                }`}
+                              >
+                                {homeOfferTab === 'saved'
+                                  ? isAr
+                                    ? 'اضغط على أيقونة الحفظ في أي عرض للوصول السريع.'
+                                    : 'Tap Save on any offer for quick access here.'
+                                  : isAr
+                                    ? 'تحقق مرة أخرى قريباً للاطلاع على أحدث المتاجر.'
+                                    : 'Check back soon for newly added partner vendors.'}
+                              </p>
                             </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+                          ) : (
+                            <div
+                              ref={homeVendorsScrollRef}
+                              onPointerDown={(e) => {
+                                if (e.pointerType !== 'mouse' || e.button !== 0) return;
+                                const el = homeVendorsScrollRef.current;
+                                if (!el) return;
+                                homeVendorsDragRef.current = {
+                                  active: true,
+                                  startX: e.clientX,
+                                  scrollLeft: el.scrollLeft,
+                                  moved: false,
+                                };
+                                el.style.scrollSnapType = 'none';
+                              }}
+                              onPointerMove={(e) => {
+                                const drag = homeVendorsDragRef.current;
+                                if (!drag.active || e.pointerType !== 'mouse') return;
+                                const el = homeVendorsScrollRef.current;
+                                if (!el) return;
+                                const dx = e.clientX - drag.startX;
+                                if (!drag.moved && Math.abs(dx) > 6) {
+                                  drag.moved = true;
+                                  if (!el.hasPointerCapture(e.pointerId)) {
+                                    el.setPointerCapture(e.pointerId);
+                                  }
+                                }
+                                if (drag.moved) {
+                                  el.scrollLeft = drag.scrollLeft - dx;
+                                }
+                              }}
+                              onPointerUp={(e) => {
+                                const drag = homeVendorsDragRef.current;
+                                if (!drag.active) return;
+                                drag.active = false;
+                                const el = homeVendorsScrollRef.current;
+                                if (el) {
+                                  el.style.scrollSnapType = '';
+                                  if (el.hasPointerCapture(e.pointerId)) {
+                                    el.releasePointerCapture(e.pointerId);
+                                  }
+                                }
+                              }}
+                              onPointerCancel={(e) => {
+                                const drag = homeVendorsDragRef.current;
+                                drag.active = false;
+                                const el = homeVendorsScrollRef.current;
+                                if (el) {
+                                  el.style.scrollSnapType = '';
+                                  if (el.hasPointerCapture(e.pointerId)) {
+                                    el.releasePointerCapture(e.pointerId);
+                                  }
+                                }
+                              }}
+                              onClickCapture={(e) => {
+                                if (homeVendorsDragRef.current.moved) {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  homeVendorsDragRef.current.moved = false;
+                                }
+                              }}
+                              onWheel={(e) => {
+                                const el = homeVendorsScrollRef.current;
+                                if (!el || el.scrollWidth <= el.clientWidth) return;
+                                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                                  el.scrollLeft += e.deltaY;
+                                  e.preventDefault();
+                                }
+                              }}
+                              className="no-scrollbar flex cursor-grab touch-pan-x snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain pt-0.5 pb-1 select-none active:cursor-grabbing"
+                              style={{ WebkitOverflowScrolling: 'touch' }}
+                            >
+                              {homeVendors.map((vendor) =>
+                                renderLogoShowcaseVendorCard(vendor, {
+                                  subLabel:
+                                    activeHomeTabMeta?.displayLabel ||
+                                    (isAr ? 'القريبة مني' : 'Near Me'),
+                                  fromScreen: 'home',
+                                  layoutMode: 'carousel',
+                                })
+                              )}
+                            </div>
+                          )}
+                        </motion.div>
+                      </AnimatePresence>
+                    </>
+                  );
+                })()}
               </>
             );
           })()}
@@ -4081,35 +4284,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       clearAiSearch();
     };
 
-    const orderedMainCategories = [
-      'Automotive',
-      'Beauty and SPA',
-      'Education',
-      'Fashion',
-      'Health',
-      'Hotels and Tourism',
-      'Households',
-      'Restaurants and Cafes',
-      'Shipping and Cargo',
-      'Sports and Entertainment',
-      'Others',
-    ]
-      .map((id) => categoryTiles.find((c) => c.id === id))
-      .filter((c): c is (typeof categoryTiles)[number] => Boolean(c));
-
-    const allCategoryNavItems = [
-      {
-        id: 'All',
-        label: isAr ? 'الكل' : 'All',
-        badgeColor: '#0B4393',
-      },
-      ...orderedMainCategories.map((c) => ({
-        id: c.id,
-        label: getCategoryShortLabel(c.id, c.label, isAr),
-        badgeColor: c.badgeColor,
-      })),
-    ];
-
     const renderExistingOfferCard = (
       rawOffer: OfferItem,
       overrides?: {
@@ -4342,7 +4516,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
     if (selectedVendor) {
       const { vendor, subLabel, subSubLabel } = selectedVendor;
-      const vendorIsFav = favoriteIds.includes(vendor.offerId);
+      const vendorFavKey = getVendorFavoriteKey(vendor);
+      const vendorIsFav = favoriteIds.includes(vendorFavKey);
       const formattedDist = Number.isInteger(vendor.distanceKm)
         ? `${vendor.distanceKm} km`
         : `${vendor.distanceKm.toFixed(1)} km`;
@@ -4388,9 +4563,15 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="button"
               onClick={() => {
+                const returnScreen =
+                  selectedVendor.fromScreen === 'home' ||
+                  selectedVendor.fromScreen === 'favorites'
+                    ? selectedVendor.fromScreen
+                    : null;
                 setSelectedVendor(null);
                 setShowVendorLocations(false);
                 setShowVendorInfoPanel(false);
+                if (returnScreen) onNavigate(returnScreen);
               }}
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${
                 isDark
@@ -4413,7 +4594,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => toggleFavorite(vendor.offerId)}
+                onClick={() => toggleFavorite(vendorFavKey)}
                 className={`flex h-9 w-9 items-center justify-center rounded-full border transition active:scale-95 ${
                   vendorIsFav
                     ? 'border-[#9E1F63] bg-[#9E1F63] text-white shadow-xs'
@@ -4452,9 +4633,15 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="button"
               onClick={() => {
+                const returnScreen =
+                  selectedVendor.fromScreen === 'home' ||
+                  selectedVendor.fromScreen === 'favorites'
+                    ? selectedVendor.fromScreen
+                    : null;
                 setSelectedVendor(null);
                 setShowVendorLocations(false);
                 setShowVendorInfoPanel(false);
+                if (returnScreen) onNavigate(returnScreen);
               }}
               className={`transition hover:opacity-80 ${
                 isDark ? 'text-slate-300' : 'text-slate-500'
@@ -5197,7 +5384,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         vendor: SubCategoryVendor,
                         subSubLabel?: string
                       ) => {
-                        const isFav = favoriteIds.includes(vendor.offerId);
+                        const vendorFavKey = getVendorFavoriteKey(vendor);
+                        const isFav = favoriteIds.includes(vendorFavKey);
                         const formattedDist = Number.isInteger(vendor.distanceKm)
                           ? `${vendor.distanceKm} km`
                           : `${vendor.distanceKm.toFixed(1)} km`;
@@ -5279,7 +5467,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      toggleFavorite(vendor.offerId);
+                                      toggleFavorite(vendorFavKey);
                                     }}
                                     aria-label={isAr ? 'إضافة إلى المفضلة' : 'Toggle favorite'}
                                     className="shrink-0 p-0.5 transition active:scale-90"
@@ -5934,7 +6122,32 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   };
 
   const renderFavorites = () => {
-    const favoriteOffers = OFFERS_DATA.filter((o) => favoriteIds.includes(o.id));
+    const favoriteEntries = getFavoriteVendorCards(favoriteIds, OFFERS_DATA, isAr);
+
+    const categoryCounts = new Map<string, number>();
+    for (const entry of favoriteEntries) {
+      categoryCounts.set(
+        entry.mainCategoryId,
+        (categoryCounts.get(entry.mainCategoryId) ?? 0) + 1
+      );
+    }
+
+    const activeCategoryObj = orderedMainCategories.find(
+      (c) => c.id === favoritesCategoryFilter
+    );
+
+    const visibleEntries =
+      favoritesCategoryFilter === 'All'
+        ? favoriteEntries
+        : favoriteEntries.filter((e) => e.mainCategoryId === favoritesCategoryFilter);
+
+    const groupedCategories = orderedMainCategories
+      .map((cat) => ({
+        category: cat,
+        shortLabel: getCategoryShortLabel(cat.id, cat.label, isAr),
+        items: favoriteEntries.filter((e) => e.mainCategoryId === cat.id),
+      }))
+      .filter((group) => group.items.length > 0);
 
     return (
       <div
@@ -5967,7 +6180,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
 
         {/* Top Bar with Back, Title & Notification Bell */}
-        <div className="relative z-10 flex items-center justify-between px-4 pt-2 pb-1">
+        <div className="relative z-10 flex items-center justify-between px-4 pt-2 pb-1.5">
           <button
             type="button"
             onClick={() => onNavigate('home')}
@@ -5982,7 +6195,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </button>
 
           <h1
-            className={`text-sm font-extrabold tracking-tight ${
+            className={`text-[16.5px] font-extrabold tracking-tight ${
               isDark ? 'text-white' : 'text-[#082B6B]'
             }`}
           >
@@ -6012,215 +6225,301 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </button>
         </div>
 
-        {/* Favorites List */}
-        <div className="no-scrollbar relative z-10 flex-1 space-y-3 overflow-y-auto px-4 pt-3 pb-6">
-          {favoriteOffers.length === 0 ? (
-            <div
-              className={`mt-6 rounded-[24px] border p-7 text-center ${glassCardClass}`}
-            >
-              <div
-                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-2xl ${
-                  isDark
-                    ? 'bg-[#9E1F63]/25 text-[#F472B6]'
-                    : 'bg-[#FDF2F8] text-[#9E1F63]'
-                }`}
-              >
-                <Heart className="h-6 w-6" />
-              </div>
-              <p
-                className={`mt-3 text-sm font-extrabold ${
-                  isDark ? 'text-white' : 'text-[#082B6B]'
-                }`}
-              >
-                {isAr ? 'لا توجد عروض مفضلة بعد' : 'No favorite offers yet'}
-              </p>
-              <p
-                className={`mt-1 text-xs leading-relaxed ${
-                  isDark ? 'text-slate-300' : 'text-slate-500'
-                }`}
-              >
-                {isAr
-                  ? 'اضغط على أيقونة القلب في أي عرض لإضافته هنا.'
-                  : 'Tap the heart icon on any offer to keep your favorites right here.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => onNavigate('offers')}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#154894] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-95"
-              >
-                <span>{isAr ? 'استكشاف العروض' : 'Explore Offers'}</span>
-                <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </button>
-            </div>
-          ) : (
-            favoriteOffers.map((rawOffer) => {
-              const offer = getLocalizedOffer(rawOffer, appLanguage);
-              const isSaved = savedIds.includes(offer.id);
-              const ratingStats = getOfferRatingStats(offer);
-              const contextTag =
-                offer.daysLeft || offer.nearbyLabel || offer.highlightMeta || offer.categoryLabel;
+        {/* Split Layout: Main Category Side Navigation (left) + Downward 2-Column Grouped Cards (right) */}
+        <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden pt-1">
+          {/* Left Vertical Main Category Side Navigation Rail */}
+          <div
+            className={`no-scrollbar flex w-[78px] shrink-0 flex-col gap-1.5 overflow-y-auto px-1.5 pt-2 pb-6 ${
+              isAr ? 'rounded-tl-[24px] border-l' : 'rounded-tr-[24px] border-r'
+            } ${
+              isDark
+                ? 'border-white/10 bg-[#08173A]/55 backdrop-blur-md'
+                : 'border-white/85 bg-white/68 backdrop-blur-md'
+            }`}
+          >
+            {allCategoryNavItems.map((cat) => {
+              const active = favoritesCategoryFilter === cat.id;
+              const catCount =
+                cat.id === 'All'
+                  ? favoriteEntries.length
+                  : categoryCounts.get(cat.id) ?? 0;
+              const isEmptyCat = cat.id !== 'All' && catCount === 0;
 
               return (
-                <div
-                  key={`fav-${offer.id}`}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleOpenOffer(offer.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') handleOpenOffer(offer.id);
-                  }}
-                  className={`group relative w-full cursor-pointer overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${
-                    isAr ? 'text-right' : 'text-left'
-                  } ${
-                    isDark
-                      ? `${glassCardClass} hover:border-white/30`
-                      : 'border-[#E6EBF2] bg-white shadow-[0_6px_20px_rgba(15,23,42,0.05)] hover:border-[#CFD8E6]'
+                <button
+                  key={`fav-rail-${cat.id}`}
+                  type="button"
+                  onClick={() => setFavoritesCategoryFilter(cat.id)}
+                  className={`relative flex w-full flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-2 text-center transition active:scale-95 ${
+                    active
+                      ? ''
+                      : isEmptyCat
+                        ? 'opacity-55 hover:bg-white/40 hover:opacity-90'
+                        : 'hover:bg-white/45'
                   }`}
                 >
-                  {/* Clean Full-Width Visual Cover — exact Home card style */}
-                  <div className="relative h-[116px] w-full overflow-hidden bg-slate-100">
-                    {renderOfferMedia(
-                      offer,
-                      'h-full w-full object-cover transition-transform duration-500 group-hover:scale-105'
-                    )}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/15" />
-
-                    {/* Top Bar: Context Tag + Scope Tag + Favorite & Save Buttons */}
-                    <div className="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded-full bg-slate-950/55 px-2.5 py-0.5 text-[9.5px] font-bold text-white backdrop-blur-md">
-                          {contextTag}
-                        </span>
-                        {rawOffer.scopeTag ? (
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-xs backdrop-blur-md ${
-                              rawOffer.scopeTag === 'international'
-                                ? 'bg-amber-600/85'
-                                : rawOffer.scopeTag === 'both'
-                                  ? 'bg-[#0B4EA2]/85'
-                                  : 'bg-emerald-600/85'
-                            }`}
-                          >
-                            {rawOffer.scopeTag === 'international'
-                              ? isAr
-                                ? 'دولي'
-                                : 'International'
-                              : rawOffer.scopeTag === 'both'
-                                ? isAr
-                                  ? 'محلي ودولي'
-                                  : 'Local & Intl'
-                                : isAr
-                                  ? 'محلي'
-                                  : 'Local'}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFavorite(offer.id);
-                          }}
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-[#9E1F63] text-white shadow-xs backdrop-blur-md transition active:scale-90"
-                          aria-label={isAr ? 'إزالة من المفضلة' : 'Remove from Favorites'}
-                        >
-                          <Heart className="h-3.5 w-3.5 fill-white" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSaveOffer(offer.id);
-                          }}
-                          className={`flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-md transition active:scale-90 ${
-                            isSaved
-                              ? 'bg-[#0B4EA2] text-white shadow-xs'
-                              : 'bg-slate-950/45 text-white hover:bg-slate-950/65'
-                          }`}
-                          aria-label={
-                            isSaved
-                              ? isAr
-                                ? 'إزالة من المحفوظة'
-                                : 'Remove from Saved'
-                              : isAr
-                                ? 'حفظ العرض'
-                                : 'Save offer'
-                          }
-                        >
-                          <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Bottom Overlay: Brand Emblem + Headline */}
-                    <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-[10px] font-extrabold text-white shadow-xs ring-1 ring-white/40"
-                          style={{ backgroundColor: offer.badgeColor }}
-                        >
-                          {renderBrandEmblem(offer.id, offer.initials, 'h-4 w-4')}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-[12px] font-extrabold text-white drop-shadow-xs">
-                            {offer.brand}
-                          </p>
-                          <p className="truncate text-[9.5px] font-medium text-white/85">
-                            {offer.categoryLabel} ·{' '}
-                            {getLocalizedBranches(rawOffer, appLanguage)[0]?.name || offer.location}
-                          </p>
-                        </div>
-                      </div>
-
-                      <p className="shrink-0 text-[18px] leading-none font-extrabold tracking-tight text-white drop-shadow-xs">
-                        {offer.headline}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Airy Card Footer with Modern Member Rating */}
-                  <div className="px-3.5 py-2.5">
-                    <p
-                      className={`truncate text-[11px] font-medium ${
-                        isDark ? 'text-slate-300' : 'text-slate-600'
+                  {active ? (
+                    <motion.span
+                      layoutId="favoritesRailActiveCard"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      className={`pointer-events-none absolute inset-0 rounded-[16px] ${
+                        isDark
+                          ? 'bg-[#0D2558] shadow-[0_6px_16px_rgba(2,6,23,0.45)]'
+                          : 'bg-white shadow-[0_6px_18px_rgba(21,72,148,0.14)]'
                       }`}
-                    >
-                      {offer.subline}
-                    </p>
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {active ? (
+                    <motion.span
+                      layoutId="favoritesRailActiveBar"
+                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                      className={`absolute top-1/2 z-10 h-7 w-[3px] -translate-y-1/2 rounded-full bg-[#154894] ${
+                        isAr ? 'right-0' : 'left-0'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span className="relative z-10">
+                    <CategoryLineIconBox id={cat.id} active={active} isDark={isDark} size="rail" />
+                    {catCount > 0 ? (
+                      <span
+                        className={`font-mono-num absolute -top-1 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[8.5px] leading-none font-extrabold ring-1.5 ${
+                          active
+                            ? 'bg-[#F57E25] text-white ring-white'
+                            : isDark
+                              ? 'bg-[#154894] text-white ring-[#08173A]'
+                              : 'bg-[#154894] text-white ring-white'
+                        }`}
+                      >
+                        {catCount}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={`relative z-10 line-clamp-2 w-full text-center text-[8.8px] leading-[1.15] tracking-[-0.01em] ${
+                      active
+                        ? isDark
+                          ? 'font-extrabold text-white'
+                          : 'font-extrabold text-[#154894]'
+                        : isDark
+                          ? 'font-semibold text-slate-300'
+                          : 'font-semibold text-[#1E293B]'
+                    }`}
+                  >
+                    {cat.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-1.5">
+          {/* Right Pane: Solid Blue Category Hero Banner + Downward 2-Column Grouped Cards */}
+          <div className="no-scrollbar min-w-0 flex-1 space-y-3.5 overflow-y-auto px-3 pt-1.5 pb-6">
+            {/* Solid Blue #154894 Hero Banner */}
+            <div className="relative overflow-hidden rounded-[22px] bg-[#154894] px-4 py-3 text-white shadow-[0_10px_24px_rgba(21,72,148,0.28)]">
+              <div className="pointer-events-none absolute -top-2 -right-3 opacity-90 rtl:right-auto rtl:-left-3">
+                <CategoryBannerWatermark id={favoritesCategoryFilter} />
+              </div>
+
+              <div className="relative z-10 max-w-[85%]">
+                <h2 className="truncate text-[18.5px] leading-tight font-extrabold tracking-tight text-white">
+                  {activeCategoryObj
+                    ? getCategoryShortLabel(
+                        activeCategoryObj.id,
+                        activeCategoryObj.label,
+                        isAr
+                      )
+                    : isAr
+                      ? 'كل المفضلة'
+                      : 'All Favorites'}
+                </h2>
+                <p className="mt-0.5 text-[10px] font-medium text-white/90 tabular-nums">
+                  {favoritesCategoryFilter === 'All'
+                    ? isAr
+                      ? `${visibleEntries.length} مفضلة في ${groupedCategories.length} فئات`
+                      : `${visibleEntries.length} saved across ${groupedCategories.length} categories`
+                    : isAr
+                      ? `${visibleEntries.length} ${visibleEntries.length === 1 ? 'عرض مفضل' : 'عروض مفضلة'}`
+                      : `${visibleEntries.length} ${visibleEntries.length === 1 ? 'favorite offer' : 'favorite offers'}`}
+                </p>
+              </div>
+            </div>
+
+            {favoriteEntries.length === 0 ? (
+              <div
+                className={`rounded-[22px] border p-6 text-center ${
+                  isDark
+                    ? glassCardClass
+                    : 'border-white bg-white shadow-[0_6px_20px_rgba(15,23,42,0.05)]'
+                }`}
+              >
+                <div
+                  className={`mx-auto flex h-11 w-11 items-center justify-center rounded-2xl ${
+                    isDark
+                      ? 'bg-[#9E1F63]/25 text-[#F472B6]'
+                      : 'bg-[#FDF2F8] text-[#9E1F63]'
+                  }`}
+                >
+                  <Heart className="h-5 w-5" />
+                </div>
+                <p
+                  className={`mt-2.5 text-xs font-extrabold ${
+                    isDark ? 'text-white' : 'text-[#082B6B]'
+                  }`}
+                >
+                  {isAr ? 'لا توجد عروض مفضلة بعد' : 'No favorite offers yet'}
+                </p>
+                <p
+                  className={`mt-1 text-[10.5px] leading-relaxed ${
+                    isDark ? 'text-slate-300' : 'text-slate-500'
+                  }`}
+                >
+                  {isAr
+                    ? 'اضغط على أيقونة القلب في أي متجر لإضافته هنا.'
+                    : 'Tap the heart on any vendor card to keep your favorites organized here.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('offers')}
+                  className="mt-3.5 inline-flex items-center gap-1 rounded-full bg-[#154894] px-4 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-95"
+                >
+                  <span>{isAr ? 'استكشاف الفئات' : 'Explore Categories'}</span>
+                  <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                </button>
+              </div>
+            ) : favoritesCategoryFilter === 'All' ? (
+              <div className="space-y-4">
+                {groupedCategories.map((group) => (
+                  <section key={`fav-group-${group.category.id}`}>
+                    {/* Main Category Group Header */}
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFavoritesCategoryFilter(group.category.id)}
+                        className="group flex min-w-0 items-center gap-1.5 text-left rtl:text-right"
+                      >
                         <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10.5px] font-extrabold ${
-                            isDark
-                              ? 'bg-amber-400/15 text-amber-300'
-                              : 'bg-amber-50 text-amber-700'
+                          className={`truncate text-[12px] font-extrabold tracking-tight transition group-hover:text-[#154894] ${
+                            isDark ? 'text-white' : 'text-[#082B6B]'
                           }`}
                         >
-                          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                          <span className="font-mono-num">{ratingStats.avg.toFixed(1)}</span>
+                          {group.shortLabel}
                         </span>
-                      </div>
+                        <span
+                          className={`font-mono-num shrink-0 text-[10px] font-semibold tabular-nums ${
+                            isDark ? 'text-slate-400' : 'text-slate-500'
+                          }`}
+                        >
+                          · {group.items.length}
+                        </span>
+                      </button>
 
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenOffer(offer.id);
-                        }}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#154894] px-3.5 py-1.5 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#0F3A7A] active:scale-95"
+                        onClick={() => setFavoritesCategoryFilter(group.category.id)}
+                        className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] font-bold transition hover:underline ${
+                          isDark ? 'text-sky-300' : 'text-[#154894]'
+                        }`}
                       >
-                        <span>{isAr ? 'استخدم' : 'Redeem'}</span>
+                        <span>{isAr ? 'تصفية' : 'View'}</span>
                         <ChevronRight className="h-3 w-3 rtl:rotate-180" />
                       </button>
                     </div>
-                  </div>
+
+                    {/* 2-Column Downward Scrolling Grid matching Home Vendor Card */}
+                    <div className="grid grid-cols-2 gap-2">
+                      {group.items.map((entry) =>
+                        renderLogoShowcaseVendorCard(entry.vendor, {
+                          subLabel: group.shortLabel,
+                          fromScreen: 'favorites',
+                          layoutMode: 'grid',
+                          favKey: entry.favKey,
+                        })
+                      )}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ) : visibleEntries.length === 0 ? (
+              <div
+                className={`rounded-[22px] border p-5 text-center ${
+                  isDark
+                    ? glassCardClass
+                    : 'border-white bg-white shadow-[0_6px_20px_rgba(15,23,42,0.05)]'
+                }`}
+              >
+                <p
+                  className={`text-xs font-extrabold ${
+                    isDark ? 'text-white' : 'text-[#082B6B]'
+                  }`}
+                >
+                  {isAr
+                    ? 'لا توجد مفضلات في هذه الفئة'
+                    : `No favorites in ${activeCategoryObj ? getCategoryShortLabel(activeCategoryObj.id, activeCategoryObj.label, isAr) : favoritesCategoryFilter}`}
+                </p>
+                <p
+                  className={`mt-1 text-[10.5px] leading-relaxed ${
+                    isDark ? 'text-slate-300' : 'text-slate-500'
+                  }`}
+                >
+                  {isAr
+                    ? 'تصفح متاجر هذه الفئة وأضفها إلى مفضلتك.'
+                    : 'Browse vendors in this category and tap the heart to add them here.'}
+                </p>
+                <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter(favoritesCategoryFilter);
+                      setSubCategoryFilter('All');
+                      setSubSubCategoryFilter('All');
+                      setSelectedVendor(null);
+                      onNavigate('offers');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#154894] px-3.5 py-1.5 text-[10.5px] font-bold text-white shadow-xs transition hover:bg-[#0F3A7A] active:scale-95"
+                  >
+                    <span>
+                      {isAr
+                        ? 'تصفح الفئة'
+                        : `Browse ${activeCategoryObj ? getCategoryShortLabel(activeCategoryObj.id, activeCategoryObj.label, isAr) : 'Category'}`}
+                    </span>
+                    <ChevronRight className="h-3 w-3 rtl:rotate-180" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFavoritesCategoryFilter('All')}
+                    className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[10.5px] font-bold transition ${
+                      isDark
+                        ? 'border-white/15 bg-white/8 text-slate-200 hover:bg-white/15'
+                        : 'border-[#DCE6F5] bg-[#F8FAFC] text-[#154894] hover:bg-[#EEF3FB]'
+                    }`}
+                  >
+                    {isAr ? 'عرض الكل' : 'All Favorites'}
+                  </button>
                 </div>
-              );
-            })
-          )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {visibleEntries.map((entry) =>
+                  renderLogoShowcaseVendorCard(entry.vendor, {
+                    subLabel: activeCategoryObj
+                      ? getCategoryShortLabel(
+                          activeCategoryObj.id,
+                          activeCategoryObj.label,
+                          isAr
+                        )
+                      : isAr
+                        ? 'المفضلة'
+                        : 'Favorites',
+                    fromScreen: 'favorites',
+                    layoutMode: 'grid',
+                    favKey: entry.favKey,
+                  })
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {renderBottomNav()}

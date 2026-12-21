@@ -45,6 +45,7 @@ export interface SubCategoryVendor {
   offers: VendorOfferItem[];
   about: string;
   aboutAr: string;
+  mainCategoryId?: string;
 }
 
 const parseDistanceKm = (raw?: string): number => {
@@ -1091,3 +1092,261 @@ export const getVendorsForSubSubCategory = (
 
   return derived.sort((a, b) => a.distanceKm - b.distanceKm);
 };
+
+const SUB_SUB_TO_MAIN_CATEGORY: Record<string, string> = {
+  'ladies-spa': 'Beauty and SPA',
+  'mens-grooming': 'Beauty and SPA',
+  'family-parks': 'Sports and Entertainment',
+  'car-wash': 'Automotive',
+  tires: 'Automotive',
+};
+
+const OFFER_TO_MAIN_CATEGORY: Record<string, string> = {
+  'toyota-vehicles': 'Automotive',
+  'sephora-doha': 'Beauty and SPA',
+  'fnac-qatar': 'Education',
+  'nike-store': 'Fashion',
+  'villaggio-shopping-pass': 'Fashion',
+  'zulal-wellness': 'Health',
+  'hilton-the-pearl': 'Hotels and Tourism',
+  'shangrila-istanbul': 'Hotels and Tourism',
+  'qatar-holidays': 'Hotels and Tourism',
+  'caribou-coffee': 'Restaurants and Cafes',
+  'arabica-doha': 'Restaurants and Cafes',
+  'cheesecake-factory': 'Restaurants and Cafes',
+  'baskin-robbins-qatar': 'Restaurants and Cafes',
+};
+
+const getAllUniqueCuratedVendors = (): SubCategoryVendor[] => {
+  const seen = new Set<string>();
+  const all: SubCategoryVendor[] = [];
+  for (const [subKey, list] of Object.entries(CURATED_SUB_SUB_VENDORS)) {
+    const mainCat = SUB_SUB_TO_MAIN_CATEGORY[subKey];
+    for (const v of list) {
+      if (!seen.has(v.id)) {
+        seen.add(v.id);
+        all.push({
+          ...v,
+          mainCategoryId: v.mainCategoryId || mainCat || OFFER_TO_MAIN_CATEGORY[v.offerId] || 'Others',
+        });
+      }
+    }
+  }
+  return all;
+};
+
+const CURATED_VENDOR_IDS = new Set<string>(
+  Object.values(CURATED_SUB_SUB_VENDORS).flatMap((list) => list.map((v) => v.id))
+);
+
+export const getVendorFavoriteKey = (vendor: SubCategoryVendor): string =>
+  CURATED_VENDOR_IDS.has(vendor.id) ? vendor.id : vendor.offerId;
+
+export const getVendorMainCategoryId = (vendor: SubCategoryVendor): string =>
+  vendor.mainCategoryId || OFFER_TO_MAIN_CATEGORY[vendor.offerId] || 'Others';
+
+const offerToVendorCard = (
+  rawOffer: OfferItem,
+  isAr: boolean,
+  keyPrefix: string,
+  curatedByOfferId: Map<string, SubCategoryVendor>
+): SubCategoryVendor => {
+  const offer = getLocalizedOffer(rawOffer, isAr ? 'ar' : 'en');
+  const branches = rawOffer.branches ?? [];
+  const primaryBranch = branches[0];
+  const matchedCurated = curatedByOfferId.get(rawOffer.id);
+  const brandToken = rawOffer.brand
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')[0];
+  const hasBrandLogoMatch =
+    Boolean(matchedCurated?.logoImage) &&
+    Boolean(brandToken) &&
+    matchedCurated!.name.toLowerCase().includes(brandToken);
+
+  const mappedLocations: VendorBranchLocation[] = branches.map((b, i) => {
+    const d = parseDistanceKm(b.distance || rawOffer.distanceLabel);
+    return {
+      id: b.id || `${rawOffer.id}-loc-${i}`,
+      name: b.name,
+      nameAr: b.nameAr || b.name,
+      address: b.area || rawOffer.location,
+      addressAr: b.areaAr || offer.location,
+      distanceKm: d === 99 ? 2.4 + i * 1.5 : d,
+      hours: b.hours || rawOffer.hours || '9:00 AM – 10:00 PM',
+    };
+  });
+
+  const baseOffers: VendorOfferItem[] = [
+    {
+      id: `${rawOffer.id}-o1`,
+      title: rawOffer.headline,
+      titleAr: offer.headline,
+      savings: rawOffer.offerTag.toUpperCase(),
+      savingsAr: offer.offerTag,
+      validity: rawOffer.validTill ? `Valid till ${rawOffer.validTill}` : 'Valid till 31 Dec 2027',
+      validityAr: offer.validTill ? `ساري حتى ${offer.validTill}` : 'ساري حتى 31 ديسمبر 2027',
+    },
+    {
+      id: `${rawOffer.id}-o2`,
+      title: `Corporate privilege at ${rawOffer.brand}`,
+      titleAr: `مزايا خاصة في ${offer.brand}`,
+      savings: 'MEMBER EXCLUSIVE',
+      savingsAr: 'حصري للأعضاء',
+      validity: rawOffer.daysLeft || 'Limited offer · 14 days left',
+      validityAr: offer.daysLeft || 'عرض محدود · متبقٍ 14 يوماً',
+    },
+  ];
+
+  const primaryKm = parseDistanceKm(primaryBranch?.distance || rawOffer.distanceLabel);
+  const resolvedKm =
+    primaryKm !== 99
+      ? primaryKm
+      : matchedCurated
+        ? matchedCurated.distanceKm
+        : 3.2;
+
+  return {
+    id: `${keyPrefix}-${rawOffer.id}`,
+    offerId: rawOffer.id,
+    name: rawOffer.brand,
+    nameAr: offer.brand,
+    address: primaryBranch?.area || rawOffer.location,
+    addressAr: primaryBranch?.areaAr || offer.location,
+    distanceKm: resolvedKm,
+    rating: rawOffer.rating,
+    ratingCount: rawOffer.ratingCount,
+    offersCount: baseOffers.length,
+    trending: rawOffer.rating >= 4.7,
+    logoImage: hasBrandLogoMatch ? matchedCurated?.logoImage : undefined,
+    logoTileBg: hasBrandLogoMatch ? matchedCurated?.logoTileBg : undefined,
+    initials: rawOffer.initials,
+    badgeColor: rawOffer.badgeColor,
+    offerSummary: rawOffer.headline,
+    offerSummaryAr: offer.headline,
+    phone: rawOffer.contactPhone || matchedCurated?.phone || '+974 4400 1100',
+    openUntil: '10:00 PM',
+    openUntilAr: '10:00 مساءً',
+    locations:
+      mappedLocations.length > 0
+        ? mappedLocations
+        : [
+            {
+              id: `${rawOffer.id}-main`,
+              name: rawOffer.location,
+              nameAr: offer.location,
+              address: rawOffer.location,
+              addressAr: offer.location,
+              distanceKm: resolvedKm,
+              hours: rawOffer.hours || '9:00 AM – 10:00 PM',
+            },
+          ],
+    offers: baseOffers,
+    about: offer.description,
+    aboutAr: offer.description,
+    mainCategoryId: OFFER_TO_MAIN_CATEGORY[rawOffer.id] || 'Others',
+  };
+};
+
+export const getHomeVendorsForTab = (
+  tabId: string,
+  offersForTab: OfferItem[],
+  isAr: boolean
+): SubCategoryVendor[] => {
+  const allCurated = getAllUniqueCuratedVendors();
+  const curatedByOfferId = new Map<string, SubCategoryVendor>();
+  for (const v of allCurated) {
+    if (!curatedByOfferId.has(v.offerId)) {
+      curatedByOfferId.set(v.offerId, v);
+    }
+  }
+
+  if (tabId === 'saved') {
+    return offersForTab
+      .map((o) => offerToVendorCard(o, isAr, 'home-saved', curatedByOfferId))
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+  }
+
+  if (tabId === 'near-me') {
+    const derived = offersForTab.map((o) =>
+      offerToVendorCard(o, isAr, 'home-near', curatedByOfferId)
+    );
+    const seenNames = new Set<string>();
+    const merged: SubCategoryVendor[] = [];
+    for (const v of [...allCurated, ...derived]) {
+      const key = v.name.toLowerCase();
+      if (!seenNames.has(key)) {
+        seenNames.add(key);
+        merged.push(v);
+      }
+    }
+    return merged.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 10);
+  }
+
+  const derived = offersForTab.map((o) =>
+    offerToVendorCard(o, isAr, `home-${tabId}`, curatedByOfferId)
+  );
+
+  if (tabId === 'most-visited' || tabId === 'popular') {
+    return derived.sort((a, b) => b.ratingCount - a.ratingCount);
+  }
+  if (tabId === 'exclusive' || tabId === 'featured') {
+    return derived.sort((a, b) => b.rating - a.rating);
+  }
+  return derived.sort((a, b) => a.distanceKm - b.distanceKm);
+};
+
+export interface FavoriteVendorEntry {
+  vendor: SubCategoryVendor;
+  favKey: string;
+  mainCategoryId: string;
+}
+
+export const getFavoriteVendorCards = (
+  favoriteIds: string[],
+  allOffers: OfferItem[],
+  isAr: boolean
+): FavoriteVendorEntry[] => {
+  const allCurated = getAllUniqueCuratedVendors();
+  const curatedById = new Map<string, SubCategoryVendor>(
+    allCurated.map((v) => [v.id, v])
+  );
+  const curatedByOfferId = new Map<string, SubCategoryVendor>();
+  for (const v of allCurated) {
+    if (!curatedByOfferId.has(v.offerId)) {
+      curatedByOfferId.set(v.offerId, v);
+    }
+  }
+  const offersById = new Map<string, OfferItem>(allOffers.map((o) => [o.id, o]));
+
+  const seenKeys = new Set<string>();
+  const results: FavoriteVendorEntry[] = [];
+
+  for (const id of favoriteIds) {
+    if (seenKeys.has(id)) continue;
+    const curated = curatedById.get(id);
+    if (curated) {
+      seenKeys.add(id);
+      results.push({
+        vendor: curated,
+        favKey: curated.id,
+        mainCategoryId: getVendorMainCategoryId(curated),
+      });
+      continue;
+    }
+    const rawOffer = offersById.get(id);
+    if (rawOffer) {
+      const card = offerToVendorCard(rawOffer, isAr, 'fav', curatedByOfferId);
+      seenKeys.add(id);
+      results.push({
+        vendor: card,
+        favKey: rawOffer.id,
+        mainCategoryId: getVendorMainCategoryId(card),
+      });
+    }
+  }
+
+  return results.sort((a, b) => a.vendor.distanceKm - b.vendor.distanceKm);
+};
+
