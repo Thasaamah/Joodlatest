@@ -1736,11 +1736,9 @@ interface JoodRoboMascotProps {
 }
 
 /**
- * Combined AI JOOD Concierge Mascot (Fusion of V1 Tech Robot + V2 Arabic Female Avatar):
- * Merges the client's current Arabic female concierge (sleek black hijab with fluttering scarf tail,
- * warm expressive face, oversized rounded-square glasses with curled lashes, floating abaya capsule & hands)
- * with V1's beloved JOOD tech identity (tri-color Blue/Magenta/Orange smart-frame accents, glowing orange
- * top antenna orb, headset comms, 3-dot JOOD chest pill, hover cone, and orbiting halo arcs).
+ * AI JOOD Concierge Avatar — composites the client-provided mascot artwork
+ * into animated transparent layers (body+head, left hand, waving right hand)
+ * with pixel-aligned blinking eyes, subtle lens sheen, and mood-aware sparkle effects.
  */
 export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
   size = 'md',
@@ -1748,7 +1746,6 @@ export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
   className = '',
 }) => {
   const uid = useId().replace(/:/g, '');
-  const isMini = size === 'xs' || size === 'sm';
   const dimClass =
     size === 'xs'
       ? 'h-6 w-6'
@@ -1760,570 +1757,230 @@ export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
 
   const isThinking = state === 'thinking';
   const isHappy = state === 'happy';
+  const showSparkles = size === 'md' || size === 'lg' || isThinking || isHappy;
 
-  if (isMini) {
-    return (
-      <motion.svg
-        viewBox="0 0 64 64"
-        className={`${dimClass} shrink-0 overflow-visible select-none ${className}`}
-        animate={isThinking ? { y: [0, -2, 0], rotate: [0, -2.5, 2.5, 0] } : { y: [0, -1.5, 0] }}
-        transition={{
-          duration: isThinking ? 1.15 : 2.8,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
+  return (
+    <motion.div
+      role="img"
+      aria-label="AI JOOD"
+      className={`relative ${dimClass} shrink-0 overflow-visible select-none ${className}`}
+      animate={
+        isThinking
+          ? { y: [0, -2.5, 0], rotate: [0, -3.5, 3.5, 0] }
+          : isHappy
+            ? { y: [0, -3, 0], scale: [1, 1.04, 1] }
+            : { y: [0, -2, 0], rotate: [0, -1.2, 1.2, 0] }
+      }
+      transition={{
+        duration: isThinking ? 1.45 : isHappy ? 1.85 : 3.4,
+        repeat: Infinity,
+        ease: 'easeInOut',
+      }}
+    >
+      {/* Main head + hijab + glasses + torso layer */}
+      <img
+        src="/assets/jood-ai-body.png"
+        alt=""
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+      />
+
+      {/* Pixel-aligned blinking eyelids + subtle glasses sheen */}
+      <svg
+        viewBox="0 0 119 119"
+        className="pointer-events-none absolute inset-0 h-full w-full"
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={`joodTriMini-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#0B4EA2" />
-            <stop offset="50%" stopColor="#9E1F63" />
-            <stop offset="100%" stopColor="#F57E25" />
+          <linearGradient id={`joodLidL-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#EBC09B" />
+            <stop offset="100%" stopColor="#F3C8A3" />
           </linearGradient>
-          <linearGradient id={`joodHijabMini-${uid}`} x1="0.2" y1="0" x2="0.9" y2="1">
-            <stop offset="0%" stopColor="#262A34" />
-            <stop offset="100%" stopColor="#0F1117" />
-          </linearGradient>
-          <linearGradient id={`joodFaceMini-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ECCBB0" />
-            <stop offset="100%" stopColor="#DDA982" />
+          <linearGradient id={`joodLidR-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#EDC29C" />
+            <stop offset="100%" stopColor="#ECC19B" />
           </linearGradient>
         </defs>
 
-        {/* V1 Top Antenna & Glowing Orange Orb */}
-        <line x1="32" y1="11.5" x2="32" y2="6.5" stroke="#0B4EA2" strokeWidth="2.1" strokeLinecap="round" />
-        <motion.circle
-          cx="32"
-          cy="5.2"
-          r="3.1"
-          fill="#F57E25"
-          stroke="#FFFFFF"
-          strokeWidth="1.1"
-          animate={isThinking ? { scale: [1, 1.35, 1] } : { opacity: [0.85, 1, 0.85] }}
-          transition={{ duration: isThinking ? 0.8 : 2, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ transformOrigin: '32px 5.2px' }}
-        />
-
-        {/* V2 Fluttering Black Scarf Tail on Right */}
-        <path
-          d="M42 43.5 C48.5 44 53.5 41.5 54.5 37 C52 38.5 48.5 39 44.5 38.5 Z"
-          fill="#151821"
-          stroke="#2D3342"
-          strokeWidth="0.9"
-        />
-
-        {/* V2 Sleek Black Hijab Head Hood with V1 Tri-Color Rim Accent */}
-        <circle
-          cx="32"
-          cy="27"
-          r="16.5"
-          fill={`url(#joodHijabMini-${uid})`}
-          stroke={`url(#joodTriMini-${uid})`}
-          strokeWidth="1.7"
-        />
-
-        {/* V1 Compact Headset Ear-Comms */}
-        <rect x="13" y="22.5" width="3.8" height="9" rx="1.9" fill="#0B4EA2" stroke="#FFFFFF" strokeWidth="0.9" />
-        <rect x="47.2" y="22.5" width="3.8" height="9" rx="1.9" fill="#F57E25" stroke="#FFFFFF" strokeWidth="0.9" />
-
-        {/* V2 Warm Arabic Female Face */}
-        <ellipse cx="32" cy="28" rx="11.5" ry="12" fill={`url(#joodFaceMini-${uid})`} />
-
-        {/* Expressive Brows */}
-        <path d="M23.8 20.5 Q26.5 19.2 29.2 20.4" fill="none" stroke="#1E2028" strokeWidth="1.2" strokeLinecap="round" />
-        <path d="M34.8 20.4 Q37.5 19.2 40.2 20.5" fill="none" stroke="#1E2028" strokeWidth="1.2" strokeLinecap="round" />
-
-        {/* Fusion Smart-Glasses (V2 Oversized Rounded-Square Frames + V1 Blue/Orange/Magenta Tech Accents) */}
-        <g>
-          {/* Left Smart Lens */}
-          <rect
-            x="17.8"
-            y="21.5"
-            width="12.4"
-            height="10.4"
-            rx="4"
-            fill="#0A193A"
-            fillOpacity="0.16"
-            stroke="#11131A"
-            strokeWidth="2.3"
-          />
-          <rect
-            x="17.8"
-            y="21.5"
-            width="12.4"
-            height="10.4"
-            rx="4"
-            fill="none"
-            stroke="#38BDF8"
-            strokeWidth="0.9"
-            strokeOpacity="0.85"
-          />
-
-          {/* Right Smart Lens */}
-          <rect
-            x="33.8"
-            y="21.5"
-            width="12.4"
-            height="10.4"
-            rx="4"
-            fill="#0A193A"
-            fillOpacity="0.16"
-            stroke="#11131A"
-            strokeWidth="2.3"
-          />
-          <rect
-            x="33.8"
-            y="21.5"
-            width="12.4"
-            height="10.4"
-            rx="4"
-            fill="none"
-            stroke="#FB923C"
-            strokeWidth="0.9"
-            strokeOpacity="0.85"
-          />
-
-          {/* Bridge with Magenta AI Node */}
-          <line x1="30.2" y1="25.5" x2="33.8" y2="25.5" stroke="#11131A" strokeWidth="2.2" />
-          <circle cx="32" cy="25.5" r="1.4" fill="#EC4899" />
-        </g>
-
-        {/* Animated Expressive Eyes + Curled Lashes Behind Glasses */}
+        {/* Left eye natural blink */}
         <motion.g
-          animate={isThinking ? { x: [-1.2, 1.2, -1.2] } : { scaleY: [1, 1, 0.12, 1, 1] }}
-          transition={
-            isThinking
-              ? { duration: 1.1, repeat: Infinity, ease: 'easeInOut' }
-              : { duration: 3.6, times: [0, 0.46, 0.5, 0.54, 1], repeat: Infinity, ease: 'easeInOut' }
+          initial={{ opacity: 0 }}
+          animate={
+            isHappy
+              ? { opacity: [0, 1, 1, 0, 0] }
+              : { opacity: [0, 0, 1, 1, 0, 0, 1, 0] }
           }
-          style={{ transformOrigin: '32px 26.8px' }}
+          transition={
+            isHappy
+              ? {
+                  duration: 3.4,
+                  repeat: Infinity,
+                  times: [0, 0.08, 0.42, 0.5, 1],
+                  ease: 'easeInOut',
+                }
+              : {
+                  duration: 4.8,
+                  repeat: Infinity,
+                  times: [0, 0.62, 0.64, 0.67, 0.695, 0.74, 0.765, 0.8],
+                  ease: 'easeInOut',
+                }
+          }
         >
-          {/* Eyelashes */}
-          <path d="M21.5 24.4 L20 22.8 M22.8 23.8 L22.2 22.2" stroke="#11131A" strokeWidth="1.1" strokeLinecap="round" />
-          <path d="M42.5 24.4 L44 22.8 M41.2 23.8 L41.8 22.2" stroke="#11131A" strokeWidth="1.1" strokeLinecap="round" />
-          {/* Pupils */}
-          <ellipse cx="24.8" cy="26.8" rx="1.9" ry="2.7" fill="#11131A" />
-          <ellipse cx="39.2" cy="26.8" rx="1.9" ry="2.7" fill="#11131A" />
-          <circle cx="24.2" cy="25.8" r="0.7" fill="#FFFFFF" />
-          <circle cx="38.6" cy="25.8" r="0.7" fill="#FFFFFF" />
+          <ellipse
+            cx="42.5"
+            cy="42.5"
+            rx="5.4"
+            ry="6.7"
+            transform="rotate(-7 42.5 42.5)"
+            fill={`url(#joodLidL-${uid})`}
+          />
+          <path
+            d={
+              isHappy
+                ? 'M37.8 43.2 Q42.4 39.2 47 42.6'
+                : 'M37.8 42.8 Q42.5 45.8 47 42.2'
+            }
+            fill="none"
+            stroke="#14161D"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
         </motion.g>
 
-        {/* Warm Maroon Smile */}
-        <path
-          d={isHappy ? 'M28.2 35 Q32 38.2 35.8 35' : 'M29 35.2 Q32 37.3 35 35.2'}
-          fill="none"
-          stroke="#9E1F63"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
+        {/* Right eye natural blink */}
+        <motion.g
+          initial={{ opacity: 0 }}
+          animate={
+            isHappy
+              ? { opacity: [0, 1, 1, 0, 0] }
+              : { opacity: [0, 0, 1, 1, 0, 0, 1, 0] }
+          }
+          transition={
+            isHappy
+              ? {
+                  duration: 3.4,
+                  repeat: Infinity,
+                  times: [0, 0.08, 0.42, 0.5, 1],
+                  ease: 'easeInOut',
+                }
+              : {
+                  duration: 4.8,
+                  repeat: Infinity,
+                  times: [0, 0.62, 0.64, 0.67, 0.695, 0.74, 0.765, 0.8],
+                  ease: 'easeInOut',
+                }
+          }
+        >
+          <ellipse
+            cx="70.5"
+            cy="39.5"
+            rx="5.4"
+            ry="6.7"
+            transform="rotate(-7 70.5 39.5)"
+            fill={`url(#joodLidR-${uid})`}
+          />
+          <path
+            d={
+              isHappy
+                ? 'M65.8 40.3 Q70.4 36.3 75 39.7'
+                : 'M65.8 39.8 Q70.5 42.8 75 39.2'
+            }
+            fill="none"
+            stroke="#14161D"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+        </motion.g>
 
-        {/* V2 Floating Abaya Torso + V1 3-Dot Brand Pill */}
-        <path
-          d="M21 43 C21 40.5 43 40.5 43 43 C43.5 50.5 39.5 55.5 32 55.5 C24.5 55.5 20.5 50.5 21 43 Z"
-          fill={`url(#joodHijabMini-${uid})`}
-          stroke={`url(#joodTriMini-${uid})`}
-          strokeWidth="1.4"
-        />
-        <rect x="24.5" y="45.5" width="15" height="6" rx="3" fill="#FFFFFF" />
-        <circle cx="28.3" cy="48.5" r="1.25" fill="#0B4EA2" />
-        <circle cx="32" cy="48.5" r="1.25" fill="#9E1F63" />
-        <circle cx="35.7" cy="48.5" r="1.25" fill="#F57E25" />
+        {/* Subtle mood-aware sparkles */}
+        {showSparkles ? (
+          <>
+            <motion.path
+              d="M104 20 L105.6 24.4 L110 26 L105.6 27.6 L104 32 L102.4 27.6 L98 26 L102.4 24.4 Z"
+              fill={isThinking ? '#0B4EA2' : '#F57E25'}
+              animate={{
+                scale: isThinking ? [0.6, 1.15, 0.6] : [0, 1, 0],
+                opacity: isThinking ? [0.35, 1, 0.35] : [0, 0.95, 0],
+                rotate: isThinking ? [0, 90, 180] : [0, 25, 0],
+              }}
+              transition={{
+                duration: isThinking ? 1.3 : 2.8,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+              style={{ transformOrigin: '104px 26px' }}
+            />
+            <motion.path
+              d="M14 26 L15.1 28.9 L18 30 L15.1 31.1 L14 34 L12.9 31.1 L10 30 L12.9 28.9 Z"
+              fill="#9E1F63"
+              animate={{
+                scale: [0, 1, 0],
+                opacity: [0, 0.9, 0],
+              }}
+              transition={{
+                duration: isThinking ? 1.5 : 3.2,
+                repeat: Infinity,
+                delay: 1.1,
+                ease: 'easeInOut',
+              }}
+              style={{ transformOrigin: '14px 30px' }}
+            />
+          </>
+        ) : null}
+      </svg>
 
-        {/* Cute Floating Hands (V2 Style) */}
-        <circle cx="15" cy="49.5" r="3" fill={`url(#joodFaceMini-${uid})`} stroke="#FFFFFF" strokeWidth="0.9" />
-        <circle cx="49" cy="49.5" r="3" fill={`url(#joodFaceMini-${uid})`} stroke="#FFFFFF" strokeWidth="0.9" />
-      </motion.svg>
-    );
-  }
-
-  return (
-    <div className={`relative inline-flex items-center justify-center select-none ${dimClass} ${className}`}>
-      {/* Soft glowing aura matching JOOD tri-color brand */}
-      <motion.div
-        className="pointer-events-none absolute inset-1 rounded-full bg-gradient-to-tr from-[#0B4EA2]/25 via-[#9E1F63]/22 to-[#F57E25]/30 blur-md"
-        animate={{
-          scale: isThinking ? [1, 1.22, 1] : [0.95, 1.1, 0.95],
-          opacity: isThinking ? [0.65, 0.95, 0.65] : [0.45, 0.78, 0.45],
+      {/* Left floating hand layer — gentle counter-phase float */}
+      <motion.img
+        src="/assets/jood-ai-hand-left.png"
+        alt=""
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+        animate={
+          isThinking
+            ? { y: ['0%', '-4.5%', '-2%', '-4.5%', '0%'], x: ['0%', '1.8%', '0.8%', '1.8%', '0%'] }
+            : isHappy
+              ? { y: ['0%', '-6%', '0%', '-4.5%', '0%'], x: ['0%', '-1.8%', '0%'] }
+              : { y: ['0%', '-3.2%', '0.5%', '-1.8%', '0%'], x: ['0%', '-0.9%', '0%'] }
+        }
+        transition={{
+          duration: isThinking ? 1.8 : isHappy ? 1.6 : 3.1,
+          repeat: Infinity,
+          ease: 'easeInOut',
         }}
-        transition={{ duration: isThinking ? 1.2 : 3.2, repeat: Infinity, ease: 'easeInOut' }}
+        style={{ transformOrigin: '18% 80%' }}
       />
 
-      <svg viewBox="0 0 124 128" className="relative z-10 h-full w-full overflow-visible" aria-hidden="true">
-        <defs>
-          <linearGradient id={`joodTriRim-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#0B4EA2" />
-            <stop offset="50%" stopColor="#9E1F63" />
-            <stop offset="100%" stopColor="#F57E25" />
-          </linearGradient>
-          <linearGradient id={`joodHijabBody-${uid}`} x1="0.2" y1="0" x2="0.85" y2="1">
-            <stop offset="0%" stopColor="#2B303C" />
-            <stop offset="55%" stopColor="#171A23" />
-            <stop offset="100%" stopColor="#0D0F16" />
-          </linearGradient>
-          <linearGradient id={`joodWarmSkin-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#EED0B7" />
-            <stop offset="100%" stopColor="#DDB08B" />
-          </linearGradient>
-          <linearGradient id={`joodGlassSheen-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.22" />
-            <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#FB923C" stopOpacity="0.2" />
-          </linearGradient>
-        </defs>
-
-        {/* V1 Orbiting Tri-Color Halo Arcs & Sidra Sparkles */}
-        <motion.g
-          style={{ transformOrigin: '62px 64px' }}
-          animate={{ rotate: isThinking ? 360 : [0, 7, 0, -7, 0] }}
-          transition={
-            isThinking
-              ? { duration: 2.8, repeat: Infinity, ease: 'linear' }
-              : { duration: 7.5, repeat: Infinity, ease: 'easeInOut' }
-          }
-        >
-          <path
-            d="M17 50 A46 46 0 0 1 56 16"
-            fill="none"
-            stroke="#0B4EA2"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            strokeOpacity="0.6"
-          />
-          <path
-            d="M78 19 A46 46 0 0 1 107 64"
-            fill="none"
-            stroke="#F57E25"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            strokeOpacity="0.65"
-          />
-          <path
-            d="M95 96 A46 46 0 0 1 29 98"
-            fill="none"
-            stroke="#9E1F63"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeOpacity="0.55"
-          />
-          <path
-            d="M104 25 L105.6 28.8 L109.5 30.4 L105.6 32 L104 35.8 L102.4 32 L98.5 30.4 L102.4 28.8 Z"
-            fill="#F57E25"
-          />
-          <path
-            d="M18 85 L19.2 88 L22.2 89.2 L19.2 90.4 L18 93.4 L16.8 90.4 L13.8 89.2 L16.8 88 Z"
-            fill="#EC4899"
-          />
-        </motion.g>
-
-        {/* Soft Levitation Ground Shadow (V1 + V2 Hover) */}
-        <motion.ellipse
-          cx="62"
-          cy="121"
-          rx="20"
-          ry="3.6"
-          fill="#082B6B"
-          animate={{
-            rx: isThinking ? [18, 14, 18] : [20, 16.5, 20],
-            opacity: [0.18, 0.08, 0.18],
-          }}
-          transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-        />
-
-        {/* Levitating Combined AI JOOD Character */}
-        <motion.g
-          animate={
-            isThinking
-              ? { y: [0, -4.5, 0], rotate: [-1.4, 1.4, -1.4] }
-              : isHappy
-                ? { y: [0, -5.5, 0], scale: [1, 1.03, 1] }
-                : { y: [0, -3.5, 0] }
-          }
-          transition={{ duration: isThinking ? 1.3 : 2.8, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ transformOrigin: '62px 64px' }}
-        >
-          {/* V1 Top Antenna Stem + Glowing Orange Orb */}
-          <line x1="62" y1="22" x2="62" y2="11.5" stroke="#0B4EA2" strokeWidth="3.2" strokeLinecap="round" />
-          <motion.circle
-            cx="62"
-            cy="9.2"
-            r="5"
-            fill="#F57E25"
-            stroke="#FFFFFF"
-            strokeWidth="1.8"
-            animate={isThinking ? { scale: [1, 1.3, 1] } : { opacity: [0.9, 1, 0.9] }}
-            transition={{ duration: isThinking ? 0.85 : 2.2, repeat: Infinity }}
-            style={{ transformOrigin: '62px 9.2px' }}
-          />
-          {isThinking || isHappy ? (
-            <motion.circle
-              cx="62"
-              cy="9.2"
-              r="7.4"
-              fill="none"
-              stroke="#F57E25"
-              strokeWidth="1.6"
-              animate={{ scale: [0.85, 2.2], opacity: [0.8, 0] }}
-              transition={{ duration: 1.2, repeat: Infinity, ease: 'easeOut' }}
-              style={{ transformOrigin: '62px 9.2px' }}
-            />
-          ) : null}
-
-          {/* V1 Subtle Orange Hover Cone Below Abaya */}
-          <path d="M53 107 L62 115.5 L71 107 Z" fill="#F57E25" opacity="0.88" />
-
-          {/* V2 Fluttering Black Shayla Scarf Tail on Right */}
-          <motion.path
-            d="M80 83 C92 84 102 79 104 71.5 C99 74.5 92 75.5 84 74.5 Z"
-            fill="#141720"
-            stroke={`url(#joodTriRim-${uid})`}
-            strokeWidth="1.4"
-            animate={{ rotate: [0, 3.5, -1.5, 0] }}
-            transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ transformOrigin: '82px 79px' }}
-          />
-
-          {/* V2 Rounded Black Abaya Floating Torso Enhanced with V1 Tri-Color Rim */}
-          <path
-            d="M41 81 C41 75.5 83 75.5 83 81 C84 96.5 76.5 107.5 62 107.5 C47.5 107.5 40 96.5 41 81 Z"
-            fill={`url(#joodHijabBody-${uid})`}
-            stroke={`url(#joodTriRim-${uid})`}
-            strokeWidth="2.4"
-          />
-
-          {/* V1 Signature White 3-Dot JOOD Brand Chest Pill */}
-          <rect
-            x="47"
-            y="87.5"
-            width="30"
-            height="12.5"
-            rx="6.25"
-            fill="#FFFFFF"
-            stroke={`url(#joodTriRim-${uid})`}
-            strokeWidth="1.6"
-          />
-          <circle cx="54.5" cy="93.75" r="2.2" fill="#0B4EA2" />
-          <circle cx="62" cy="93.75" r="2.2" fill="#9E1F63" />
-          <circle cx="69.5" cy="93.75" r="2.2" fill="#F57E25" />
-
-          {/* V2 Sleek Floating Hands (Gently Animated) */}
-          <motion.circle
-            cx="29"
-            cy="92"
-            r="6.2"
-            fill={`url(#joodWarmSkin-${uid})`}
-            stroke="#FFFFFF"
-            strokeWidth="1.6"
-            animate={isHappy || isThinking ? { y: [0, -3.5, 0], x: [0, -1, 0] } : { y: [0, -2, 0] }}
-            transition={{ duration: 1.9, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          <motion.circle
-            cx="95"
-            cy="91"
-            r="6.2"
-            fill={`url(#joodWarmSkin-${uid})`}
-            stroke="#FFFFFF"
-            strokeWidth="1.6"
-            animate={isHappy || isThinking ? { y: [0, -4.5, 0], x: [0, 1.5, 0] } : { y: [0, -2.5, 0] }}
-            transition={{ duration: 1.7, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          {/* Floating Orange AI Spark Orb Above Right Hand */}
-          <motion.circle
-            cx="102"
-            cy="80"
-            r="3"
-            fill="#F57E25"
-            stroke="#FFFFFF"
-            strokeWidth="1.1"
-            animate={{ y: [0, -3.5, 0], opacity: [0.8, 1, 0.8] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-          />
-
-          {/* V1 Smart Headset Ear-Comms Flanking Hijab */}
-          <rect x="26" y="42" width="7.2" height="17" rx="3.6" fill="#0B4EA2" stroke="#FFFFFF" strokeWidth="1.6" />
-          <rect x="90.8" y="42" width="7.2" height="17" rx="3.6" fill="#F57E25" stroke="#FFFFFF" strokeWidth="1.6" />
-
-          {/* V2 Sleek Black Hijab Head Hood with V1 Tri-Color Edge Piping */}
-          <circle
-            cx="62"
-            cy="50"
-            r="30.5"
-            fill={`url(#joodHijabBody-${uid})`}
-            stroke={`url(#joodTriRim-${uid})`}
-            strokeWidth="3.1"
-          />
-
-          {/* Soft Silk Sheen Highlight on Crown of Hijab */}
-          <path
-            d="M41 29.5 Q62 21 83 29.5"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeOpacity="0.22"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-
-          {/* Delicate Wrapped Hijab Neck Fold (from V2) */}
-          <path
-            d="M40 73 Q62 81.5 84 73"
-            fill="none"
-            stroke="#2E3342"
-            strokeWidth="4.2"
-            strokeLinecap="round"
-          />
-
-          {/* V2 Warm Arabic Female Face Framed Inside Hijab */}
-          <ellipse cx="62" cy="51.5" rx="21.5" ry="22.5" fill={`url(#joodWarmSkin-${uid})`} />
-
-          {/* Expressive Dark Arched Eyebrows */}
-          <path
-            d="M45 36.5 Q50.5 33.8 55.8 36.2"
-            fill="none"
-            stroke="#1D1F27"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M68.2 36.2 Q73.5 33.8 79 36.5"
-            fill="none"
-            stroke="#1D1F27"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-
-          {/* Soft Rosy Blush & Warm JOOD-Magenta Lips (from V2) */}
-          <ellipse cx="44" cy="59.5" rx="3.5" ry="2" fill="#EC4899" fillOpacity="0.24" />
-          <ellipse cx="80" cy="59.5" rx="3.5" ry="2" fill="#EC4899" fillOpacity="0.24" />
-          <motion.path
-            d={isHappy ? 'M54 64.2 Q62 70.5 70 64.2' : 'M55.5 64.5 Q62 68.8 68.5 64.5'}
-            fill="none"
-            stroke="#9E1F63"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            animate={{ opacity: isThinking ? [0.65, 1, 0.65] : 1 }}
-            transition={{ duration: 1, repeat: Infinity }}
-          />
-          {/* Subtle upper lip bow accent */}
-          <path
-            d="M57.5 64.3 Q60 62.7 62 64 Q64 62.7 66.5 64.3"
-            fill="none"
-            stroke="#831843"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-
-          {/* Animated Expressive Eyes + Curled Eyelashes (V2) */}
-          <motion.g
-            animate={
-              isThinking
-                ? { x: [-2.4, 2.4, -2.4], scaleY: [1, 0.9, 1] }
-                : { scaleY: [1, 1, 0.1, 1, 1] }
-            }
-            transition={
-              isThinking
-                ? { duration: 1.2, repeat: Infinity, ease: 'easeInOut' }
-                : { duration: 3.6, times: [0, 0.46, 0.5, 0.54, 1], repeat: Infinity, ease: 'easeInOut' }
-            }
-            style={{ transformOrigin: '62px 48.5px' }}
-          >
-            {/* Left Eye & Curled Winged Lashes */}
-            <path
-              d="M44.5 44.2 L41 41.2 M47 42.6 L45.2 39.8 M49.8 42.2 L49.4 39.6"
-              fill="none"
-              stroke="#14161D"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <ellipse cx="49.5" cy="48.5" rx="3.4" ry="5.2" fill="#14161D" />
-            <circle cx="48.3" cy="46.4" r="1.35" fill="#FFFFFF" />
-
-            {/* Right Eye & Curled Winged Lashes */}
-            <path
-              d="M79.5 44.2 L83 41.2 M77 42.6 L78.8 39.8 M74.2 42.2 L74.6 39.6"
-              fill="none"
-              stroke="#14161D"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <ellipse cx="74.5" cy="48.5" rx="3.4" ry="5.2" fill="#14161D" />
-            <circle cx="73.3" cy="46.4" r="1.35" fill="#FFFFFF" />
-          </motion.g>
-
-          {/* Signature Oversized Rounded-Square Smart Glasses (V2 Shape + V1 JOOD AI Tech Bridge & Dual Rim) */}
-          <g>
-            {/* Left Lens Glass Tint */}
-            <rect x="35.5" y="38.2" width="23.5" height="20.5" rx="7.2" fill={`url(#joodGlassSheen-${uid})`} />
-            {/* Left Bold Dark Frame + Subtle Sky-Blue AI Rim */}
-            <rect
-              x="35.5"
-              y="38.2"
-              width="23.5"
-              height="20.5"
-              rx="7.2"
-              fill="none"
-              stroke="#0E1017"
-              strokeWidth="4.1"
-            />
-            <rect
-              x="35.5"
-              y="38.2"
-              width="23.5"
-              height="20.5"
-              rx="7.2"
-              fill="none"
-              stroke="#38BDF8"
-              strokeWidth="1.25"
-              strokeOpacity="0.85"
-            />
-
-            {/* Right Lens Glass Tint */}
-            <rect x="65" y="38.2" width="23.5" height="20.5" rx="7.2" fill={`url(#joodGlassSheen-${uid})`} />
-            {/* Right Bold Dark Frame + Subtle Orange AI Rim */}
-            <rect
-              x="65"
-              y="38.2"
-              width="23.5"
-              height="20.5"
-              rx="7.2"
-              fill="none"
-              stroke="#0E1017"
-              strokeWidth="4.1"
-            />
-            <rect
-              x="65"
-              y="38.2"
-              width="23.5"
-              height="20.5"
-              rx="7.2"
-              fill="none"
-              stroke="#FB923C"
-              strokeWidth="1.25"
-              strokeOpacity="0.85"
-            />
-
-            {/* Glasses Center Bridge + Glowing Magenta AI Node */}
-            <path d="M58.5 45.8 Q62 44.2 65.5 45.8" fill="none" stroke="#0E1017" strokeWidth="3.6" />
-            <circle cx="62" cy="45.2" r="2.2" fill="#EC4899" stroke="#FFFFFF" strokeWidth="0.7" />
-
-            {/* Subtle Diagonal Lens Reflection Glints */}
-            <path
-              d="M39.5 43.5 L44.5 40.5"
-              stroke="#FFFFFF"
-              strokeOpacity="0.55"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-            <path
-              d="M69 43.5 L74 40.5"
-              stroke="#FFFFFF"
-              strokeOpacity="0.55"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </g>
-        </motion.g>
-      </svg>
-    </div>
+      {/* Right floating hand layer — friendly hello waving arc */}
+      <motion.img
+        src="/assets/jood-ai-hand-right.png"
+        alt=""
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+        animate={
+          isHappy
+            ? {
+                x: ['0%', '2.5%', '-1%', '3.2%', '-1%', '2.5%', '0%'],
+                y: ['0%', '-10%', '-14%', '-9%', '-14%', '-9%', '0%'],
+                rotate: [0, -14, 10, -16, 12, -12, 0],
+              }
+            : isThinking
+              ? {
+                  x: ['0%', '-2.5%', '-0.8%', '-2.5%', '0%'],
+                  y: ['0%', '-6%', '-4.2%', '-6%', '0%'],
+                }
+              : {
+                  x: ['0%', '0%', '2.2%', '-0.6%', '2.8%', '-0.6%', '1.8%', '0%', '0%'],
+                  y: ['0%', '0%', '-9%', '-13%', '-9%', '-13%', '-8%', '0%', '0%'],
+                  rotate: [0, 0, -10, 8, -12, 8, -8, 0, 0],
+                }
+        }
+        transition={{
+          duration: isHappy ? 1.9 : isThinking ? 2.1 : 4.2,
+          repeat: Infinity,
+          ease: 'easeInOut',
+        }}
+        style={{ transformOrigin: '78% 76%' }}
+      />
+    </motion.div>
   );
 };
-
-

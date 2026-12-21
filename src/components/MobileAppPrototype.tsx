@@ -19,6 +19,7 @@ import {
   getLocalizedOffer,
   matchClientDemoMood,
 } from '../data/joodData';
+import { SubCategoryVendor, getVendorsForSubSubCategory } from '../data/subCategoryVendors';
 import {
   AnimatedLightLoginHeader,
   AnimatedLightSplashContent,
@@ -105,6 +106,7 @@ import {
   Store,
   Sun,
   Tag,
+  TrendingUp,
   Trophy,
   Truck,
   User,
@@ -145,6 +147,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const [subCategoryFilter, setSubCategoryFilter] = useState<string>('All');
   const [subSubCategoryFilter, setSubSubCategoryFilter] = useState<string>('All');
   const [showCategoryOffersPane, setShowCategoryOffersPane] = useState(false);
+  const [selectedVendor, setSelectedVendor] = useState<{
+    vendor: SubCategoryVendor;
+    subLabel: string;
+    subSubLabel?: string;
+  } | null>(null);
+  const [vendorHeroSlide, setVendorHeroSlide] = useState(0);
+  const [showVendorLocations, setShowVendorLocations] = useState(false);
+  const [showVendorInfoPanel, setShowVendorInfoPanel] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [savedIds, setSavedIds] = useState<string[]>([
     'caribou-coffee',
@@ -1282,8 +1292,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     interactive?: boolean;
     contextOffer?: OfferItem;
   }) => {
-    return (
+    const memberCard = (
       <div
+        dir="ltr"
         role={options?.interactive ? 'button' : undefined}
         tabIndex={options?.interactive ? 0 : undefined}
         onClick={options?.interactive ? () => onNavigate('digital-card') : undefined}
@@ -1294,122 +1305,72 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               }
             : undefined
         }
-        className={`group relative overflow-hidden rounded-[22px] border border-[#C8A351]/50 bg-gradient-to-br from-[#FFFFFF] via-[#FDF8EC] to-[#EFE0BC] px-4 py-3 text-slate-900 shadow-[0_18px_40px_-14px_rgba(138,103,38,0.24),inset_0_1px_0_rgba(255,255,255,0.95)] transition ${
-          options?.interactive ? 'cursor-pointer hover:border-[#B68B35]/75 active:scale-[0.99]' : ''
+        className={`@container relative aspect-[743/397] w-full drop-shadow-[0_14px_24px_rgba(15,23,42,0.16)] transition select-none ${
+          options?.interactive ? 'cursor-pointer hover:drop-shadow-[0_18px_30px_rgba(15,23,42,0.22)] active:scale-[0.99]' : ''
         }`}
       >
-        {/* Warm Champagne-Gold Ambient Corner Glow on Pearl White */}
-        <div className="pointer-events-none absolute -top-14 -right-12 h-36 w-36 rounded-full bg-[#E5C787]/25 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-14 -left-12 h-32 w-32 rounded-full bg-white/75 blur-2xl" />
-
-        {/* Delicate Gold Geometric Mashrabiya Pattern on White-to-Gold Surface */}
-        <svg
-          viewBox="0 0 320 180"
-          preserveAspectRatio="xMidYMid slice"
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.14]"
-          aria-hidden="true"
-        >
-          <defs>
-            <pattern id="joodLuxPattern" width="26" height="26" patternUnits="userSpaceOnUse">
-              <path
-                d="M13 0 L26 13 L13 26 L0 13 Z"
-                fill="none"
-                stroke="#B38930"
-                strokeWidth="0.75"
-              />
-              <circle cx="13" cy="13" r="2.2" fill="none" stroke="#B38930" strokeWidth="0.65" />
-            </pattern>
-          </defs>
-          <rect width="320" height="180" fill="url(#joodLuxPattern)" />
-        </svg>
-
-        {/* Fine Prismatic Pearl Shimmer Sweep */}
-        <motion.div
-          className="pointer-events-none absolute inset-y-0 -left-24 w-24 -skew-x-18 bg-gradient-to-r from-transparent via-white/65 to-transparent"
-          animate={{ left: ['-25%', '130%'] }}
-          transition={{ duration: 3.1, repeat: Infinity, repeatDelay: 3.8, ease: 'easeInOut' }}
+        <img
+          src="/assets/jood-card-template.png"
+          alt={isAr ? 'بطاقة عضوية جود' : 'JOOD Privilege Program Membership Card'}
+          draggable={false}
+          className="pointer-events-none block h-full w-full"
         />
 
-        {options?.contextOffer ? (
-          <div className="relative z-10 mb-2 flex items-center justify-between gap-2 rounded-xl border border-[#C8A351]/40 bg-white/80 px-3 py-1 backdrop-blur-md">
-            <span className="truncate text-[10px] font-bold text-[#082B6B]">
-              {options.contextOffer.brand}
-            </span>
-            <span className="shrink-0 text-[10px] font-extrabold text-[#9E1F63]">
-              {options.contextOffer.headline}
-            </span>
-          </div>
-        ) : null}
+        {/* Member Name — exact client placement & blue (#093F8F) */}
+        <p
+          className={`pointer-events-none absolute top-[43.6%] right-[22%] left-[10.63%] truncate text-[5.2cqw] leading-[1.08] font-bold tracking-[-0.015em] text-[#093F8F] ${
+            isAr ? 'text-right' : 'text-left'
+          }`}
+        >
+          {activeProfile.fullName}
+        </p>
 
-        {/* Top Row: Official Multi-Color JOOD Splash/Login Lockup (start) & Official Forest-Green QF Sidra Tree (end) */}
-        <div className="relative z-10 flex items-start justify-between gap-3">
-          <div className="flex flex-col items-start select-none" aria-label="JOOD" dir="ltr">
-            <span className="text-[25px] leading-none font-extrabold tracking-[-0.04em]">
-              <span className="text-[#0B4EA2]">J</span>
-              <span className="-ml-1 inline-block text-[#9E1F63] mix-blend-multiply">O</span>
-              <span className="-ml-1.5 inline-block text-[#F57E25] mix-blend-multiply">O</span>
-              <span className="-ml-1 text-[#0B4EA2]">D</span>
-            </span>
+        {/* MEMBERSHIP NO. label — exact client placement & blue (#124693) */}
+        <p
+          className={`pointer-events-none absolute top-[61%] right-[22%] left-[10.63%] text-[2.15cqw] leading-none font-normal text-[#124693] uppercase ${
+            isAr ? 'text-right tracking-normal' : 'text-left tracking-[0.02em]'
+          }`}
+        >
+          {isAr ? 'رقم العضوية' : 'MEMBERSHIP NO.'}
+        </p>
 
-            <p
-              dir="rtl"
-              className="mt-0.5 text-[9.5px] leading-tight font-bold whitespace-nowrap text-slate-800"
-            >
-              برنامج جود للامتيازات
-            </p>
-            <p className="mt-0.5 text-[7px] font-bold tracking-[0.2em] whitespace-nowrap text-slate-600 uppercase">
-              JOOD PRIVILEGE PROGRAM
-            </p>
+        {/* Membership Number — exact client placement & blue (#073D8E); tap copies ID */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            navigator.clipboard?.writeText(activeProfile.memberId);
+            showToast(
+              isAr
+                ? `تم نسخ المعرّف: ${activeProfile.memberId}`
+                : `Copied ID: ${activeProfile.memberId}`
+            );
+          }}
+          className={`absolute top-[67.2%] right-[22%] left-[10.63%] cursor-pointer text-[3.75cqw] leading-none font-normal tracking-[0.01em] text-[#073D8E] tabular-nums transition hover:opacity-75 active:scale-[0.98] ${
+            isAr ? 'text-right' : 'text-left'
+          }`}
+          aria-label={isAr ? 'نسخ رقم العضوية' : 'Copy Member ID'}
+        >
+          {activeProfile.memberId}
+        </button>
+      </div>
+    );
 
-            <div className="mt-1 h-[2px] w-20 rounded-full bg-gradient-to-r from-[#F57E25] via-[#9E1F63] to-[#0B4EA2]" />
-          </div>
+    if (!options?.contextOffer) {
+      return memberCard;
+    }
 
-          {/* Official Deep Forest-Green Qatar Foundation Sidra Tree Icon */}
-          <SidraTreeIcon
-            tone="original"
-            className="mt-0.5 h-8.5 w-auto shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(14,77,58,0.14)]"
-          />
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#0B4EA2]/15 bg-white/85 px-3 py-1.5 backdrop-blur-md">
+          <span className="truncate text-[10px] font-bold text-[#082B6B]">
+            {options.contextOffer.brand}
+          </span>
+          <span className="shrink-0 text-[10px] font-extrabold text-[#9E1F63]">
+            {options.contextOffer.headline}
+          </span>
         </div>
-
-        {/* Center Executive Member Identity (Family login shows Name only; QF Community shows Name + Designation + Department) */}
-        <div className="relative z-10 mt-2.5 min-w-0">
-          <p className="truncate text-[17.5px] leading-tight font-extrabold tracking-tight text-[#082B6B]">
-            {activeProfile.fullName}
-          </p>
-          {isPrimeMember && activeProfile.designation ? (
-            <p className="mt-0.5 truncate text-[10.5px] font-semibold text-[#2A436C]">
-              {activeProfile.designation}
-            </p>
-          ) : null}
-          {isPrimeMember && activeProfile.department ? (
-            <p className="truncate text-[9.5px] font-medium text-slate-600">
-              {activeProfile.department}
-            </p>
-          ) : null}
-        </div>
-
-        {/* Bottom Row: Engraved Member / Employee ID Pill */}
-        <div className="relative z-10 mt-2.5 flex items-center justify-start gap-2 border-t border-[#C8A351]/30 pt-2">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigator.clipboard?.writeText(activeProfile.memberId);
-              showToast(
-                isAr
-                  ? `تم نسخ المعرّف: ${activeProfile.memberId}`
-                  : `Copied ID: ${activeProfile.memberId}`
-              );
-            }}
-            className="inline-flex min-h-[26px] items-center gap-1.5 rounded-full border border-[#C8A351]/55 bg-white/80 px-3 py-0.5 text-[10.5px] font-bold text-[#7A5412] shadow-2xs backdrop-blur-md transition hover:bg-white active:scale-95"
-            aria-label={isAr ? 'نسخ رقم العضوية' : 'Copy Member ID'}
-          >
-            <span dir="ltr" className="font-mono-num tracking-[0.15em] tabular-nums">
-              {activeProfile.memberId}
-            </span>
-            <Copy className="h-3 w-3 opacity-80" />
-          </button>
-        </div>
+        {memberCard}
       </div>
     );
   };
@@ -1461,7 +1422,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 onClick={() => onNavigate(item.id)}
                 className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl transition-all ${
                   active
-                    ? 'bg-[#0B4EA2] text-white shadow-sm shadow-[#0B4EA2]/25'
+                    ? 'bg-[#154894] text-white shadow-sm shadow-[#154894]/25'
                     : isDark
                       ? 'text-slate-300 hover:bg-white/10 hover:text-white'
                       : 'text-slate-500 hover:bg-slate-100/80 hover:text-slate-800'
@@ -1517,7 +1478,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 onClick={() => onNavigate(item.id)}
                 className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl transition-all ${
                   active
-                    ? 'bg-[#0B4EA2] text-white shadow-sm shadow-[#0B4EA2]/25'
+                    ? 'bg-[#154894] text-white shadow-sm shadow-[#154894]/25'
                     : isDark
                       ? 'text-slate-300 hover:bg-white/10 hover:text-white'
                       : 'text-slate-500 hover:bg-slate-100/80 hover:text-slate-800'
@@ -1721,7 +1682,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 }}
                 className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11.5px] font-bold transition ${
                   loginRole === 'employee'
-                    ? 'bg-[#0B4EA2] text-white shadow-xs'
+                    ? 'bg-[#154894] text-white shadow-xs'
                     : isDark
                       ? 'text-slate-300 hover:bg-white/10'
                       : 'text-slate-600 hover:bg-slate-50'
@@ -1744,7 +1705,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 }}
                 className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11.5px] font-bold transition ${
                   loginRole === 'family'
-                    ? 'bg-gradient-to-r from-[#9E1F63] to-[#E66517] text-white shadow-xs'
+                    ? 'bg-[#154894] text-white shadow-xs'
                     : isDark
                       ? 'text-slate-300 hover:bg-white/10'
                       : 'text-slate-600 hover:bg-slate-50'
@@ -2011,7 +1972,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
                   <button
                     type="submit"
-                    className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#154894] text-xs font-bold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                   >
                     <ShieldCheck className="h-4 w-4" />
                     <span>
@@ -2128,7 +2089,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     <button
                       type="button"
                       onClick={handleInstantApproveAuthenticator}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#0B4EA2]/20 transition hover:brightness-105 active:scale-[0.98]"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#154894] text-xs font-bold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                     >
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       <span>
@@ -2239,7 +2200,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
                 <button
                   type="submit"
-                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#9E1F63] via-[#C63D3E] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
+                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#154894] text-xs font-bold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                 >
                   <span>
                     {isAr ? 'دخول كفرد من العائلة' : 'Sign In as Family Member'}
@@ -3309,7 +3270,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     setBranchSearchQuery('');
                     setShowNavigationModal(true);
                   }}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs whitespace-nowrap transition hover:brightness-105 active:scale-95"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#154894] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs whitespace-nowrap transition hover:bg-[#0F3A7A] active:scale-95"
                 >
                   <Navigation className="h-3 w-3" />
                   <span>{isAr ? 'التوجيه' : 'Navigate'}</span>
@@ -3382,7 +3343,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     setSelectedPdfId(activePdfDoc.id);
                     setShowVendorFlierModal(true);
                   }}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs whitespace-nowrap transition hover:brightness-105 active:scale-95"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#154894] px-3 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs whitespace-nowrap transition hover:bg-[#0F3A7A] active:scale-95"
                 >
                   <FileText className="h-3 w-3" />
                   <span>{isAr ? 'عرض المزيد' : 'View More'}</span>
@@ -3728,7 +3689,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSubmitOfferRating(activeOffer.id)}
-                        className="rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3.5 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs transition hover:brightness-105 active:scale-95"
+                        className="rounded-xl bg-[#154894] px-3.5 py-1.5 text-[10.5px] font-extrabold text-white shadow-xs transition hover:bg-[#0F3A7A] active:scale-95"
                       >
                         {isAr ? 'إرسال التقييم' : 'Submit Rating'}
                       </button>
@@ -3821,7 +3782,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           <button
             type="button"
             onClick={() => setShowRedeemSheet(true)}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md shadow-[#0B4EA2]/25 ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.98]"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[#154894] text-xs font-extrabold text-white shadow-[0_6px_16px_rgba(21,72,148,0.25)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
           >
             <CreditCard className="h-4 w-4" />
             <span>{isAr ? 'استخدم العرض الآن' : 'Redeem Offer Now'}</span>
@@ -3894,7 +3855,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           onClick={() => setSelectedPdfId(doc.id)}
                           className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-start transition active:scale-95 ${
                             isDocSelected
-                              ? 'border-transparent bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-white shadow-xs'
+                              ? 'border-transparent bg-[#154894] text-white shadow-xs'
                               : `${glassCardClass} ${
                                   isDark
                                     ? 'text-slate-200 hover:border-white/30'
@@ -4023,7 +3984,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         <button
           type="button"
           onClick={() => setShowWalletSheet(detectedWalletPlatform)}
-          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
+          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#154894] text-xs font-bold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
         >
           <Wallet className="h-4 w-4" />
           <span>{walletButtonLabel}</span>
@@ -4115,6 +4076,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       setSubCategoryFilter('All');
       setSubSubCategoryFilter('All');
       setShowCategoryOffersPane(false);
+      setSelectedVendor(null);
       setFavoritesOnly(false);
       clearAiSearch();
     };
@@ -4148,23 +4110,38 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       })),
     ];
 
-    const renderExistingOfferCard = (rawOffer: OfferItem) => {
+    const renderExistingOfferCard = (
+      rawOffer: OfferItem,
+      overrides?: {
+        cardKey?: string;
+        openOfferId?: string;
+        logoImage?: string;
+        logoTileBg?: string;
+        displayBrand?: string;
+        displayLocation?: string;
+        displayHeadline?: string;
+        displaySubline?: string;
+        displayContext?: string;
+      }
+    ) => {
       const offer = getLocalizedOffer(rawOffer, appLanguage);
-      const isSaved = savedIds.includes(offer.id);
-      const isFav = favoriteIds.includes(offer.id);
-      const aiReason = aiReasonMap.get(offer.id);
+      const targetOfferId = overrides?.openOfferId ?? offer.id;
+      const isSaved = savedIds.includes(targetOfferId);
+      const isFav = favoriteIds.includes(targetOfferId);
+      const aiReason = overrides ? undefined : aiReasonMap.get(offer.id);
       const ratingStats = getOfferRatingStats(offer);
       const contextNote =
-        offer.daysLeft || offer.nearbyLabel || offer.highlightMeta;
+        overrides?.displayContext ??
+        (offer.daysLeft || offer.nearbyLabel || offer.highlightMeta);
 
       return (
         <div
-          key={offer.id}
+          key={overrides?.cardKey ?? offer.id}
           role="button"
           tabIndex={0}
-          onClick={() => handleOpenOffer(offer.id)}
+          onClick={() => handleOpenOffer(targetOfferId)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') handleOpenOffer(offer.id);
+            if (e.key === 'Enter' || e.key === ' ') handleOpenOffer(targetOfferId);
           }}
           className={`group relative w-full cursor-pointer overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${
             isAr ? 'text-right' : 'text-left'
@@ -4218,7 +4195,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    toggleFavorite(offer.id);
+                    toggleFavorite(targetOfferId);
                   }}
                   className={`flex h-7.5 w-7.5 items-center justify-center rounded-full backdrop-blur-md transition active:scale-90 ${
                     isFav
@@ -4233,7 +4210,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    toggleSaveOffer(offer.id);
+                    toggleSaveOffer(targetOfferId);
                   }}
                   className={`flex h-7.5 w-7.5 items-center justify-center rounded-full backdrop-blur-md transition active:scale-90 ${
                     isSaved
@@ -4250,28 +4227,50 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             {/* Bottom Overlay: Circular Brand Emblem + Brand Name & Headline */}
             <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white shadow-xs ring-[1.5px] ring-white/65"
-                  style={{ backgroundColor: offer.badgeColor }}
-                >
-                  {renderBrandEmblem(offer.id, offer.initials, 'h-4.5 w-4.5')}
-                </span>
+                {overrides?.logoImage ? (
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-xs ring-[1.5px] ring-white/75"
+                    style={{ backgroundColor: overrides.logoTileBg || '#FFFFFF' }}
+                  >
+                    <img
+                      src={overrides.logoImage}
+                      alt={overrides.displayBrand ?? rawOffer.brand}
+                      className={
+                        overrides.logoTileBg
+                          ? 'h-full w-full object-cover'
+                          : 'h-full w-full object-contain p-1'
+                      }
+                    />
+                  </span>
+                ) : (
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white shadow-xs ring-[1.5px] ring-white/65"
+                    style={{ backgroundColor: rawOffer.badgeColor }}
+                  >
+                    {renderBrandEmblem(offer.id, rawOffer.initials, 'h-4.5 w-4.5')}
+                  </span>
+                )}
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-extrabold text-white drop-shadow-xs">
-                    {offer.brand}
+                    {overrides?.displayBrand ?? offer.brand}
                   </p>
                   <p className="truncate text-[10px] font-medium text-white/90">
-                    {rawOffer.id === 'zulal-wellness'
-                      ? isAr
-                        ? 'عافية · سبا · لياقة'
-                        : 'Wellness · Spa · Fitness'
-                      : `${offer.categoryLabel} · ${getLocalizedBranches(rawOffer, appLanguage)[0]?.name || offer.location}`}
+                    {overrides?.displayLocation ??
+                      (rawOffer.id === 'zulal-wellness'
+                        ? isAr
+                          ? 'عافية · سبا · لياقة'
+                          : 'Wellness · Spa · Fitness'
+                        : `${offer.categoryLabel} · ${getLocalizedBranches(rawOffer, appLanguage)[0]?.name || offer.location}`)}
                   </p>
                 </div>
               </div>
 
-              <p className="shrink-0 text-[19px] leading-none font-extrabold tracking-tight text-white drop-shadow-xs">
-                {offer.headline}
+              <p
+                className={`shrink-0 leading-none font-extrabold tracking-tight text-white drop-shadow-xs ${
+                  overrides?.displayHeadline ? 'text-[15.5px]' : 'text-[19px]'
+                }`}
+              >
+                {overrides?.displayHeadline ?? offer.headline}
               </p>
             </div>
           </div>
@@ -4293,7 +4292,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 isDark ? 'text-slate-300' : 'text-slate-700'
               }`}
             >
-              {offer.subline}
+              {overrides?.displaySubline ?? offer.subline}
             </p>
 
             <div className="mt-2.5 flex items-center justify-between gap-2">
@@ -4304,7 +4303,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     isDark ? 'text-white' : 'text-[#0F172A]'
                   }`}
                 >
-                  {ratingStats.avg.toFixed(1)}
+                  {overrides ? rawOffer.rating.toFixed(1) : ratingStats.avg.toFixed(1)}
                 </span>
                 <span
                   className={`text-[10.5px] font-medium ${
@@ -4319,9 +4318,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleOpenOffer(offer.id);
+                  handleOpenOffer(targetOfferId);
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0B4393] px-4.5 py-1.5 text-[10.5px] font-bold text-white shadow-[0_4px_12px_rgba(11,67,147,0.22)] transition hover:bg-[#083576] active:scale-95"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#154894] px-4.5 py-1.5 text-[10.5px] font-bold text-white shadow-[0_4px_12px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-95"
               >
                 <span>{isAr ? 'استخدم' : 'Redeem'}</span>
                 <ChevronRight className="h-3 w-3 rtl:rotate-180" />
@@ -4340,6 +4339,484 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     const activeHasTypes = Boolean(
       activeCategoryMeta?.subcategories?.some((s) => s.children && s.children.length > 0)
     );
+
+    if (selectedVendor) {
+      const { vendor, subLabel, subSubLabel } = selectedVendor;
+      const vendorIsFav = favoriteIds.includes(vendor.offerId);
+      const formattedDist = Number.isInteger(vendor.distanceKm)
+        ? `${vendor.distanceKm} km`
+        : `${vendor.distanceKm.toFixed(1)} km`;
+      const bannerGradients = [
+        'linear-gradient(125deg, #1E325C 0%, #5B2854 55%, #84452B 100%)',
+        'linear-gradient(125deg, #154894 0%, #7C2262 58%, #C45C24 100%)',
+        'linear-gradient(125deg, #0E2B5C 0%, #3E3068 55%, #6F3B42 100%)',
+        'linear-gradient(125deg, #1E3A5F 0%, #6D294D 55%, #9C5123 100%)',
+      ];
+      const activeGradient = bannerGradients[vendorHeroSlide % bannerGradients.length];
+
+      return (
+        <div
+          className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
+        >
+          {renderGlassOrbs()}
+          <svg
+            viewBox="0 0 90 70"
+            className={`pointer-events-none absolute top-9 right-1 h-20 w-24 ${
+              isDark ? 'opacity-20' : 'opacity-30'
+            }`}
+            aria-hidden="true"
+          >
+            {[0, 1, 2, 3].map((r) =>
+              [0, 1, 2, 3, 4].map((c) => (
+                <rect
+                  key={`vd-${r}-${c}`}
+                  x={12 + c * 15}
+                  y={8 + r * 14}
+                  width={3}
+                  height={3}
+                  rx={0.8}
+                  fill="#F57E25"
+                  fillOpacity={Math.max(0.14, (c + (4 - r)) * 0.08)}
+                />
+              ))
+            )}
+          </svg>
+          {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
+
+          {/* Vendor Page Top Bar */}
+          <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-2 pb-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedVendor(null);
+                setShowVendorLocations(false);
+                setShowVendorInfoPanel(false);
+              }}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${
+                isDark
+                  ? 'border-white/15 bg-white/10 text-white hover:bg-white/20'
+                  : 'border-white bg-white text-[#082B6B] shadow-[0_3px_12px_rgba(15,23,42,0.08)] hover:bg-slate-50'
+              }`}
+              aria-label={isAr ? 'رجوع' : 'Back'}
+            >
+              <ChevronLeft className="h-4.5 w-4.5 rtl:rotate-180" strokeWidth={2.3} />
+            </button>
+
+            <h1
+              className={`min-w-0 truncate text-center text-[16.5px] font-extrabold tracking-tight ${
+                isDark ? 'text-white' : 'text-[#082B6B]'
+              }`}
+            >
+              {isAr ? vendor.nameAr : vendor.name}
+            </h1>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => toggleFavorite(vendor.offerId)}
+                className={`flex h-9 w-9 items-center justify-center rounded-full border transition active:scale-95 ${
+                  vendorIsFav
+                    ? 'border-[#9E1F63] bg-[#9E1F63] text-white shadow-xs'
+                    : isDark
+                      ? 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
+                      : 'border-white bg-white text-[#0F172A] shadow-[0_3px_12px_rgba(15,23,42,0.08)] hover:text-[#9E1F63]'
+                }`}
+                aria-label={isAr ? 'إضافة إلى المفضلة' : 'Toggle favorite'}
+              >
+                <Heart className={`h-4 w-4 ${vendorIsFav ? 'fill-white' : ''}`} strokeWidth={1.9} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedVendor(null);
+                  setShowVendorLocations(false);
+                  setShowVendorInfoPanel(false);
+                  setCategoryFilter('All');
+                  setSubCategoryFilter('All');
+                  setSubSubCategoryFilter('All');
+                }}
+                className={`flex h-9 w-9 items-center justify-center rounded-full border transition active:scale-95 ${
+                  isDark
+                    ? 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
+                    : 'border-white bg-white text-[#0F172A] shadow-[0_3px_12px_rgba(15,23,42,0.08)] hover:text-[#154894]'
+                }`}
+                aria-label={isAr ? 'بحث' : 'Search categories'}
+              >
+                <Search className="h-4 w-4" strokeWidth={2} />
+              </button>
+            </div>
+          </div>
+
+          {/* Breadcrumb */}
+          <div className="relative z-10 flex items-center gap-1 overflow-x-auto px-4 pt-0.5 pb-2 text-[10.5px] font-semibold whitespace-nowrap no-scrollbar">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedVendor(null);
+                setShowVendorLocations(false);
+                setShowVendorInfoPanel(false);
+              }}
+              className={`transition hover:opacity-80 ${
+                isDark ? 'text-slate-300' : 'text-slate-500'
+              }`}
+            >
+              {subLabel}
+            </button>
+            <ChevronRight className="h-3 w-3 shrink-0 text-slate-400 rtl:rotate-180" />
+            {subSubLabel ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedVendor(null);
+                    setShowVendorLocations(false);
+                    setShowVendorInfoPanel(false);
+                  }}
+                  className={`transition hover:opacity-80 ${
+                    isDark ? 'text-slate-300' : 'text-slate-500'
+                  }`}
+                >
+                  {subSubLabel}
+                </button>
+                <ChevronRight className="h-3 w-3 shrink-0 text-slate-400 rtl:rotate-180" />
+              </>
+            ) : null}
+            <span
+              className={`truncate font-extrabold ${
+                isDark ? 'text-sky-300' : 'text-[#154894]'
+              }`}
+            >
+              {isAr ? vendor.nameAr : vendor.name}
+            </span>
+          </div>
+
+          {/* Scrollable Body */}
+          <motion.div
+            key={`vendor-page-${vendor.id}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="no-scrollbar relative z-10 flex-1 space-y-4 overflow-y-auto px-4 pb-6"
+          >
+            {/* Hero Vendor Summary Card */}
+            <div
+              className={`overflow-hidden rounded-[24px] border ${
+                isDark
+                  ? 'border-white/12 bg-[#0D214A]/92 shadow-[0_12px_30px_rgba(2,6,23,0.45)]'
+                  : 'border-white bg-white shadow-[0_10px_28px_rgba(15,23,42,0.07)]'
+              }`}
+            >
+              {/* Banner Media Area */}
+              <div
+                className="relative h-[138px] w-full transition-all duration-300"
+                style={{ background: activeGradient }}
+              >
+                {/* Translucent Concentric Ring Watermark */}
+                <div
+                  className="pointer-events-none absolute top-1/2 right-5 h-28 w-28 -translate-y-1/2 rounded-full border-[11px] border-white/12 rtl:right-auto rtl:left-5"
+                  aria-hidden="true"
+                >
+                  <div className="absolute inset-0 m-auto h-4 w-4 rounded-full bg-white/16" />
+                </div>
+
+                {/* Top-Left Rating Pill */}
+                <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-[#0F172A]/62 px-2.5 py-1 text-[10.5px] font-bold text-white backdrop-blur-xs rtl:left-auto rtl:right-3">
+                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                  <span className="font-mono-num">{vendor.rating.toFixed(1)} / 5</span>
+                  <span className="opacity-65">·</span>
+                  <span className="font-medium text-white/90">
+                    {vendor.ratingCount} {isAr ? 'تقييم' : 'rated'}
+                  </span>
+                </div>
+
+                {/* Bottom-Right Carousel Dots */}
+                <div className="absolute right-3.5 bottom-3 flex items-center gap-1.5 rtl:right-auto rtl:left-3.5">
+                  {[0, 1, 2, 3].map((dotIdx) => (
+                    <button
+                      key={dotIdx}
+                      type="button"
+                      onClick={() => setVendorHeroSlide(dotIdx)}
+                      aria-label={`Slide ${dotIdx + 1}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        vendorHeroSlide === dotIdx ? 'w-4 bg-white' : 'w-1.5 bg-white/45'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Overlapping Circular Vendor Logo */}
+                <div
+                  className={`absolute -bottom-7 left-4 flex h-[62px] w-[62px] items-center justify-center overflow-hidden rounded-full border-[3.5px] shadow-[0_6px_16px_rgba(15,23,42,0.18)] rtl:left-auto rtl:right-4 ${
+                    isDark ? 'border-[#0D214A]' : 'border-white'
+                  } ${vendor.logoTileBg ? 'p-0' : vendor.logoImage ? 'bg-white p-1.5' : ''}`}
+                  style={
+                    vendor.logoTileBg
+                      ? { backgroundColor: vendor.logoTileBg }
+                      : !vendor.logoImage
+                        ? { backgroundColor: vendor.badgeColor }
+                        : undefined
+                  }
+                >
+                  {vendor.logoImage ? (
+                    <img
+                      src={vendor.logoImage}
+                      alt={isAr ? vendor.nameAr : vendor.name}
+                      className={`h-full w-full ${
+                        vendor.logoTileBg ? 'object-cover' : 'object-contain'
+                      }`}
+                    />
+                  ) : (
+                    <span className="text-[19px] font-extrabold tracking-tight text-white">
+                      {vendor.initials}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Body Details */}
+              <div className="px-4 pt-9 pb-4">
+                <h2
+                  className={`text-[19px] leading-tight font-extrabold tracking-tight ${
+                    isDark ? 'text-white' : 'text-[#082B6B]'
+                  }`}
+                >
+                  {isAr ? vendor.nameAr : vendor.name}
+                </h2>
+
+                <p
+                  className={`mt-1 flex items-center gap-1 text-[11px] font-medium ${
+                    isDark ? 'text-slate-300' : 'text-slate-600'
+                  }`}
+                >
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E86D1F]" />
+                  <span className="truncate">
+                    {isAr ? vendor.addressAr : vendor.address} · {formattedDist}
+                  </span>
+                </p>
+
+                {/* Stars + Locations Pill */}
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-0.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`h-3.5 w-3.5 ${
+                            s <= Math.round(vendor.rating)
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-300'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span
+                      className={`text-[10.5px] font-medium ${
+                        isDark ? 'text-slate-400' : 'text-slate-500'
+                      }`}
+                    >
+                      ({vendor.ratingCount} {isAr ? 'مراجعة' : 'reviews'})
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowVendorLocations((v) => !v)}
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition active:scale-95 ${
+                      isDark
+                        ? 'bg-sky-400/15 text-sky-300 hover:bg-sky-400/25'
+                        : 'bg-[#EDF3FC] text-[#154894] hover:bg-[#DFEAFB]'
+                    }`}
+                  >
+                    <MapPin className="h-3 w-3" />
+                    <span>
+                      {isAr
+                        ? `كل الفروع (${vendor.locations.length})`
+                        : `All ${vendor.locations.length} ${
+                            vendor.locations.length === 1 ? 'location' : 'locations'
+                          }`}
+                    </span>
+                    <ChevronDown
+                      className={`h-3 w-3 transition-transform ${
+                        showVendorLocations ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Expandable Locations List */}
+                <AnimatePresence initial={false}>
+                  {showVendorLocations ? (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: 'easeOut' }}
+                      className="overflow-hidden"
+                    >
+                      <div
+                        className={`mt-2.5 divide-y rounded-[14px] border ${
+                          isDark
+                            ? 'divide-white/10 border-white/10 bg-white/5'
+                            : 'divide-slate-100 border-slate-100 bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {vendor.locations.map((loc) => (
+                          <div
+                            key={loc.id}
+                            className="flex items-start justify-between gap-2 px-3 py-2"
+                          >
+                            <div className="min-w-0">
+                              <p
+                                className={`truncate text-[11px] font-bold ${
+                                  isDark ? 'text-white' : 'text-[#082B6B]'
+                                }`}
+                              >
+                                {isAr ? loc.nameAr : loc.name}
+                              </p>
+                              <p
+                                className={`truncate text-[9.5px] ${
+                                  isDark ? 'text-slate-400' : 'text-slate-500'
+                                }`}
+                              >
+                                {isAr ? loc.addressAr : loc.address}
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 text-[9.5px] font-bold ${
+                                isDark ? 'text-sky-300' : 'text-[#154894]'
+                              }`}
+                            >
+                              {Number.isInteger(loc.distanceKm)
+                                ? `${loc.distanceKm} km`
+                                : `${loc.distanceKm.toFixed(1)} km`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+
+                <div
+                  className={`my-3 border-t ${isDark ? 'border-white/10' : 'border-slate-100'}`}
+                />
+
+                {/* Phone & Hours */}
+                <div
+                  className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-medium ${
+                    isDark ? 'text-slate-300' : 'text-slate-600'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1">
+                    <Phone
+                      className={`h-3 w-3 ${isDark ? 'text-sky-300' : 'text-[#154894]'}`}
+                    />
+                    <span className="font-mono-num">{vendor.phone}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3 w-3 text-slate-400" />
+                    <span className="font-bold text-[#00875A]">
+                      {isAr ? 'مفتوح الآن' : 'Open now'}
+                    </span>
+                    <span>
+                      · {isAr ? `حتى ${vendor.openUntilAr}` : `until ${vendor.openUntil}`}
+                    </span>
+                  </span>
+                </div>
+
+                {/* Call & Info Buttons */}
+                <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+                  <a
+                    href={`tel:${vendor.phone.replace(/\s+/g, '')}`}
+                    className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-[14px] bg-[#154894] text-[12.5px] font-extrabold text-white shadow-[0_6px_16px_rgba(21,72,148,0.24)] transition hover:bg-[#0F3A7A] active:scale-95"
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'اتصال' : 'Call'}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setShowVendorInfoPanel((v) => !v)}
+                    className={`inline-flex h-[40px] items-center justify-center gap-1.5 rounded-[14px] border text-[12.5px] font-extrabold transition active:scale-95 ${
+                      showVendorInfoPanel
+                        ? isDark
+                          ? 'border-sky-400/50 bg-sky-400/15 text-sky-300'
+                          : 'border-[#154894]/40 bg-[#EDF3FC] text-[#154894]'
+                        : isDark
+                          ? 'border-white/15 bg-white/6 text-white hover:bg-white/12'
+                          : 'border-slate-200 bg-white text-[#082B6B] hover:bg-slate-50'
+                    }`}
+                  >
+                    <Info className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'معلومات' : 'Info'}</span>
+                  </button>
+                </div>
+
+                <AnimatePresence initial={false}>
+                  {showVendorInfoPanel ? (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: 'easeOut' }}
+                      className="overflow-hidden"
+                    >
+                      <div
+                        className={`mt-3 rounded-[14px] border p-3 text-[11px] leading-relaxed ${
+                          isDark
+                            ? 'border-white/10 bg-white/5 text-slate-300'
+                            : 'border-slate-100 bg-[#F8FAFC] text-slate-600'
+                        }`}
+                      >
+                        {isAr ? vendor.aboutAr : vendor.about}
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* AVAILABLE OFFERS Section (using Current Offer Card Style) */}
+            <div className="space-y-3">
+              <p
+                className={`px-0.5 text-[10.5px] font-extrabold tracking-[0.06em] uppercase ${
+                  isDark ? 'text-sky-300' : 'text-[#0B4EA2]'
+                }`}
+              >
+                {isAr
+                  ? `العروض المتاحة (${vendor.offers.length})`
+                  : `AVAILABLE OFFERS (${vendor.offers.length})`}
+              </p>
+
+              {vendor.offers.map((item) => {
+                const baseOffer =
+                  OFFERS_DATA.find((o) => o.id === vendor.offerId) ?? OFFERS_DATA[0];
+                const cardOffer: OfferItem = {
+                  ...baseOffer,
+                  brand: isAr ? vendor.nameAr : vendor.name,
+                  initials: vendor.initials,
+                  badgeColor: vendor.badgeColor,
+                  rating: vendor.rating,
+                  ratingCount: vendor.ratingCount,
+                };
+                return renderExistingOfferCard(cardOffer, {
+                  cardKey: item.id,
+                  openOfferId: vendor.offerId,
+                  logoImage: vendor.logoImage,
+                  logoTileBg: vendor.logoTileBg,
+                  displayBrand: isAr ? vendor.nameAr : vendor.name,
+                  displayLocation: isAr ? vendor.addressAr : vendor.address,
+                  displayHeadline: isAr ? item.savingsAr : item.savings,
+                  displaySubline: isAr ? item.titleAr : item.title,
+                  displayContext: isAr ? item.validityAr : item.validity,
+                });
+              })}
+            </div>
+          </motion.div>
+
+          {renderBottomNav()}
+        </div>
+      );
+    }
 
     return (
       <div
@@ -4472,7 +4949,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="submit"
               disabled={aiSearchLoading}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0B4393] px-3.5 py-2 text-[10.5px] font-bold text-white shadow-[0_4px_12px_rgba(11,67,147,0.28)] transition hover:bg-[#083576] active:scale-95 disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#154894] px-3.5 py-2 text-[10.5px] font-bold text-white shadow-[0_4px_12px_rgba(21,72,148,0.28)] transition hover:bg-[#0F3A7A] active:scale-95 disabled:opacity-60"
             >
               <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
               <span>{aiSearchLoading ? (isAr ? 'جاري...' : 'Wait') : isAr ? 'اسأل' : 'Ask AI'}</span>
@@ -4525,11 +5002,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         setSubCategoryFilter('All');
                         setSubSubCategoryFilter('All');
                         setShowCategoryOffersPane(false);
+                        setSelectedVendor(null);
                       } else {
                         setCategoryFilter(cat.id);
                         setSubCategoryFilter('All');
                         setSubSubCategoryFilter('All');
                         setShowCategoryOffersPane(false);
+                        setSelectedVendor(null);
                       }
                     }}
                     className={`relative flex w-full flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-2 text-center transition active:scale-95 ${
@@ -4605,31 +5084,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     {activeTotalVendors}{' '}
                     {isAr ? 'عرض' : activeTotalVendors === 1 ? 'offer' : 'offers'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (showCategoryOffersPane) {
-                        setShowCategoryOffersPane(false);
-                        setSubSubCategoryFilter('All');
-                      } else {
-                        setSubCategoryFilter('All');
-                        setSubSubCategoryFilter('All');
-                        setShowCategoryOffersPane(true);
-                      }
-                    }}
-                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-3.5 py-1.5 text-[10.5px] font-bold text-white backdrop-blur-xs transition hover:bg-white/25 active:scale-95"
-                  >
-                    <span>
-                      {showCategoryOffersPane
-                        ? isAr
-                          ? 'رجوع'
-                          : 'Back'
-                        : isAr
-                          ? 'عرض جميع العروض'
-                          : 'View all offers'}
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                  </button>
                 </div>
               </div>
 
@@ -4733,7 +5187,169 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   >
                     {(activeCategoryMeta.subcategories ?? []).map((sub) => {
                       const typeCount = sub.children?.length ?? 0;
-                      const isExpanded = typeCount > 0 && subCategoryFilter === sub.id;
+                      const isExpanded = subCategoryFilter === sub.id;
+                      const directSubVendors =
+                        isExpanded && typeCount === 0
+                          ? getVendorsForSubSubCategory(sub.id, OFFERS_DATA, filtered, isAr)
+                          : [];
+
+                      const renderVendorRow = (
+                        vendor: SubCategoryVendor,
+                        subSubLabel?: string
+                      ) => {
+                        const isFav = favoriteIds.includes(vendor.offerId);
+                        const formattedDist = Number.isInteger(vendor.distanceKm)
+                          ? `${vendor.distanceKm} km`
+                          : `${vendor.distanceKm.toFixed(1)} km`;
+                        const openVendor = () => {
+                          setVendorHeroSlide(0);
+                          setShowVendorLocations(false);
+                          setShowVendorInfoPanel(false);
+                          setSelectedVendor({
+                            vendor,
+                            subLabel: isAr ? sub.labelAr : sub.label,
+                            subSubLabel,
+                          });
+                        };
+                        return (
+                          <div
+                            key={vendor.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={openVendor}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openVendor();
+                              }
+                            }}
+                            className={`cursor-pointer px-2.5 py-2.5 transition active:scale-[0.99] ${
+                              isDark ? 'hover:bg-white/[0.05]' : 'hover:bg-[#F5F9FF]'
+                            }`}
+                          >
+                            <div className="flex items-start gap-2.5">
+                              {/* Circular White Vendor Logo */}
+                              <div
+                                className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border ${
+                                  vendor.logoTileBg
+                                    ? 'border-transparent p-0'
+                                    : 'border-slate-100 bg-white p-1'
+                                } shadow-[0_2px_8px_rgba(15,23,42,0.08)]`}
+                                style={
+                                  vendor.logoTileBg
+                                    ? { backgroundColor: vendor.logoTileBg }
+                                    : undefined
+                                }
+                              >
+                                {vendor.logoImage ? (
+                                  <img
+                                    src={vendor.logoImage}
+                                    alt={isAr ? vendor.nameAr : vendor.name}
+                                    className={`h-full w-full ${
+                                      vendor.logoTileBg ? 'object-cover' : 'object-contain'
+                                    }`}
+                                  />
+                                ) : (
+                                  <span
+                                    className="flex h-full w-full items-center justify-center rounded-full text-white"
+                                    style={{
+                                      backgroundColor: vendor.badgeColor,
+                                    }}
+                                  >
+                                    {renderBrandEmblem(
+                                      vendor.offerId,
+                                      vendor.initials,
+                                      'h-4 w-4'
+                                    )}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Vendor Details */}
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-1.5">
+                                  <p
+                                    className={`line-clamp-2 text-[11px] leading-[1.22] font-extrabold ${
+                                      isDark ? 'text-white' : 'text-[#082B6B]'
+                                    }`}
+                                  >
+                                    {isAr ? vendor.nameAr : vendor.name}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleFavorite(vendor.offerId);
+                                    }}
+                                    aria-label={isAr ? 'إضافة إلى المفضلة' : 'Toggle favorite'}
+                                    className="shrink-0 p-0.5 transition active:scale-90"
+                                  >
+                                    <Heart
+                                      className={`h-3.5 w-3.5 ${
+                                        isFav
+                                          ? 'fill-[#9E1F63] text-[#9E1F63]'
+                                          : isDark
+                                            ? 'text-slate-400'
+                                            : 'text-[#0D9488]'
+                                      }`}
+                                      strokeWidth={2}
+                                    />
+                                  </button>
+                                </div>
+
+                                <p
+                                  className={`mt-0.5 truncate text-[9.5px] font-medium ${
+                                    isDark ? 'text-slate-400' : 'text-slate-500'
+                                  }`}
+                                >
+                                  {isAr ? vendor.addressAr : vendor.address}
+                                </p>
+
+                                {/* Nearest Distance + Rating + Trending */}
+                                <div
+                                  className={`mt-1 flex items-center justify-between gap-1.5 text-[9.5px] font-semibold ${
+                                    isDark ? 'text-slate-300' : 'text-slate-700'
+                                  }`}
+                                >
+                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span className="inline-flex items-center gap-0.5">
+                                      <MapPin
+                                        className={`h-2.5 w-2.5 ${
+                                          isDark ? 'text-sky-300' : 'text-[#154894]'
+                                        }`}
+                                      />
+                                      <span className="font-mono-num">{formattedDist}</span>
+                                    </span>
+                                    <span className="opacity-40">•</span>
+                                    <span className="inline-flex items-center gap-0.5">
+                                      <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                                      <span className="font-mono-num">
+                                        {vendor.rating.toFixed(1)} ({vendor.ratingCount})
+                                      </span>
+                                    </span>
+                                    {vendor.trending ? (
+                                      <>
+                                        <span className="opacity-40">•</span>
+                                        <TrendingUp
+                                          className={`h-2.5 w-2.5 ${
+                                            isDark ? 'text-sky-300' : 'text-[#154894]'
+                                          }`}
+                                        />
+                                      </>
+                                    ) : null}
+                                  </div>
+                                  <ChevronRight
+                                    className={`h-3.5 w-3.5 shrink-0 rtl:rotate-180 ${
+                                      isDark ? 'text-slate-400' : 'text-[#154894]/70'
+                                    }`}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      };
+
                       return (
                         <div
                           key={sub.id}
@@ -4748,17 +5364,12 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              if (typeCount > 0) {
-                                setSubCategoryFilter(isExpanded ? 'All' : sub.id);
-                                setSubSubCategoryFilter('All');
-                                setShowCategoryOffersPane(false);
-                              } else {
-                                setSubCategoryFilter(sub.id);
-                                setSubSubCategoryFilter('All');
-                                setShowCategoryOffersPane(true);
-                              }
+                              setSubCategoryFilter(isExpanded ? 'All' : sub.id);
+                              setSubSubCategoryFilter('All');
+                              setShowCategoryOffersPane(false);
+                              setSelectedVendor(null);
                             }}
-                            aria-expanded={typeCount > 0 ? isExpanded : undefined}
+                            aria-expanded={isExpanded}
                             className={`flex w-full items-center justify-between gap-2.5 px-3.5 py-3 transition active:scale-[0.99] ${
                               isAr ? 'text-right' : 'text-left'
                             } ${
@@ -4818,7 +5429,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           </button>
 
                           <AnimatePresence initial={false}>
-                            {isExpanded && sub.children ? (
+                            {isExpanded ? (
                               <motion.div
                                 key={`accordion-${sub.id}`}
                                 initial={{ height: 0, opacity: 0 }}
@@ -4827,67 +5438,135 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                                 transition={{ duration: 0.22, ease: 'easeOut' }}
                                 className="overflow-hidden"
                               >
-                                <div className="space-y-2 px-3 pt-0.5 pb-3">
-                                  {sub.children.map((subSub) => (
-                                    <button
-                                      key={subSub.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setSubCategoryFilter(sub.id);
-                                        setSubSubCategoryFilter(subSub.id);
-                                        setShowCategoryOffersPane(true);
-                                      }}
-                                      className={`flex w-full items-center justify-between gap-2 rounded-[14px] border px-3 py-2.5 transition active:scale-[0.99] ${
-                                        isAr ? 'text-right' : 'text-left'
-                                      } ${
+                                {sub.children && sub.children.length > 0 ? (
+                                  <div className="space-y-2 px-3 pt-0.5 pb-3">
+                                    {sub.children.map((subSub) => {
+                                      const isSubSubExpanded = subSubCategoryFilter === subSub.id;
+                                      const subSubVendors = isSubSubExpanded
+                                        ? getVendorsForSubSubCategory(
+                                            subSub.id,
+                                            OFFERS_DATA,
+                                            filtered,
+                                            isAr
+                                          )
+                                        : [];
+                                      return (
+                                        <div
+                                          key={subSub.id}
+                                          className={`overflow-hidden rounded-[14px] border transition ${
+                                            isSubSubExpanded
+                                              ? isDark
+                                                ? 'border-sky-400/45 bg-[#0D214A]'
+                                                : 'border-[#154894]/35 bg-white shadow-[0_6px_18px_rgba(21,72,148,0.1)]'
+                                              : isDark
+                                                ? 'border-white/10 bg-[#0D214A]'
+                                                : 'border-white bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
+                                          }`}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setSubCategoryFilter(sub.id);
+                                              setSubSubCategoryFilter(
+                                                isSubSubExpanded ? 'All' : subSub.id
+                                              );
+                                              setShowCategoryOffersPane(false);
+                                              setSelectedVendor(null);
+                                            }}
+                                            aria-expanded={isSubSubExpanded}
+                                            className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 transition active:scale-[0.99] ${
+                                              isAr ? 'text-right' : 'text-left'
+                                            } ${
+                                              isSubSubExpanded
+                                                ? isDark
+                                                  ? 'bg-white/[0.04]'
+                                                  : 'bg-[#F3F7FD]'
+                                                : isDark
+                                                  ? 'hover:bg-[#132C60]'
+                                                  : 'hover:bg-[#F8FAFC]'
+                                            }`}
+                                          >
+                                            <div className="min-w-0">
+                                              <p
+                                                className={`truncate text-[12px] font-extrabold tracking-tight ${
+                                                  isSubSubExpanded
+                                                    ? isDark
+                                                      ? 'text-sky-300'
+                                                      : 'text-[#154894]'
+                                                    : isDark
+                                                      ? 'text-white'
+                                                      : 'text-[#082B6B]'
+                                                }`}
+                                              >
+                                                {isAr ? subSub.labelAr : subSub.label}
+                                              </p>
+                                              <p
+                                                className={`mt-0.5 text-[10px] font-medium ${
+                                                  isDark ? 'text-slate-400' : 'text-slate-500'
+                                                }`}
+                                              >
+                                                {subSub.count}{' '}
+                                                {isAr
+                                                  ? 'عرض'
+                                                  : subSub.count === 1
+                                                    ? 'offer'
+                                                    : 'offers'}
+                                              </p>
+                                            </div>
+                                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#154894] px-2.5 py-1 text-[10px] font-bold text-white shadow-[0_3px_8px_rgba(21,72,148,0.22)]">
+                                              <span>{isAr ? 'العروض' : 'Offers'}</span>
+                                              {isSubSubExpanded ? (
+                                                <ChevronDown className="h-3 w-3" />
+                                              ) : (
+                                                <ChevronRight className="h-3 w-3 rtl:rotate-180" />
+                                              )}
+                                            </span>
+                                          </button>
+
+                                          <AnimatePresence initial={false}>
+                                            {isSubSubExpanded ? (
+                                              <motion.div
+                                                key={`vendors-${subSub.id}`}
+                                                initial={{ height: 0, opacity: 0 }}
+                                                animate={{ height: 'auto', opacity: 1 }}
+                                                exit={{ height: 0, opacity: 0 }}
+                                                transition={{ duration: 0.22, ease: 'easeOut' }}
+                                                className="overflow-hidden"
+                                              >
+                                                <div
+                                                  className={`divide-y border-t ${
+                                                    isDark
+                                                      ? 'divide-white/10 border-white/10'
+                                                      : 'divide-slate-100 border-slate-100'
+                                                  }`}
+                                                >
+                                                  {subSubVendors.map((vendor) =>
+                                                    renderVendorRow(
+                                                      vendor,
+                                                      isAr ? subSub.labelAr : subSub.label
+                                                    )
+                                                  )}
+                                                </div>
+                                              </motion.div>
+                                            ) : null}
+                                          </AnimatePresence>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                ) : (
+                                  <div className="px-3 pt-0.5 pb-3">
+                                    <div
+                                      className={`divide-y overflow-hidden rounded-[14px] border ${
                                         isDark
-                                          ? 'border-white/10 bg-[#0D214A] hover:bg-[#132C60]'
-                                          : 'border-white bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)] hover:border-slate-200'
+                                          ? 'divide-white/10 border-white/10 bg-[#0D214A]'
+                                          : 'divide-slate-100 border-white bg-white shadow-[0_2px_8px_rgba(15,23,42,0.04)]'
                                       }`}
                                     >
-                                      <div className="min-w-0">
-                                        <p
-                                          className={`truncate text-[12px] font-extrabold tracking-tight ${
-                                            isDark ? 'text-white' : 'text-[#082B6B]'
-                                          }`}
-                                        >
-                                          {isAr ? subSub.labelAr : subSub.label}
-                                        </p>
-                                        <p
-                                          className={`mt-0.5 text-[10px] font-medium ${
-                                            isDark ? 'text-slate-400' : 'text-slate-500'
-                                          }`}
-                                        >
-                                          {subSub.count}{' '}
-                                          {isAr ? 'عرض' : subSub.count === 1 ? 'offer' : 'offers'}
-                                        </p>
-                                      </div>
-                                      <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#154894] px-2.5 py-1 text-[10px] font-bold text-white shadow-[0_3px_8px_rgba(21,72,148,0.22)]">
-                                        <span>{isAr ? 'العروض' : 'Offers'}</span>
-                                        <ChevronRight className="h-3 w-3 rtl:rotate-180" />
-                                      </span>
-                                    </button>
-                                  ))}
-
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSubCategoryFilter(sub.id);
-                                      setSubSubCategoryFilter('All');
-                                      setShowCategoryOffersPane(true);
-                                    }}
-                                    className={`inline-flex items-center gap-1 px-1 pt-0.5 text-[11px] font-bold transition hover:opacity-80 active:scale-95 ${
-                                      isDark ? 'text-sky-300' : 'text-[#154894]'
-                                    }`}
-                                  >
-                                    <span>
-                                      {isAr
-                                        ? `جميع العروض (${sub.count})`
-                                        : `All offers (${sub.count})`}
-                                    </span>
-                                    <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                                  </button>
-                                </div>
+                                      {directSubVendors.map((vendor) => renderVendorRow(vendor))}
+                                    </div>
+                                  </div>
+                                )}
                               </motion.div>
                             ) : null}
                           </AnimatePresence>
@@ -5367,7 +6046,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('offers')}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105 active:scale-95"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#154894] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-95"
               >
                 <span>{isAr ? 'استكشاف العروض' : 'Explore Offers'}</span>
                 <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -5378,6 +6057,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               const offer = getLocalizedOffer(rawOffer, appLanguage);
               const isSaved = savedIds.includes(offer.id);
               const ratingStats = getOfferRatingStats(offer);
+              const contextTag =
+                offer.daysLeft || offer.nearbyLabel || offer.highlightMeta || offer.categoryLabel;
 
               return (
                 <div
@@ -5390,10 +6071,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   }}
                   className={`group relative w-full cursor-pointer overflow-hidden rounded-[22px] border transition active:scale-[0.99] ${
                     isAr ? 'text-right' : 'text-left'
-                  } ${glassCardClass} ${
-                    isDark ? 'hover:border-white/30' : 'hover:border-[#0B4EA2]/30'
+                  } ${
+                    isDark
+                      ? `${glassCardClass} hover:border-white/30`
+                      : 'border-[#E6EBF2] bg-white shadow-[0_6px_20px_rgba(15,23,42,0.05)] hover:border-[#CFD8E6]'
                   }`}
                 >
+                  {/* Clean Full-Width Visual Cover — exact Home card style */}
                   <div className="relative h-[116px] w-full overflow-hidden bg-slate-100">
                     {renderOfferMedia(
                       offer,
@@ -5401,10 +6085,36 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     )}
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/15" />
 
+                    {/* Top Bar: Context Tag + Scope Tag + Favorite & Save Buttons */}
                     <div className="absolute inset-x-3 top-2.5 flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-slate-950/55 px-2.5 py-0.5 text-[9.5px] font-bold text-white backdrop-blur-md">
-                        {offer.categoryLabel}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full bg-slate-950/55 px-2.5 py-0.5 text-[9.5px] font-bold text-white backdrop-blur-md">
+                          {contextTag}
+                        </span>
+                        {rawOffer.scopeTag ? (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-xs backdrop-blur-md ${
+                              rawOffer.scopeTag === 'international'
+                                ? 'bg-amber-600/85'
+                                : rawOffer.scopeTag === 'both'
+                                  ? 'bg-[#0B4EA2]/85'
+                                  : 'bg-emerald-600/85'
+                            }`}
+                          >
+                            {rawOffer.scopeTag === 'international'
+                              ? isAr
+                                ? 'دولي'
+                                : 'International'
+                              : rawOffer.scopeTag === 'both'
+                                ? isAr
+                                  ? 'محلي ودولي'
+                                  : 'Local & Intl'
+                                : isAr
+                                  ? 'محلي'
+                                  : 'Local'}
+                          </span>
+                        ) : null}
+                      </div>
 
                       <div className="flex items-center gap-1.5">
                         <button
@@ -5444,6 +6154,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       </div>
                     </div>
 
+                    {/* Bottom Overlay: Brand Emblem + Headline */}
                     <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <span
@@ -5457,6 +6168,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                             {offer.brand}
                           </p>
                           <p className="truncate text-[9.5px] font-medium text-white/85">
+                            {offer.categoryLabel} ·{' '}
                             {getLocalizedBranches(rawOffer, appLanguage)[0]?.name || offer.location}
                           </p>
                         </div>
@@ -5468,6 +6180,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     </div>
                   </div>
 
+                  {/* Airy Card Footer with Modern Member Rating */}
                   <div className="px-3.5 py-2.5">
                     <p
                       className={`truncate text-[11px] font-medium ${
@@ -5497,7 +6210,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           e.stopPropagation();
                           handleOpenOffer(offer.id);
                         }}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 py-1.5 text-[10px] font-bold text-white shadow-xs transition hover:brightness-105"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#154894] px-3.5 py-1.5 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#0F3A7A] active:scale-95"
                       >
                         <span>{isAr ? 'استخدم' : 'Redeem'}</span>
                         <ChevronRight className="h-3 w-3 rtl:rotate-180" />
@@ -5617,7 +6330,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               onClick={() => setAlertsFilter('all')}
               className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
                 alertsFilter === 'all'
-                  ? 'bg-[#0B4EA2]/90 text-white shadow-xs backdrop-blur-md'
+                  ? 'bg-[#154894] text-white shadow-xs'
                   : isDark
                     ? 'text-slate-300 hover:text-white'
                     : 'text-slate-600 hover:text-slate-900'
@@ -5630,7 +6343,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               onClick={() => setAlertsFilter('unread')}
               className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold tabular-nums transition ${
                 alertsFilter === 'unread'
-                  ? 'bg-[#0B4EA2]/90 text-white shadow-xs backdrop-blur-md'
+                  ? 'bg-[#154894] text-white shadow-xs'
                   : isDark
                     ? 'text-slate-300 hover:text-white'
                     : 'text-slate-600 hover:text-slate-900'
@@ -5680,7 +6393,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <button
                 type="button"
                 onClick={triggerLivePopupAlert}
-                className="mt-4 rounded-xl bg-[#0B4EA2] px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-[#093E82] active:scale-95"
+                className="mt-4 rounded-xl bg-[#154894] px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0F3A7A] active:scale-95"
               >
                 {isAr ? 'عرض إشعار تجريبي' : 'Preview live alert'}
               </button>
@@ -6072,7 +6785,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             <button
               type="button"
               onClick={() => setShowWalletSheet(detectedWalletPlatform)}
-              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
+              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#154894] text-xs font-bold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
             >
               <Wallet className="h-4 w-4" />
               <span>{walletButtonLabel}</span>
@@ -6167,7 +6880,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     }}
                     className={`rounded-lg px-2 py-1 text-[10px] font-bold transition ${
                       appLanguage === 'en'
-                        ? 'bg-[#0B4EA2] text-white shadow-xs'
+                        ? 'bg-[#154894] text-white shadow-xs'
                         : isDark
                           ? 'text-slate-300 hover:text-white'
                           : 'text-slate-600 hover:text-slate-900'
@@ -6186,7 +6899,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     }}
                     className={`font-arabic rounded-lg px-2 py-1 text-[10px] font-bold transition ${
                       appLanguage === 'ar'
-                        ? 'bg-[#0B4EA2] text-white shadow-xs'
+                        ? 'bg-[#154894] text-white shadow-xs'
                         : isDark
                           ? 'text-slate-300 hover:text-white'
                           : 'text-slate-600 hover:text-slate-900'
@@ -6942,7 +7655,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     isAr ? `تمت إضافة بطاقة جود إلى ${target}` : `Added JOOD card to ${target}`
                   );
                 }}
-                className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98]"
+                className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#154894] text-xs font-bold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
               >
                 <Wallet className="h-4 w-4" />
                 <span>
@@ -7076,7 +7789,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           onClick={() => {
                             setAiFeedbackMode(true);
                           }}
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition hover:brightness-105 active:scale-95"
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#154894] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#0F3A7A] active:scale-95"
                         >
                           <span>{isAr ? 'إنهاء وتقييم' : 'End Chat'}</span>
                         </button>
@@ -7113,8 +7826,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       }`}
                     >
                       {isAr
-                        ? 'قبل المغادرة — هل غيّرت جود مزاجك للأفضل؟'
-                        : 'Before you go — did JOOD change your mood?'}
+                        ? 'قبل المغادرة — هل وجدت جود مزاجك؟'
+                        : 'Before you go — did JOOD find your MOOD?'}
                     </h4>
                     <p
                       className={`mt-0.5 text-[10.5px] font-medium ${
@@ -7223,7 +7936,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                             }
                             className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${
                               selected
-                                ? 'border-transparent bg-gradient-to-r from-[#0B4EA2] to-[#9E1F63] text-white'
+                                ? 'border-transparent bg-[#154894] text-white'
                                 : `${glassSubtleClass} ${isDark ? 'text-slate-300' : 'text-[#082B6B]'}`
                             }`}
                           >
@@ -7265,7 +7978,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     </button>
                     <button
                       type="submit"
-                      className="min-h-[42px] flex-[1.5] rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98]"
+                      className="min-h-[42px] flex-[1.5] rounded-2xl bg-[#154894] text-xs font-extrabold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                     >
                       {isAr ? 'إرسال التقييم وإغلاق' : 'Submit & Close'}
                     </button>
@@ -7296,8 +8009,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           }`}
                         >
                           {isAr
-                            ? `أهلاً ${activeProfile.firstName}، أخبر جود بمزاجك اليوم`
-                            : `Hi ${activeProfile.firstName}, tell JOOD your mood`}
+                            ? 'أخبر جود بمزاجك اليوم'
+                            : 'Tell JOOD your MOOD'}
                         </h4>
                         <p
                           className={`mt-1 max-w-[265px] text-[11px] leading-snug font-medium ${
@@ -7583,10 +8296,10 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                             aiChatContextOfferIds.length > 0
                               ? isAr
                                 ? 'أخبر جود بمزاجك أو اسأل عن المسافة والأوقات...'
-                                : 'Tell JOOD your mood or ask distance & timing...'
+                                : 'Tell JOOD your MOOD or ask distance & timing...'
                               : isAr
                                 ? 'أخبر جود بمزاجك اليوم...'
-                                : 'Tell JOOD your mood...'
+                                : 'Tell JOOD your MOOD...'
                           }
                           className={`w-full bg-transparent px-1 text-xs font-medium focus:outline-none ${
                             isDark
@@ -7597,7 +8310,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         <button
                           type="submit"
                           disabled={aiSearchLoading || !aiChatInput.trim()}
-                          className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-white shadow-xs transition active:scale-95 disabled:opacity-45"
+                          className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-xl bg-[#154894] text-white shadow-xs transition hover:bg-[#0F3A7A] active:scale-95 disabled:opacity-45"
                           aria-label={isAr ? 'إرسال' : 'Send'}
                         >
                           <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -7673,7 +8386,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     setShowFamilySheet(false);
                     showToast(isAr ? 'تم نسخ رابط دعوة العائلة' : 'Family invite link copied');
                   }}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white"
+                  className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-[#154894] text-xs font-bold text-white transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   <span>{isAr ? 'دعوة فرد من العائلة' : 'Invite Family Member'}</span>
@@ -7737,7 +8450,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       isAr ? 'تمت إضافة المكافأة إلى حساب جود' : 'Bonus reward added to My JOOD'
                     );
                   }}
-                  className="mt-3 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-5 text-xs font-bold text-white shadow-sm"
+                  className="mt-3 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#154894] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>
@@ -8106,7 +8819,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         <button
                           type="button"
                           onClick={closeSupportSheet}
-                          className="min-h-[44px] rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-sm ring-1 ring-white/30"
+                          className="min-h-[44px] rounded-full bg-[#154894] text-xs font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                         >
                           {isAr ? 'تم' : 'Done'}
                         </button>
@@ -8140,7 +8853,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                             onClick={() => setSupportTopic(topic.id)}
                             className={`rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold transition ${
                               supportTopic === topic.id
-                                ? 'border-[#0B4EA2] bg-[#0B4EA2] text-white shadow-xs'
+                                ? 'border-[#154894] bg-[#154894] text-white shadow-xs'
                                 : `${glassPillClass} ${
                                     isDark
                                       ? 'text-slate-200 hover:bg-white/15'
@@ -8284,7 +8997,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                             type="button"
                             onClick={() => void handleComposeSupportEmailWithAi()}
                             disabled={supportComposingAi || !supportKeywords.trim()}
-                            className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3 text-[11px] font-bold text-white shadow-sm ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.98] disabled:opacity-50"
+                            className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 rounded-xl bg-[#154894] px-3 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-[0.98] disabled:opacity-50"
                           >
                             {supportComposingAi ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -8381,7 +9094,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       type="submit"
                       form="jood-support-form"
                       disabled={supportSending}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-md shadow-[#9E1F63]/20 ring-1 ring-white/30 transition hover:brightness-105 active:scale-[0.98] disabled:opacity-60"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#154894] text-xs font-bold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98] disabled:opacity-60"
                     >
                       {supportSending ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -8479,7 +9192,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                         setVendorReqLocation('');
                         setVendorReqNotes('');
                       }}
-                      className="mt-4 inline-flex min-h-[38px] items-center justify-center rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-5 text-xs font-bold text-white shadow-sm"
+                      className="mt-4 inline-flex min-h-[38px] items-center justify-center rounded-full bg-[#154894] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                     >
                       {isAr ? 'اقتراح متجر آخر' : 'Request Another Vendor'}
                     </button>
@@ -8550,7 +9263,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                               onClick={() => setVendorReqCategory(cat)}
                               className={`rounded-xl border py-2 text-[10.5px] font-bold transition ${
                                 active
-                                  ? 'border-transparent bg-gradient-to-r from-[#0B4EA2] to-[#9E1F63] text-white shadow-xs'
+                                  ? 'border-transparent bg-[#154894] text-white shadow-xs'
                                   : `${glassSubtleClass} ${isDark ? 'text-slate-300' : 'text-[#082B6B]'}`
                               }`}
                             >
@@ -8601,7 +9314,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
 
                     <button
                       type="submit"
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98]"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#154894] text-xs font-extrabold text-white shadow-[0_6px_16px_rgba(21,72,148,0.22)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                     >
                       <Send className="h-3.5 w-3.5 rtl:rotate-180" />
                       <span>{isAr ? 'إرسال ترشيح المتجر' : 'Submit Vendor Request'}</span>
@@ -8904,7 +9617,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               <button
                 type="button"
                 onClick={() => setProfileDocSheet(null)}
-                className="mt-4 min-h-[40px] w-full rounded-full bg-[#0B4EA2] text-xs font-bold text-white"
+                className="mt-4 min-h-[40px] w-full rounded-full bg-[#154894] text-xs font-bold text-white transition hover:bg-[#0F3A7A] active:scale-[0.98]"
               >
                 {isAr ? 'إغلاق' : 'Close'}
               </button>
@@ -9180,7 +9893,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                             : `Opening navigation to ${activeBranch.name}`
                         )
                       }
-                      className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-extrabold text-white shadow-md shadow-[#0B4EA2]/25 ring-1 ring-white/25 transition hover:brightness-105 active:scale-[0.98]"
+                      className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[#154894] text-xs font-extrabold text-white shadow-[0_6px_16px_rgba(21,72,148,0.25)] transition hover:bg-[#0F3A7A] active:scale-[0.98]"
                     >
                       <Navigation className="h-4 w-4" />
                       <span>{isAr ? 'التوجيه إلى الفرع المختار' : 'Navigate to Branch'}</span>
@@ -9252,7 +9965,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                     onNavigate('offers');
                   }
                 }}
-                className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] text-xs font-bold text-white shadow-sm"
+                className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#154894] text-xs font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-[0.98]"
               >
                 <span>{isAr ? 'عرض الامتياز ذي الصلة' : 'View Related Privilege'}</span>
                 <ChevronRight className="h-4 w-4 rtl:rotate-180" />
