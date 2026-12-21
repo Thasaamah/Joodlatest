@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
 
 interface JoodLogoProps {
   variant?: 'white' | 'badge' | 'compact' | 'color';
@@ -317,8 +317,8 @@ interface JoodCenterpieceProps {
 }
 
 /**
- * Synthesizes a light, airy ambient studio music progression over Web Audio API
- * (no spoken voiceover) paced to accompany the 5-second glass reveal and icon blast.
+ * Synthesizes a fresh, tranquil Eb-major9 ambient harmonic soundscape over Web Audio API
+ * (filtered warm pad + delicate orbital harp notes + luminous convergence swell, ~4.65s).
  */
 const triggerSplashMusic = async (
   audioCtxRef: React.MutableRefObject<AudioContext | null>,
@@ -356,72 +356,107 @@ const triggerSplashMusic = async (
 
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.001, now);
-    masterGain.gain.exponentialRampToValueAtTime(1.0, now + 0.08);
+    masterGain.gain.exponentialRampToValueAtTime(0.92, now + 0.12);
     masterGain.connect(ctx.destination);
     masterGainRef.current = masterGain;
 
-    // Gentle light ambient chime + warm pad progression (~4.65s)
-    const notes: Array<{
-      freq: number;
-      t: number;
-      dur: number;
-      gain: number;
-      attack?: number;
-      warm?: boolean;
-    }> = [
-      // Soft ambient pad bed
-      { freq: 261.63, t: 0.02, dur: 2.3, gain: 0.024, attack: 0.35, warm: true }, // C4
-      { freq: 392.0, t: 0.1, dur: 2.4, gain: 0.02, attack: 0.35, warm: true },   // G4
-      { freq: 293.66, t: 2.2, dur: 2.35, gain: 0.022, attack: 0.4, warm: true }, // D4
-      { freq: 440.0, t: 2.3, dur: 2.25, gain: 0.018, attack: 0.4, warm: true },  // A4
+    // Gentle global low-pass warmth filter
+    const warmFilter = ctx.createBiquadFilter();
+    warmFilter.type = 'lowpass';
+    warmFilter.frequency.setValueAtTime(920, now);
+    warmFilter.frequency.linearRampToValueAtTime(1750, now + 2.35);
+    warmFilter.frequency.linearRampToValueAtTime(760, now + 4.55);
+    warmFilter.Q.setValueAtTime(0.7, now);
+    warmFilter.connect(masterGain);
 
-      // Light opening celesta arpeggio (0.05s - 0.9s)
-      { freq: 523.25, t: 0.06, dur: 0.75, gain: 0.042 },  // C5
-      { freq: 659.25, t: 0.24, dur: 0.78, gain: 0.042 },  // E5
-      { freq: 783.99, t: 0.42, dur: 0.85, gain: 0.045 },  // G5
-      { freq: 987.77, t: 0.62, dur: 0.9, gain: 0.038 },   // B5
-      { freq: 1174.66, t: 0.82, dur: 1.0, gain: 0.034 },  // D6
-
-      // Radiant brand lock-in chord (1.02s)
-      { freq: 523.25, t: 1.02, dur: 1.45, gain: 0.038 },  // C5
-      { freq: 783.99, t: 1.04, dur: 1.45, gain: 0.038 },  // G5
-      { freq: 1046.5, t: 1.06, dur: 1.55, gain: 0.044 },  // C6
-      { freq: 1318.51, t: 1.1, dur: 1.45, gain: 0.026 },  // E6
-
-      // Floating closing light notes (2.0s - 4.4s)
-      { freq: 783.99, t: 2.05, dur: 0.95, gain: 0.032 },  // G5
-      { freq: 987.77, t: 2.48, dur: 0.95, gain: 0.03 },   // B5
-      { freq: 880.0, t: 2.94, dur: 1.0, gain: 0.032 },    // A5
-      { freq: 783.99, t: 3.42, dur: 1.05, gain: 0.028 },  // G5
-      { freq: 659.25, t: 3.88, dur: 0.9, gain: 0.024 },   // E5
+    // 1. Lush ambient EbMaj9 atmospheric pad beds
+    const padVoices: Array<{ freq: number; t: number; dur: number; gain: number }> = [
+      { freq: 155.56, t: 0.02, dur: 4.5, gain: 0.024 }, // Eb3
+      { freq: 233.08, t: 0.08, dur: 4.4, gain: 0.018 }, // Bb3
+      { freq: 349.23, t: 0.18, dur: 2.3, gain: 0.014 }, // F4
+      { freq: 392.0, t: 2.05, dur: 2.45, gain: 0.018 }, // G4
+      { freq: 293.66, t: 2.15, dur: 2.35, gain: 0.014 }, // D4
     ];
 
-    notes.forEach(({ freq, t, dur, gain, attack = 0.035, warm = false }) => {
+    padVoices.forEach(({ freq, t, dur, gain }) => {
+      const oscA = ctx.createOscillator();
+      const oscB = ctx.createOscillator();
+      const g = ctx.createGain();
+
+      oscA.type = 'sine';
+      oscB.type = 'triangle';
+      oscA.frequency.setValueAtTime(freq, now + t);
+      oscB.frequency.setValueAtTime(freq * 1.0025, now + t); // subtle organic chorus detune
+
+      const bGain = ctx.createGain();
+      bGain.gain.setValueAtTime(0.28, now + t);
+
+      g.gain.setValueAtTime(0.0001, now + t);
+      g.gain.exponentialRampToValueAtTime(gain, now + t + 0.55);
+      g.gain.setValueAtTime(gain * 0.9, now + t + dur * 0.65);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + t + dur);
+
+      oscA.connect(g);
+      oscB.connect(bGain);
+      bGain.connect(g);
+      g.connect(warmFilter);
+
+      oscA.start(now + t);
+      oscB.start(now + t);
+      oscA.stop(now + t + dur + 0.05);
+      oscB.stop(now + t + dur + 0.05);
+    });
+
+    // 2. Orbital harp shimmer notes synced to the circulating JOOD letters (0.08s -> 2.15s)
+    //    and radiant convergence chord when the letters group at center (~2.28s)
+    const tones: Array<{ freq: number; t: number; dur: number; gain: number; shimmer?: boolean }> = [
+      // Gentle circulation motifs
+      { freq: 622.25, t: 0.1, dur: 0.85, gain: 0.028 },  // Eb5
+      { freq: 783.99, t: 0.42, dur: 0.85, gain: 0.026 }, // G5
+      { freq: 932.33, t: 0.74, dur: 0.92, gain: 0.028 }, // Bb5
+      { freq: 698.46, t: 1.08, dur: 0.88, gain: 0.024 }, // F5
+      { freq: 783.99, t: 1.4, dur: 0.9, gain: 0.028 },   // G5
+      { freq: 1174.66, t: 1.72, dur: 1.05, gain: 0.024, shimmer: true }, // D6
+
+      // Unified wordmark convergence chord (2.22s)
+      { freq: 311.13, t: 2.22, dur: 1.9, gain: 0.026 },  // Eb4
+      { freq: 466.16, t: 2.24, dur: 1.9, gain: 0.024 },  // Bb4
+      { freq: 622.25, t: 2.26, dur: 1.95, gain: 0.032 }, // Eb5
+      { freq: 783.99, t: 2.29, dur: 1.95, gain: 0.028 }, // G5
+      { freq: 1046.5, t: 2.34, dur: 1.85, gain: 0.02, shimmer: true }, // C6
+      { freq: 1396.91, t: 2.42, dur: 1.6, gain: 0.014, shimmer: true }, // F6
+
+      // Serene floating echo tail
+      { freq: 932.33, t: 3.15, dur: 1.25, gain: 0.022 }, // Bb5
+      { freq: 783.99, t: 3.65, dur: 1.0, gain: 0.018 },  // G5
+    ];
+
+    tones.forEach(({ freq, t, dur, gain, shimmer = false }) => {
       const osc = ctx.createOscillator();
-      const oscHarm = ctx.createOscillator();
+      const harm = ctx.createOscillator();
       const g = ctx.createGain();
       const harmGain = ctx.createGain();
 
       osc.type = 'sine';
-      oscHarm.type = warm ? 'sine' : 'triangle';
+      harm.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + t);
-      oscHarm.frequency.setValueAtTime(warm ? freq * 1.5 : freq * 2, now + t);
+      harm.frequency.setValueAtTime(shimmer ? freq * 2 : freq * 1.5, now + t);
 
-      harmGain.gain.setValueAtTime(warm ? 0.1 : 0.14, now + t);
+      harmGain.gain.setValueAtTime(shimmer ? 0.16 : 0.09, now + t);
 
       g.gain.setValueAtTime(0.0001, now + t);
-      g.gain.exponentialRampToValueAtTime(gain, now + t + attack);
+      g.gain.exponentialRampToValueAtTime(gain, now + t + 0.045);
       g.gain.exponentialRampToValueAtTime(0.0001, now + t + dur);
 
       osc.connect(g);
-      oscHarm.connect(harmGain);
+      harm.connect(harmGain);
       harmGain.connect(g);
-      g.connect(masterGain);
+      g.connect(warmFilter);
 
       osc.start(now + t);
-      oscHarm.start(now + t);
+      harm.start(now + t);
       osc.stop(now + t + dur + 0.04);
-      oscHarm.stop(now + t + dur + 0.04);
+      harm.stop(now + t + dur + 0.04);
     });
 
     return true;
@@ -430,567 +465,482 @@ const triggerSplashMusic = async (
   }
 };
 
-// Fluid Arabic calligraphy paths for "جود" (right-to-left: ج · و · د)
-const JOOD_PATH_DAL = 'M 60 76 C 64 46, 118 45, 128 79 C 134 102, 116 116, 84 116 L 60 116';
-const JOOD_PATH_WAW =
-  'M 181 47 C 160 47, 146 62, 146 81 C 146 100, 160 115, 181 115 C 202 115, 214 100, 214 81 C 214 62, 202 47, 181 47 Z M 214 83 L 214 107 C 214 134, 186 146, 146 138';
-const JOOD_PATH_JEEM = 'M 232 63 C 248 44, 294 45, 306 69 C 317 91, 302 115, 268 115 L 214 115';
+// Parametric rounded infinity curve helper inside a full-bleed 360x260 orbital stage
+const INFINITY_CX = 180;
+const INFINITY_CY = 130;
+
+const infinityVariantPoint = (
+  theta: number,
+  rx = 122,
+  ry = 68,
+  rotRad = 0
+) => {
+  const s = Math.sin(theta);
+  const c = Math.cos(theta);
+  const rawX = rx * s;
+  const rawY = -ry * s * c * (1.48 - 0.48 * Math.cos(2 * theta));
+  if (rotRad === 0) {
+    return { x: INFINITY_CX + rawX, y: INFINITY_CY + rawY };
+  }
+  const cosR = Math.cos(rotRad);
+  const sinR = Math.sin(rotRad);
+  return {
+    x: INFINITY_CX + rawX * cosR - rawY * sinR,
+    y: INFINITY_CY + rawX * sinR + rawY * cosR,
+  };
+};
+
+const buildInfinitySvgPath = (rx = 122, ry = 68, rotDeg = 0, steps = 112) => {
+  const rotRad = (rotDeg * Math.PI) / 180;
+  const pts: string[] = [];
+  for (let i = 0; i < steps; i++) {
+    const theta = (i / steps) * Math.PI * 2;
+    const { x, y } = infinityVariantPoint(theta, rx, ry, rotRad);
+    pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`);
+  }
+  return `${pts.join(' ')} Z`;
+};
+
+const INFINITY_MAIN_PATH = buildInfinitySvgPath(122, 68, 0);
+const INFINITY_OUTER_BLUE_PATH = buildInfinitySvgPath(192, 80, 0);
+const INFINITY_MID_PEACH_PATH = buildInfinitySvgPath(162, 66, 0);
+const INFINITY_INNER_PLUM_PATH = buildInfinitySvgPath(144, 60, 0);
+
+const buildOrbitKeyframes = (thetas: number[], anchorX: number, anchorY: number) => {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  thetas.forEach((theta) => {
+    const pt = infinityVariantPoint(theta, 122, 68, 0);
+    xs.push(Number((pt.x - INFINITY_CX - anchorX).toFixed(2)));
+    ys.push(Number((pt.y - INFINITY_CY - anchorY).toFixed(2)));
+  });
+  // Smooth convergence home to unified wordmark at (0, 0)
+  xs.push(0, 0);
+  ys.push(0, 0);
+  return { x: xs, y: ys };
+};
+
+// Pixel-matched official "جود" geometric Arabic paths centered at (0, 0) (3 tangent circles R=20.5, SW=7.4)
+const ORIGINAL_DAL_PATH = 'M -61.5 0 A 20.5 20.5 0 1 1 -41 20.5 L -61.5 20.5';
+const ORIGINAL_WAW_LOOP_PATH =
+  'M 20.5 0 A 20.5 20.5 0 1 0 -20.5 0 A 20.5 20.5 0 1 0 20.5 0 Z';
+const ORIGINAL_WAW_TAIL_PATH = 'M 20.5 0 L 20.5 16.5 A 20.5 20.5 0 0 1 0.5 37.0';
+const ORIGINAL_JEEM_PATH = 'M 20.5 0 A 20.5 20.5 0 1 1 41 20.5 L 20.5 20.5';
+
+const ORIGINAL_STROKE_WIDTH = 7.4;
+const ORIGINAL_DOT_CX = 40.5;
+const ORIGINAL_DOT_CY = 34.5;
+const ORIGINAL_DOT_R = 5.8;
 
 /**
- * Advanced Liquid-Glass Flash Splash Stage:
- * 1. Multi-layered 3D refractive liquid glass Arabic calligraphy (جود) with moving studio light glint,
- *    chromatic bevel edges, and ambient colored caustics.
- * 2. Smooth crystal-to-brand lock-in with dual shockwave halo rings.
- * 3. Ballistic blast icons (Basketball, Dining Fork & Spoon, Discount Tag, Briefcase, Megaphone,
- *    Gift Box, Coffee Cup) matching the client's video that launch outward and fall down with gravity.
- * 4. Clean AI-Powered JOOD showcase reference below the emblem.
+ * Pixel-Matched Infinity Splash Stage:
+ * 1. Woven concentric circular & elliptical orbital hairlines + nested edge-to-edge infinity loops.
+ * 2. Glowing gradient infinity ribbon (∞) with luminous white center crossing halo.
+ * 3. Original overlapping Arabic "جود" glyphs (blue د, magenta و, orange ج + dot) circulating smoothly
+ *    along the infinity lines and then grouping into the single unified wordmark.
  */
 const JoodFlashSplashStage: React.FC<JoodCenterpieceProps> = ({
   isExiting,
   isDark = false,
-  language = 'en',
 }) => {
-  const isAr = language === 'ar';
   const uid = useId().replace(/:/g, '');
 
-  const blue = isDark ? '#60A5FA' : '#0B4EA2';
-  const magenta = isDark ? '#F472B6' : '#9E1F63';
-  const orange = isDark ? '#FB923C' : '#E66517';
+  const blue = isDark ? '#60A5FA' : '#0142A5';
+  const magenta = isDark ? '#F472B6' : '#B9056F';
+  const orange = isDark ? '#FB923C' : '#FD7112';
+  const overlapDalWaw = isDark ? '#C084FC' : '#8F0367';
+  const overlapWawJeem = isDark ? '#FB7185' : '#BF0329';
 
-  const pathDal = JOOD_PATH_DAL;
-  const pathWaw = JOOD_PATH_WAW;
-  const pathJeem = JOOD_PATH_JEEM;
+  // Orbit paths sampled directly along the drawn infinity curve before grouping into (0, 0)
+  const dalOrbit = buildOrbitKeyframes(
+    [1.18 * Math.PI, 1.38 * Math.PI, 1.56 * Math.PI, 1.76 * Math.PI, 1.96 * Math.PI, 2.12 * Math.PI, 1.88 * Math.PI],
+    -41,
+    0
+  );
+  const wawOrbit = buildOrbitKeyframes(
+    [-0.28 * Math.PI, 0.04 * Math.PI, 0.36 * Math.PI, 0.72 * Math.PI, 1.04 * Math.PI, 1.38 * Math.PI, 1.78 * Math.PI],
+    0,
+    8
+  );
+  const jeemOrbit = buildOrbitKeyframes(
+    [0.14 * Math.PI, 0.36 * Math.PI, 0.56 * Math.PI, 0.78 * Math.PI, 0.98 * Math.PI, 0.72 * Math.PI, 0.32 * Math.PI],
+    41,
+    8
+  );
 
-  // Video-matched 3D-shaded privilege icons with ballistic launch + gravity fall trajectories
-  const blastFallingIcons = [
-    {
-      id: 'basketball',
-      // Launches top-left, peaks, then falls down past bottom edge with spin
-      x: [0, -108, -142, -168],
-      y: [0, -88, 70, 290],
-      scale: [0.25, 1.15, 1, 0.85],
-      rotate: [0, -110, 85, 240],
-      opacity: [0, 1, 1, 0],
-      delay: 1.0,
-      dur: 2.85,
-      render: (
-        <svg viewBox="0 0 48 48" className="h-11 w-11 drop-shadow-[0_10px_16px_rgba(234,88,12,0.35)]">
-          <defs>
-            <radialGradient id={`bball-${uid}`} cx="32%" cy="28%" r="70%">
-              <stop offset="0%" stopColor="#FDBA74" />
-              <stop offset="45%" stopColor="#EA580C" />
-              <stop offset="100%" stopColor="#9A3412" />
-            </radialGradient>
-          </defs>
-          <circle cx="24" cy="24" r="20" fill={`url(#bball-${uid})`} />
-          <path
-            d="M24 4v40M4 24h40M10 10c6 6 6 22 0 28M38 10c-6 6-6 22 0 28"
-            fill="none"
-            stroke="#1E293B"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
-          <ellipse cx="16" cy="14" rx="5" ry="2.5" transform="rotate(-30 16 14)" fill="#FFFFFF" opacity="0.45" />
-        </svg>
-      ),
-    },
-    {
-      id: 'dining',
-      x: [0, -68, -98, -124],
-      y: [0, -112, 54, 285],
-      scale: [0.2, 1.08, 0.96, 0.8],
-      rotate: [0, -35, 25, 95],
-      opacity: [0, 1, 1, 0],
-      delay: 1.08,
-      dur: 2.9,
-      render: (
-        <svg viewBox="0 0 48 48" className="h-10 w-10 drop-shadow-[0_10px_14px_rgba(11,78,162,0.3)]">
-          <g transform="rotate(-25 24 24)">
-            <rect x="13" y="8" width="4.5" height="32" rx="2.2" fill="#1D4ED8" />
-            <path d="M10 8v10a5.2 5.2 0 0 0 10.5 0V8" fill="none" stroke="#1D4ED8" strokeWidth="3" strokeLinecap="round" />
-            <rect x="29" y="20" width="4.5" height="20" rx="2.2" fill="#F57E25" />
-            <ellipse cx="31.2" cy="14" rx="5.8" ry="7.2" fill="#F57E25" />
-            <ellipse cx="29.5" cy="12" rx="1.6" ry="2.8" fill="#FFFFFF" opacity="0.45" />
-          </g>
-        </svg>
-      ),
-    },
-    {
-      id: 'tag',
-      x: [0, -28, -56, -82],
-      y: [0, -126, 48, 280],
-      scale: [0.22, 1.12, 0.98, 0.82],
-      rotate: [0, 28, -42, -115],
-      opacity: [0, 1, 1, 0],
-      delay: 1.16,
-      dur: 2.85,
-      render: (
-        <svg viewBox="0 0 48 48" className="h-10 w-10 drop-shadow-[0_10px_16px_rgba(158,31,99,0.35)]">
-          <defs>
-            <linearGradient id={`tagg-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#EC4899" />
-              <stop offset="100%" stopColor="#831843" />
-            </linearGradient>
-          </defs>
-          <path d="M8 22V10a2.5 2.5 0 0 1 2.5-2.5H22l18 18-14 14L8 22z" fill={`url(#tagg-${uid})`} />
-          <circle cx="15.5" cy="15.5" r="3" fill="#FFFFFF" />
-          <path d="M21 26l9-9" stroke="#FBCFE8" strokeWidth="2.6" strokeLinecap="round" />
-        </svg>
-      ),
-    },
-    {
-      id: 'travel-bag',
-      x: [0, 108, 144, 172],
-      y: [0, -96, 65, 295],
-      scale: [0.25, 1.14, 1, 0.84],
-      rotate: [0, 32, -28, -80],
-      opacity: [0, 1, 1, 0],
-      delay: 1.04,
-      dur: 2.9,
-      render: (
-        <svg viewBox="0 0 48 48" className="h-11 w-11 drop-shadow-[0_10px_16px_rgba(29,78,216,0.35)]">
-          <path d="M17 14v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3" fill="none" stroke="#1E3A8A" strokeWidth="3.2" />
-          <rect x="8" y="14" width="32" height="24" rx="6" fill="#0B4EA2" />
-          <rect x="8" y="14" width="32" height="10" rx="5" fill="#2563EB" />
-          <rect x="20" y="21" width="8" height="6" rx="1.8" fill="#F57E25" />
-          <path d="M11 17h26" stroke="#93C5FD" strokeWidth="1.5" opacity="0.6" />
-        </svg>
-      ),
-    },
-    {
-      id: 'megaphone',
-      x: [0, 68, 102, 134],
-      y: [0, -118, 52, 288],
-      scale: [0.22, 1.12, 0.98, 0.82],
-      rotate: [0, -28, 35, 105],
-      opacity: [0, 1, 1, 0],
-      delay: 1.12,
-      dur: 2.88,
-      render: (
-        <svg viewBox="0 0 48 48" className="h-11 w-11 drop-shadow-[0_10px_16px_rgba(49,46,129,0.35)]">
-          <path d="M12 20l22-9v24l-22-9v-6z" fill="#312E81" />
-          <path d="M12 20l22-9v7l-22 6v-4z" fill="#4F46E5" />
-          <path d="M34 11l5-2v28l-5-2V11z" fill="#9E1F63" />
-          <rect x="14" y="27" width="5" height="10" rx="2" fill="#F57E25" />
-          <rect x="7" y="19" width="6" height="8" rx="2" fill="#60A5FA" />
-        </svg>
-      ),
-    },
-    {
-      id: 'gift',
-      x: [0, 26, 52, 76],
-      y: [0, -132, 46, 285],
-      scale: [0.2, 1.1, 0.95, 0.8],
-      rotate: [0, 22, -32, -90],
-      opacity: [0, 1, 1, 0],
-      delay: 1.2,
-      dur: 2.84,
-      render: (
-        <svg viewBox="0 0 48 48" className="h-10 w-10 drop-shadow-[0_10px_16px_rgba(11,78,162,0.3)]">
-          <rect x="10" y="20" width="28" height="20" rx="3.5" fill="#0B4EA2" />
-          <rect x="8" y="14" width="32" height="7" rx="2.5" fill="#3B82F6" />
-          <rect x="21" y="14" width="6" height="26" fill="#F57E25" />
-          <path d="M24 14c-4-7-10-6-9-2 1 3 9 2 9 2zm0 0c4-7 10-6 9-2-1 3-9 2-9 2z" fill="#FBBF24" />
-        </svg>
-      ),
-    },
-    {
-      id: 'coffee',
-      x: [0, -142, -162, -178],
-      y: [0, -48, 92, 295],
-      scale: [0.2, 1.05, 0.94, 0.78],
-      rotate: [0, -45, 20, 85],
-      opacity: [0, 1, 1, 0],
-      delay: 1.24,
-      dur: 2.75,
-      render: (
-        <svg viewBox="0 0 48 48" className="h-10 w-10 drop-shadow-[0_10px_14px_rgba(230,101,23,0.32)]">
-          <path d="M13 16h22l-2.8 24H15.8L13 16z" fill="#E66517" />
-          <path d="M11 12h26v4H11z" fill="#0B4EA2" />
-          <path d="M15 24h18l-1 9H16l-1-9z" fill="#FFF7ED" opacity="0.92" />
-          <circle cx="24" cy="28.5" r="2.6" fill="#9E1F63" />
-        </svg>
-      ),
-    },
-    {
-      id: 'ai-star',
-      x: [0, 144, 164, 182],
-      y: [0, -52, 88, 292],
-      scale: [0.2, 1.08, 0.96, 0.78],
-      rotate: [0, 55, 120, 210],
-      opacity: [0, 1, 1, 0],
-      delay: 1.28,
-      dur: 2.72,
-      render: (
-        <svg viewBox="0 0 48 48" className="h-9 w-9 drop-shadow-[0_8px_14px_rgba(158,31,99,0.35)]">
-          <defs>
-            <linearGradient id={`aistar-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#60A5FA" />
-              <stop offset="50%" stopColor="#EC4899" />
-              <stop offset="100%" stopColor="#F59E0B" />
-            </linearGradient>
-          </defs>
-          <path d="M24 4 Q24 24 44 24 Q24 24 24 44 Q24 24 4 24 Q24 24 24 4 Z" fill={`url(#aistar-${uid})`} />
-        </svg>
-      ),
-    },
+  // Keyframe timestamps over 3.2s circulation + lock-in choreography
+  const orbitTimes = [0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.88, 1];
+
+  const sparkles = [
+    { x: 64, y: 44, color: isDark ? '#93C5FD' : '#4F72C8', size: 8, delay: 0.2 },
+    { x: 266, y: 41, color: isDark ? '#FDBA74' : '#F59E56', size: 8.5, delay: 0.55 },
+    { x: 79, y: 232, color: isDark ? '#FDBA74' : '#F49A74', size: 7.5, delay: 0.85 },
+    { x: 273, y: 230, color: isDark ? '#F472B6' : '#B84F8C', size: 8, delay: 0.4 },
   ];
 
-  // Micro crystal droplets that scatter upward and fall gently with gravity
-  const droplets = [
-    { x: [-15, -75, -92], y: [-10, -95, 220], color: blue, delay: 1.03 },
-    { x: [15, 82, 98], y: [-12, -104, 230], color: orange, delay: 1.07 },
-    { x: [-8, -42, -55], y: [-8, -135, 240], color: magenta, delay: 1.11 },
-    { x: [10, 46, 60], y: [-10, -128, 235], color: blue, delay: 1.15 },
-    { x: [-20, -122, -140], y: [5, -62, 215], color: orange, delay: 1.18 },
-    { x: [20, 118, 138], y: [5, -68, 225], color: magenta, delay: 1.2 },
+  const wovenEllipses = [
+    { cx: 180, cy: 130, rx: 112, ry: 90, rot: -16 },
+    { cx: 180, cy: 130, rx: 112, ry: 90, rot: 16 },
+    { cx: 176, cy: 132, rx: 106, ry: 94, rot: -38 },
+    { cx: 184, cy: 128, rx: 106, ry: 94, rot: 38 },
+    { cx: 180, cy: 130, rx: 98, ry: 98, rot: 0 },
   ];
 
   return (
     <motion.div
       className="relative flex w-full flex-1 flex-col items-center justify-center overflow-visible select-none"
       initial={{ opacity: 0 }}
-      animate={isExiting ? { opacity: 0, scale: 1.05 } : { opacity: 1, scale: 1 }}
+      animate={isExiting ? { opacity: 0, scale: 1.02 } : { opacity: 1, scale: 1 }}
       transition={{ duration: isExiting ? 0.35 : 0.45, ease: [0.16, 1, 0.3, 1] }}
     >
-      {/* Multi-Color Refractive Caustic Aura Behind Glass Emblem */}
+      {/* Luminous Soft White Center Aura Behind Crossing & Wordmark */}
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
-        animate={{ scale: [0.85, 1.15, 1], opacity: [0.45, 0.9, 0.65] }}
-        transition={{ duration: 2.8, ease: 'easeInOut' }}
+        className="pointer-events-none absolute top-1/2 left-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl"
+        initial={{ scale: 0.78, opacity: 0.45 }}
+        animate={{ scale: [0.78, 1.05, 1], opacity: [0.45, 0.98, 0.92] }}
+        transition={{ duration: 2.9, ease: 'easeInOut' }}
         style={{
           background: isDark
-            ? 'radial-gradient(circle, rgba(96,165,250,0.28) 0%, rgba(158,31,99,0.22) 45%, rgba(245,126,37,0.16) 72%, transparent 82%)'
-            : 'radial-gradient(circle, rgba(255,255,255,0.96) 0%, rgba(11,78,162,0.13) 44%, rgba(158,31,99,0.10) 64%, rgba(245,126,37,0.11) 78%, transparent 88%)',
+            ? 'radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(96,165,250,0.16) 45%, rgba(158,31,99,0.12) 72%, transparent 86%)'
+            : 'radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,255,255,0.92) 44%, rgba(245,126,37,0.05) 74%, transparent 90%)',
         }}
       />
 
-      {/* "Welcome to" Eyebrow Reveal */}
-      <motion.div
-        initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
-        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-        transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-20 mb-1 flex items-center gap-1.5"
-      >
-        <Sparkles className={`h-3.5 w-3.5 ${isDark ? 'text-amber-300' : 'text-[#E66517]'}`} />
-        <span
-          className={`text-[14px] font-semibold tracking-wide ${
-            isDark ? 'text-slate-100' : 'text-[#082B6B]'
-          }`}
+      {/* Full-Bleed Edge-to-Edge Orbital Rings + Glowing Infinity Ribbon + Original "جود" Logo */}
+      <div className="relative -mx-5 flex w-[calc(100%+2.5rem)] items-center justify-center overflow-visible">
+        <svg
+          viewBox="0 0 360 260"
+          className="h-auto w-full overflow-visible"
+          role="img"
+          aria-label="JOOD"
         >
-          {isAr ? 'أهلاً بكم في' : 'Welcome to'}
-        </span>
-      </motion.div>
+          <defs>
+            <linearGradient id={`inf-ribbon-${uid}`} x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stopColor={isDark ? '#60A5FA' : '#5876C6'} />
+              <stop offset="30%" stopColor={isDark ? '#818CF8' : '#7E68AF'} />
+              <stop offset="50%" stopColor={isDark ? '#F472B6' : '#BC6C9B'} />
+              <stop offset="72%" stopColor={isDark ? '#FB923C' : '#EF9677'} />
+              <stop offset="100%" stopColor={isDark ? '#FDBA74' : '#F6A47C'} />
+            </linearGradient>
 
-      {/* Main Kinetic Glass + Gravity Blast Stage */}
-      <div className="relative flex h-56 w-full items-center justify-center overflow-visible">
-        {/* Dual Crystal Shockwave Rings on Lock-In */}
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute h-36 w-36 rounded-full border-2 border-[#9E1F63]/45"
-          initial={{ scale: 0.4, opacity: 0 }}
-          animate={{ scale: [0.4, 2.05], opacity: [0, 0.75, 0] }}
-          transition={{ duration: 1.2, delay: 0.98, ease: [0.16, 1, 0.3, 1] }}
-        />
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute h-36 w-36 rounded-full border border-[#0B4EA2]/40"
-          initial={{ scale: 0.4, opacity: 0 }}
-          animate={{ scale: [0.4, 2.35], opacity: [0, 0.55, 0] }}
-          transition={{ duration: 1.35, delay: 1.08, ease: [0.16, 1, 0.3, 1] }}
-        />
+            <linearGradient id={`inf-glow-${uid}`} x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stopColor="#0B4EA2" stopOpacity="0.14" />
+              <stop offset="50%" stopColor="#9E1F63" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#F57E25" stopOpacity="0.14" />
+            </linearGradient>
 
-        {/* Micro Prism Droplets Bursting Up & Falling Down */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-25 flex items-center justify-center overflow-visible"
-        >
-          {droplets.map((d, idx) => (
-            <motion.div
-              key={idx}
-              className="absolute h-2 w-2 rounded-full"
-              style={{ backgroundColor: d.color, boxShadow: `0 0 8px ${d.color}` }}
-              initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
-              animate={{
-                x: d.x,
-                y: d.y,
-                scale: [0, 1.2, 0.6],
-                opacity: [0, 0.95, 0],
-              }}
-              transition={{
-                duration: 2.1,
-                delay: d.delay,
-                times: [0, 0.25, 1],
-                ease: [0.2, 0.8, 0.4, 1],
-              }}
+            <radialGradient id={`center-bloom-${uid}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity={isDark ? '0.26' : '1'} />
+              <stop offset="52%" stopColor="#FFFFFF" stopOpacity={isDark ? '0.1' : '0.82'} />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </radialGradient>
+
+            <mask id={`splash-dal-mask-${uid}`} maskUnits="userSpaceOnUse" x="-75" y="-35" width="150" height="85">
+              <path
+                d={ORIGINAL_DAL_PATH}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </mask>
+
+            <mask id={`splash-waw-mask-${uid}`} maskUnits="userSpaceOnUse" x="-75" y="-35" width="150" height="85">
+              <path
+                d={ORIGINAL_WAW_LOOP_PATH}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={ORIGINAL_WAW_TAIL_PATH}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </mask>
+          </defs>
+
+          {/* Outer Large Faint Circle + Woven Tilted Elliptical Rings + Nested Infinity Hairlines */}
+          <motion.g
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            style={{ transformOrigin: '180px 130px' }}
+          >
+            {/* Outer delicate halo circle */}
+            <circle
+              cx="180"
+              cy="130"
+              r="118"
+              fill="none"
+              stroke={isDark ? 'rgba(148,163,184,0.16)' : 'rgba(148,160,192,0.28)'}
+              strokeWidth="0.75"
             />
-          ))}
-        </div>
 
-        {/* Ballistic Video-Matched Blast Icons that Launch Outward & Fall Down with Gravity */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-visible"
-        >
-          {blastFallingIcons.map((icon) => (
-            <motion.div
-              key={icon.id}
-              className="absolute"
-              initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
-              animate={{
-                x: icon.x,
-                y: icon.y,
-                scale: icon.scale,
-                rotate: icon.rotate,
-                opacity: icon.opacity,
-              }}
-              transition={{
-                duration: icon.dur,
-                delay: icon.delay,
-                times: [0, 0.22, 0.52, 1],
-                ease: ['easeOut', 'easeInOut', 'easeIn'],
-              }}
-            >
-              {icon.render}
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Hero Emblem: Ultra-Rich 3D Refractive Glass Morph -> Glossy Satin Brand JOOD (جود) */}
-        <motion.div
-          className="relative z-20 flex w-[278px] flex-col items-center justify-center"
-          style={{ perspective: 900 }}
-          initial={{ scale: 0.72, rotateX: 26, rotateY: -22 }}
-          animate={{
-            scale: [0.72, 1.07, 1],
-            rotateX: [26, -6, 0],
-            rotateY: [-22, 8, 0],
-          }}
-          transition={{ duration: 1.35, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <div className="relative w-full">
-            {/* Layer 1: Multi-Layer 3D Liquid-Crystal Refractive Glass (0.0s -> 1.35s) */}
-            <motion.svg
-              viewBox="0 0 360 175"
-              className="h-auto w-full overflow-visible drop-shadow-[0_22px_32px_rgba(11,78,162,0.22)]"
-              initial={{ opacity: 1 }}
-              animate={{ opacity: [1, 1, 0] }}
-              transition={{ duration: 1.48, times: [0, 0.65, 1], ease: 'easeInOut' }}
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id={`glass-body-blue-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.88" />
-                  <stop offset="38%" stopColor="#60A5FA" stopOpacity="0.52" />
-                  <stop offset="78%" stopColor="#2563EB" stopOpacity="0.62" />
-                  <stop offset="100%" stopColor="#1E3A8A" stopOpacity="0.88" />
-                </linearGradient>
-                <linearGradient id={`glass-body-mag-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FCE7F3" stopOpacity="0.9" />
-                  <stop offset="40%" stopColor="#F472B6" stopOpacity="0.52" />
-                  <stop offset="78%" stopColor="#DB2777" stopOpacity="0.64" />
-                  <stop offset="100%" stopColor="#831843" stopOpacity="0.88" />
-                </linearGradient>
-                <linearGradient id={`glass-body-org-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FFF7ED" stopOpacity="0.9" />
-                  <stop offset="40%" stopColor="#FDBA74" stopOpacity="0.56" />
-                  <stop offset="78%" stopColor="#F57E25" stopOpacity="0.66" />
-                  <stop offset="100%" stopColor="#9A3412" stopOpacity="0.88" />
-                </linearGradient>
-
-                {/* Clip path to sweep specular light glint right across the glass letters */}
-                <clipPath id={`jood-glass-clip-${uid}`}>
-                  <path d={pathDal} strokeWidth="20" />
-                  <path d={pathWaw} strokeWidth="20" />
-                  <path d={pathJeem} strokeWidth="20" />
-                </clipPath>
-              </defs>
-
-              {/* Stepped 3D Glass Thickness Extrusion */}
-              {[5, 3, 1.5].map((offset, idx) => (
-                <g
-                  key={offset}
-                  transform={`translate(${offset}, ${offset * 1.3})`}
-                  opacity={0.14 + idx * 0.08}
-                >
-                  <path d={pathDal} fill="none" stroke="#082B6B" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d={pathWaw} fill="none" stroke="#500724" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d={pathJeem} fill="none" stroke="#7C2D12" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
-                  <circle cx="268" cy="144" r="10" fill="#7C2D12" />
-                </g>
-              ))}
-
-              {/* Main Translucent Crystal Body */}
-              <motion.path
-                d={pathDal}
+            {/* Woven elliptical orbital halo */}
+            {wovenEllipses.map((el, i) => (
+              <ellipse
+                key={i}
+                cx={el.cx}
+                cy={el.cy}
+                rx={el.rx}
+                ry={el.ry}
+                transform={`rotate(${el.rot} ${el.cx} ${el.cy})`}
                 fill="none"
-                stroke={`url(#glass-body-blue-${uid})`}
-                strokeWidth="20"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0.08 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+                stroke={isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,160,192,0.26)'}
+                strokeWidth="0.75"
               />
-              <motion.path
-                d={pathWaw}
-                fill="none"
-                stroke={`url(#glass-body-mag-${uid})`}
-                strokeWidth="20"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0.08 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.82, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              />
-              <motion.path
-                d={pathJeem}
-                fill="none"
-                stroke={`url(#glass-body-org-${uid})`}
-                strokeWidth="20"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0.08 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.78, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-              />
-              <circle cx="268" cy="144" r="10" fill={`url(#glass-body-org-${uid})`} />
+            ))}
 
-              {/* Inner Chromatic Refraction Edge + Crisp White Specular Rim */}
-              <g transform="translate(1.2, 1.4)" opacity="0.45">
-                <path d={pathDal} fill="none" stroke="#67E8F9" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                <path d={pathWaw} fill="none" stroke="#F9A8D4" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                <path d={pathJeem} fill="none" stroke="#FDE68A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </g>
-              <g transform="translate(-1.8, -2.8)" opacity="0.9">
-                <path d={pathDal} fill="none" stroke="#FFFFFF" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-                <path d={pathWaw} fill="none" stroke="#FFFFFF" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-                <path d={pathJeem} fill="none" stroke="#FFFFFF" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="266.2" cy="141" r="3.4" fill="#FFFFFF" />
-              </g>
-            </motion.svg>
+            {/* Outer Blue-Lavender Infinity Hairline Extending Past Screen Edges */}
+            <path
+              d={INFINITY_OUTER_BLUE_PATH}
+              fill="none"
+              stroke={isDark ? 'rgba(96,165,250,0.26)' : 'rgba(128,144,202,0.34)'}
+              strokeWidth="1.25"
+            />
+            {/* Middle Warm-Peach Infinity Hairline */}
+            <path
+              d={INFINITY_MID_PEACH_PATH}
+              fill="none"
+              stroke={isDark ? 'rgba(251,146,60,0.26)' : 'rgba(244,162,130,0.4)'}
+              strokeWidth="1.15"
+            />
+            {/* Inner Soft Plum-Lavender Infinity Hairline */}
+            <path
+              d={INFINITY_INNER_PLUM_PATH}
+              fill="none"
+              stroke={isDark ? 'rgba(244,114,182,0.2)' : 'rgba(201,164,197,0.36)'}
+              strokeWidth="0.95"
+            />
+          </motion.g>
 
-            {/* Layer 2: Glossy Satin-Glass Brand Color Lock-in (Retains Glass Sheen!) */}
-            <motion.svg
-              viewBox="0 0 360 175"
-              className="absolute inset-0 h-auto w-full overflow-visible drop-shadow-[0_14px_24px_rgba(11,78,162,0.18)]"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: [0.96, 1.06, 1] }}
+          {/* Main Luminous Infinity Ribbon (∞) */}
+          <motion.path
+            d={INFINITY_MAIN_PATH}
+            fill="none"
+            stroke={`url(#inf-glow-${uid})`}
+            strokeWidth="13.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={{ pathLength: 0.15, opacity: 0 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{ duration: 1.0, ease: [0.16, 1, 0.3, 1] }}
+          />
+          <motion.path
+            d={INFINITY_MAIN_PATH}
+            fill="none"
+            stroke={`url(#inf-ribbon-${uid})`}
+            strokeWidth="7.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={{ pathLength: 0.1, opacity: 0 }}
+            animate={{ pathLength: 1, opacity: 0.9 }}
+            transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+          />
+
+          {/* Soft Center Crossing Illumination Disc Fading Ribbon Behind "جود" */}
+          <motion.circle
+            cx="180"
+            cy="130"
+            r="64"
+            fill={`url(#center-bloom-${uid})`}
+            initial={{ scale: 0.65, opacity: 0.45 }}
+            animate={{ scale: [0.7, 1.06, 1], opacity: [0.45, 1, 0.98] }}
+            transition={{ duration: 3.0, ease: 'easeInOut' }}
+            style={{ transformOrigin: '180px 130px' }}
+          />
+
+          {/* 4 Micro 4-Point Sparkles Framing the Orbital Field */}
+          {sparkles.map((sp, i) => (
+            <motion.g
+              key={i}
+              transform={`translate(${sp.x}, ${sp.y})`}
+              initial={{ opacity: 0, scale: 0.4 }}
+              animate={{ opacity: [0.45, 1, 0.55], scale: [0.85, 1.15, 0.9] }}
               transition={{
-                opacity: { duration: 0.5, delay: 0.9, ease: 'easeOut' },
-                scale: { duration: 0.75, delay: 0.9, ease: [0.16, 1, 0.3, 1] },
-              }}
-              aria-label="JOOD"
-            >
-              <defs>
-                <linearGradient id={`satin-blue-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={isDark ? '#93C5FD' : '#2563EB'} />
-                  <stop offset="55%" stopColor={blue} />
-                  <stop offset="100%" stopColor="#082B6B" />
-                </linearGradient>
-                <linearGradient id={`satin-mag-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={isDark ? '#F9A8D4' : '#C0267D'} />
-                  <stop offset="55%" stopColor={magenta} />
-                  <stop offset="100%" stopColor="#6D0B44" />
-                </linearGradient>
-                <linearGradient id={`satin-org-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={isDark ? '#FDBA74' : '#FB923C'} />
-                  <stop offset="55%" stopColor={orange} />
-                  <stop offset="100%" stopColor="#B84408" />
-                </linearGradient>
-              </defs>
-
-              <path d={pathDal} fill="none" stroke={`url(#satin-blue-${uid})`} strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
-              <path d={pathWaw} fill="none" stroke={`url(#satin-mag-${uid})`} strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
-              <path d={pathJeem} fill="none" stroke={`url(#satin-org-${uid})`} strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="268" cy="144" r="10" fill={`url(#satin-org-${uid})`} />
-
-              {/* Persistent Glass Bevel Rim on Satin Brand Mark */}
-              <g transform="translate(-1.2, -2.2)" opacity="0.45">
-                <path d={pathDal} fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                <path d={pathWaw} fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                <path d={pathJeem} fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="266.5" cy="141.5" r="2.8" fill="#FFFFFF" />
-              </g>
-            </motion.svg>
-
-            {/* Animated Sweeping Glass Light Glint Across Emblem (twice within 5s) */}
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-2 left-0 w-16 -skew-x-24 rounded-full blur-md"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.72) 50%, transparent 100%)',
-              }}
-              initial={{ x: -30, opacity: 0 }}
-              animate={{ x: [-30, 310], opacity: [0, 0.85, 0] }}
-              transition={{
-                duration: 1.25,
-                delay: 0.45,
-                repeat: 1,
-                repeatDelay: 1.25,
+                duration: 2.6,
+                delay: sp.delay,
+                repeat: Infinity,
                 ease: 'easeInOut',
               }}
-            />
-          </div>
+            >
+              <path
+                d={`M 0 ${-sp.size / 2} Q 0 0 ${sp.size / 2} 0 Q 0 0 0 ${sp.size / 2} Q 0 0 ${-sp.size / 2} 0 Q 0 0 0 ${-sp.size / 2} Z`}
+                fill={sp.color}
+              />
+            </motion.g>
+          ))}
 
-          {/* Ground Contact Elliptical Glass Reflection Shadow */}
-          <motion.div
-            aria-hidden="true"
-            className="mt-1 h-3 w-48 rounded-full blur-md"
-            initial={{ scaleX: 0.45, opacity: 0 }}
-            animate={{ scaleX: [0.45, 1.1, 0.95], opacity: [0, 0.4, 0.28] }}
-            transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
-            style={{
-              background: isDark
-                ? 'radial-gradient(ellipse, rgba(96,165,250,0.45) 0%, transparent 75%)'
-                : 'radial-gradient(ellipse, rgba(11,78,162,0.24) 0%, transparent 75%)',
-            }}
-          />
-        </motion.div>
+          {/* Exact-Width Original Overlapping "جود" Letters Circulating & Grouping */}
+          <g transform="translate(180, 124) scale(0.71)" style={{ isolation: 'isolate' }}>
+            {/* Blue "د" */}
+            <motion.g
+              initial={{ x: dalOrbit.x[0], y: dalOrbit.y[0], scale: 0.72, opacity: 0, rotate: -14 }}
+              animate={{
+                x: dalOrbit.x,
+                y: dalOrbit.y,
+                scale: [0.72, 0.78, 0.8, 0.82, 0.8, 0.84, 0.9, 1.02, 1],
+                rotate: [-14, 10, -8, 12, -6, 8, -4, 0, 0],
+                opacity: [0, 1, 1, 1, 1, 1, 1, 0.15, 0],
+              }}
+              transition={{
+                duration: 3.2,
+                times: orbitTimes,
+                ease: 'easeInOut',
+              }}
+              style={{
+                transformOrigin: '-41px 0px',
+                mixBlendMode: isDark ? 'screen' : 'multiply',
+              }}
+            >
+              <path
+                d={ORIGINAL_DAL_PATH}
+                fill="none"
+                stroke={blue}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </motion.g>
+
+            {/* Magenta "و" */}
+            <motion.g
+              initial={{ x: wawOrbit.x[0], y: wawOrbit.y[0], scale: 0.72, opacity: 0, rotate: 12 }}
+              animate={{
+                x: wawOrbit.x,
+                y: wawOrbit.y,
+                scale: [0.72, 0.78, 0.8, 0.82, 0.8, 0.85, 0.9, 1.02, 1],
+                rotate: [12, -10, 8, -10, 6, -6, 4, 0, 0],
+                opacity: [0, 1, 1, 1, 1, 1, 1, 0.15, 0],
+              }}
+              transition={{
+                duration: 3.2,
+                times: orbitTimes,
+                ease: 'easeInOut',
+              }}
+              style={{
+                transformOrigin: '0px 8px',
+                mixBlendMode: isDark ? 'screen' : 'multiply',
+              }}
+            >
+              <path
+                d={ORIGINAL_WAW_LOOP_PATH}
+                fill="none"
+                stroke={magenta}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={ORIGINAL_WAW_TAIL_PATH}
+                fill="none"
+                stroke={magenta}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </motion.g>
+
+            {/* Orange "ج" + Dot */}
+            <motion.g
+              initial={{ x: jeemOrbit.x[0], y: jeemOrbit.y[0], scale: 0.72, opacity: 0, rotate: 14 }}
+              animate={{
+                x: jeemOrbit.x,
+                y: jeemOrbit.y,
+                scale: [0.72, 0.78, 0.8, 0.82, 0.8, 0.85, 0.9, 1.02, 1],
+                rotate: [14, -12, 10, -8, 10, -6, 4, 0, 0],
+                opacity: [0, 1, 1, 1, 1, 1, 1, 0.15, 0],
+              }}
+              transition={{
+                duration: 3.2,
+                times: orbitTimes,
+                ease: 'easeInOut',
+              }}
+              style={{
+                transformOrigin: '41px 8px',
+                mixBlendMode: isDark ? 'screen' : 'multiply',
+              }}
+            >
+              <path
+                d={ORIGINAL_JEEM_PATH}
+                fill="none"
+                stroke={orange}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx={ORIGINAL_DOT_CX} cy={ORIGINAL_DOT_CY} r={ORIGINAL_DOT_R} fill={orange} />
+            </motion.g>
+
+            {/* Exact brand-color intersection overlay fading in smoothly on convergence */}
+            <motion.g
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 0, 0, 0, 0, 0, 0, 0.85, 1] }}
+              transition={{ duration: 3.2, times: orbitTimes, ease: 'easeOut' }}
+            >
+              <path
+                d={ORIGINAL_DAL_PATH}
+                fill="none"
+                stroke={blue}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={ORIGINAL_WAW_LOOP_PATH}
+                fill="none"
+                stroke={magenta}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={ORIGINAL_WAW_TAIL_PATH}
+                fill="none"
+                stroke={magenta}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d={ORIGINAL_JEEM_PATH}
+                fill="none"
+                stroke={orange}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx={ORIGINAL_DOT_CX} cy={ORIGINAL_DOT_CY} r={ORIGINAL_DOT_R} fill={orange} />
+              <path
+                d={ORIGINAL_WAW_LOOP_PATH}
+                fill="none"
+                stroke={overlapDalWaw}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                mask={`url(#splash-dal-mask-${uid})`}
+              />
+              <path
+                d={ORIGINAL_JEEM_PATH}
+                fill="none"
+                stroke={overlapWawJeem}
+                strokeWidth={ORIGINAL_STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                mask={`url(#splash-waw-mask-${uid})`}
+              />
+            </motion.g>
+          </g>
+        </svg>
       </div>
-
-      {/* Clean AI-Powered JOOD Reference (Zero-Pill Shimmer Typography) */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 1.35, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-20 mt-3 flex flex-col items-center text-center"
-      >
-        <div className="flex items-center gap-1.5">
-          <Sparkles className={`h-3.5 w-3.5 ${isDark ? 'text-sky-300' : 'text-[#9E1F63]'}`} />
-          <span
-            className={`bg-gradient-to-r bg-clip-text text-[12px] font-extrabold tracking-tight text-transparent ${
-              isDark
-                ? 'from-sky-300 via-pink-300 to-amber-300'
-                : 'from-[#0B4EA2] via-[#9E1F63] to-[#E66517]'
-            }`}
-          >
-            {isAr ? 'جود المدعوم بالذكاء الاصطناعي' : 'AI-Powered JOOD'}
-          </span>
-          <span aria-hidden="true" className={isDark ? 'text-slate-500' : 'text-slate-400'}>
-            ·
-          </span>
-          <span className={`text-[11px] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-            {isAr ? 'امتيازات ذكية واكتشاف فوري' : 'Smart Privileges & Discovery'}
-          </span>
-        </div>
-
-        {/* Animated Neural Light Pulse Hairline */}
-        <div
-          className={`mt-2 h-[1.5px] w-44 overflow-hidden rounded-full ${
-            isDark ? 'bg-white/10' : 'bg-slate-200/70'
-          }`}
-        >
-          <motion.div
-            className="h-full w-20 rounded-full bg-gradient-to-r from-transparent via-[#9E1F63] to-transparent"
-            animate={{ x: ['-100%', '260%'] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        </div>
-      </motion.div>
     </motion.div>
   );
 };
@@ -1019,6 +969,11 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
 
   const isDark = theme === 'dark';
   const isAr = language === 'ar';
+
+  // Split "Biometric sign-in · member@example.com" cleanly into stacked lines
+  const hintParts = autoLoginHint ? autoLoginHint.split('·').map((s) => s.trim()) : [];
+  const hintTitle = hintParts[0] || null;
+  const hintEmail = hintParts[1] || null;
 
   const silenceMusic = useCallback(() => {
     try {
@@ -1073,80 +1028,23 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
       }}
       className="relative flex flex-1 flex-col justify-between overflow-hidden px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
     >
-      {/* Top Co-Branded Lockup: Qatar Foundation Logo + JOOD Logo with Bilingual Subtitles + Voice Toggle */}
+      {/* Top Header: Centered Qatar Foundation Logo + Discreet Audio Toggle */}
       <motion.header
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 flex items-start justify-between gap-2 pt-2"
+        className="relative z-10 flex items-center justify-center pt-5"
         dir="ltr"
       >
-        <div className="flex items-center gap-3">
-          <div
-            className={`shrink-0 ${
-              isDark ? 'rounded-xl bg-white/95 px-2.5 py-1 shadow-xs' : ''
-            }`}
-          >
-            <TransparentQfLogo className="h-14 w-auto object-contain" />
-          </div>
-
-          <span
-            aria-hidden="true"
-            className={`h-13 w-px shrink-0 ${isDark ? 'bg-white/20' : 'bg-slate-300/80'}`}
-          />
-
-          <div className="flex shrink-0 flex-col items-start select-none" aria-label="JOOD">
-            <span className="text-[36px] leading-none font-extrabold tracking-[-0.04em]">
-              <span className={isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}>J</span>
-              <span
-                className={`-ml-1 inline-block ${
-                  isDark ? 'text-[#F472B6]' : 'text-[#9E1F63] mix-blend-multiply'
-                }`}
-              >
-                O
-              </span>
-              <span
-                className={`-ml-1.5 inline-block ${
-                  isDark ? 'text-[#FB923C]' : 'text-[#F57E25] mix-blend-multiply'
-                }`}
-              >
-                O
-              </span>
-              <span className={`-ml-1 ${isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}`}>D</span>
-            </span>
-
-            <p
-              dir="rtl"
-              className={`mt-1 text-[10.5px] leading-tight font-bold whitespace-nowrap ${
-                isDark ? 'text-slate-200' : 'text-slate-700'
-              }`}
-            >
-              برنامج جود للامتيازات
-            </p>
-            <p
-              className={`mt-0.5 text-[8px] font-bold tracking-[0.2em] whitespace-nowrap uppercase ${
-                isDark ? 'text-slate-300' : 'text-slate-600'
-              }`}
-            >
-              JOOD PRIVILEGE PROGRAM
-            </p>
-
-            <div
-              className={`mt-1.5 h-[3px] w-24 overflow-hidden rounded-full ${
-                isDark ? 'bg-white/15' : 'bg-slate-200/80'
-              }`}
-            >
-              <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-[#F57E25] via-[#9E1F63] to-[#0B4EA2]"
-                initial={{ scaleX: 0, originX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              />
-            </div>
-          </div>
+        <div
+          className={`shrink-0 ${
+            isDark ? 'rounded-xl bg-white/95 px-3 py-1.5 shadow-xs' : ''
+          }`}
+        >
+          <TransparentQfLogo className="h-16 w-auto object-contain" />
         </div>
 
-        {/* Light Music Toggle Button */}
+        {/* Discreet Audio Toggle Button */}
         <button
           type="button"
           onClick={(e) => {
@@ -1158,10 +1056,10 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
               silenceMusic();
             }
           }}
-          className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border backdrop-blur-md transition active:scale-95 ${
+          className={`absolute top-4 right-0 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
             isDark
-              ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-              : 'border-white/85 bg-white/65 text-[#082B6B] hover:bg-white'
+              ? 'text-white/55 hover:bg-white/10 hover:text-white'
+              : 'text-[#082B6B]/45 hover:bg-white/60 hover:text-[#082B6B]'
           }`}
           aria-label={isMuted ? (isAr ? 'تشغيل الموسيقى' : 'Unmute splash music') : (isAr ? 'كتم الموسيقى' : 'Mute splash music')}
           title={isMuted ? (isAr ? 'تشغيل الموسيقى' : 'Unmute splash music') : (isAr ? 'كتم الموسيقى' : 'Mute splash music')}
@@ -1170,29 +1068,40 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
         </button>
       </motion.header>
 
-      {/* Center Stage: Rich Liquid-Glass Flash Splash + Ballistic Gravity Blast */}
+      {/* Center Stage: Edge-to-Edge Infinity Lines + Circulating Original JOOD (جود) Logo */}
       <JoodFlashSplashStage isExiting={isExiting} isDark={isDark} language={language} />
 
-      {/* Bottom Auto-Advance Progress & Original Powered by Qatar Foundation Procurement Attribution */}
+      {/* Bottom Status, Progress Bar & Qatar Foundation Procurement Attribution */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, delay: 0.25 }}
         className="relative z-10 flex flex-col items-center text-center"
       >
-        {autoLoginHint ? (
-          <p
-            className={`mb-2 text-[10px] font-semibold tracking-tight ${
-              isDark ? 'text-sky-200' : 'text-[#0B4EA2]'
-            }`}
-          >
-            {autoLoginHint}
-          </p>
+        {hintTitle ? (
+          <div className="mb-3.5 flex flex-col items-center">
+            <p
+              className={`text-[13px] font-bold tracking-tight ${
+                isDark ? 'text-sky-200' : 'text-[#0B4EA2]'
+              }`}
+            >
+              {hintTitle}
+            </p>
+            {hintEmail ? (
+              <p
+                className={`mt-0.5 text-[11px] font-medium ${
+                  isDark ? 'text-slate-300' : 'text-slate-500'
+                }`}
+              >
+                {hintEmail}
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         <div
-          className={`mb-4 h-[3px] w-36 overflow-hidden rounded-full ${
-            isDark ? 'bg-white/15' : 'bg-slate-200/85'
+          className={`mb-5 h-[3px] w-44 overflow-hidden rounded-full ${
+            isDark ? 'bg-white/15' : 'bg-[#DCE4F0]'
           }`}
           role="progressbar"
           aria-label={isAr ? 'جاري التحميل' : 'Loading'}
@@ -1206,7 +1115,7 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
         </div>
 
         <p
-          className={`text-[10px] font-semibold tracking-tight ${
+          className={`text-[11px] font-bold tracking-tight ${
             isDark ? 'text-emerald-300' : 'text-[#0E4D3A]'
           }`}
         >
@@ -1214,7 +1123,7 @@ export const AnimatedLightSplashContent: React.FC<LightSplashContentProps> = ({
             ? 'بدعم من إدارة المشتريات في مؤسسة قطر'
             : 'Powered by Qatar Foundation Procurement'}
         </p>
-        <p className="mt-0.5 text-[9px] text-slate-400">
+        <p className={`mt-1 text-[9.5px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
           {isAr
             ? '© 2026 مؤسسة قطر. جميع الحقوق محفوظة.'
             : '© 2026 Qatar Foundation. All rights reserved.'}
@@ -1243,7 +1152,121 @@ interface AnimatedLightLoginHeaderProps {
 }
 
 /**
- * Login screen top section featuring the exact JOOD wordmark & bilingual subtitles from the splash screen header.
+ * Reusable static original geometric Arabic "جود" mark pixel-matched to the official logo
+ * (concentric tangent circles R=20.5, exact plum #8F0367 & crimson #BF0329 intersections).
+ */
+export const OriginalJoodMark: React.FC<{
+  isDark?: boolean;
+  className?: string;
+}> = ({ isDark = false, className = 'w-36 h-auto' }) => {
+  const uid = useId().replace(/:/g, '');
+  const blue = isDark ? '#60A5FA' : '#0142A5';
+  const magenta = isDark ? '#F472B6' : '#B9056F';
+  const orange = isDark ? '#FB923C' : '#FD7112';
+  const overlapDalWaw = isDark ? '#C084FC' : '#8F0367';
+  const overlapWawJeem = isDark ? '#FB7185' : '#BF0329';
+
+  return (
+    <svg
+      viewBox="-66 -25 132 67"
+      className={`block overflow-visible ${className}`}
+      role="img"
+      aria-label="JOOD"
+    >
+      <defs>
+        <mask id={`dal-mask-${uid}`} maskUnits="userSpaceOnUse" x="-75" y="-35" width="150" height="85">
+          <path
+            d={ORIGINAL_DAL_PATH}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth={ORIGINAL_STROKE_WIDTH}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </mask>
+        <mask id={`waw-mask-${uid}`} maskUnits="userSpaceOnUse" x="-75" y="-35" width="150" height="85">
+          <path
+            d={ORIGINAL_WAW_LOOP_PATH}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth={ORIGINAL_STROKE_WIDTH}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d={ORIGINAL_WAW_TAIL_PATH}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth={ORIGINAL_STROKE_WIDTH}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </mask>
+      </defs>
+
+      <g>
+        <path
+          d={ORIGINAL_DAL_PATH}
+          fill="none"
+          stroke={blue}
+          strokeWidth={ORIGINAL_STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d={ORIGINAL_WAW_LOOP_PATH}
+          fill="none"
+          stroke={magenta}
+          strokeWidth={ORIGINAL_STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d={ORIGINAL_WAW_TAIL_PATH}
+          fill="none"
+          stroke={magenta}
+          strokeWidth={ORIGINAL_STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d={ORIGINAL_JEEM_PATH}
+          fill="none"
+          stroke={orange}
+          strokeWidth={ORIGINAL_STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx={ORIGINAL_DOT_CX} cy={ORIGINAL_DOT_CY} r={ORIGINAL_DOT_R} fill={orange} />
+
+        {/* Exact brand intersection colors */}
+        <path
+          d={ORIGINAL_WAW_LOOP_PATH}
+          fill="none"
+          stroke={overlapDalWaw}
+          strokeWidth={ORIGINAL_STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          mask={`url(#dal-mask-${uid})`}
+        />
+        <path
+          d={ORIGINAL_JEEM_PATH}
+          fill="none"
+          stroke={overlapWawJeem}
+          strokeWidth={ORIGINAL_STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          mask={`url(#waw-mask-${uid})`}
+        />
+      </g>
+    </svg>
+  );
+};
+
+/**
+ * Signup / Login header matching client layout:
+ * Left back circle button, top-centered Qatar Foundation logo, large centered original "جود" logo,
+ * and clean Arabic/English program titles.
  */
 export const AnimatedLightLoginHeader: React.FC<AnimatedLightLoginHeaderProps> = ({
   topSlot,
@@ -1262,39 +1285,23 @@ export const AnimatedLightLoginHeader: React.FC<AnimatedLightLoginHeaderProps> =
         isDark ? 'text-white' : 'text-slate-900'
       }`}
     >
-      {/* Subtle ambient glow */}
-      <motion.div
-        className={`pointer-events-none absolute -top-12 right-4 h-36 w-36 rounded-full blur-2xl ${
-          isDark ? 'bg-[#F57E25]/22' : 'bg-[#F57E25]/16'
-        }`}
-        animate={{ scale: [1, 1.12, 1], opacity: [0.5, 0.8, 0.5] }}
-        transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className={`pointer-events-none absolute -top-8 left-4 h-36 w-36 rounded-full blur-2xl ${
-          isDark ? 'bg-[#60A5FA]/20' : 'bg-[#0B4EA2]/14'
-        }`}
-        animate={{ scale: [1.08, 0.95, 1.08], opacity: [0.45, 0.75, 0.45] }}
-        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-      />
-
       {topSlot}
 
-      {/* Minimal Glass Back Control Only */}
-      <div className="relative z-10 flex items-center px-4 pt-2">
+      {/* Top Navigation Row: Left Back Control + Top-Centered Qatar Foundation Logo */}
+      <div className="relative z-10 flex items-center justify-center px-5 pt-2">
         <button
           type="button"
           onClick={onBack}
-          className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md shadow-xs transition ${
+          className={`absolute top-2 left-5 flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md shadow-xs transition active:scale-95 ${
             isDark
               ? 'border-white/20 bg-white/12 text-white hover:bg-white/20'
-              : 'border-white/85 bg-white/65 text-[#082B6B] hover:bg-white/85'
+              : 'border-white/90 bg-white/90 text-[#0B4EA2] hover:bg-white'
           }`}
           aria-label={isAr ? 'العودة للبداية' : 'Back to Splash'}
         >
           <svg
             viewBox="0 0 24 24"
-            className="h-4.5 w-4.5 rtl:rotate-180"
+            className="h-4 w-4 rtl:rotate-180"
             fill="none"
             stroke="currentColor"
             strokeWidth="2.2"
@@ -1304,65 +1311,43 @@ export const AnimatedLightLoginHeader: React.FC<AnimatedLightLoginHeaderProps> =
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </button>
+
+        <div
+          className={`shrink-0 ${
+            isDark ? 'rounded-xl bg-white/95 px-2.5 py-1 shadow-xs' : ''
+          }`}
+        >
+          <TransparentQfLogo className="h-13 w-auto object-contain" />
+        </div>
       </div>
 
-      {/* Same JOOD Top Logo & Bilingual Wordings as Splash Screen */}
-      <div className="relative z-10 mt-1 flex flex-col items-center px-6 text-center">
+      {/* Centered Original "جود" Logo & Bilingual Program Subtitles */}
+      <div className="relative z-10 mt-4 flex flex-col items-center px-6 text-center">
         <motion.div
-          className="flex flex-col items-center select-none"
+          className="flex w-[156px] flex-col items-center select-none"
           aria-label="JOOD"
           dir="ltr"
           initial={{ opacity: 0, y: 6, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
         >
-          <span className="text-[46px] leading-none font-extrabold tracking-[-0.04em]">
-            <span className={isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}>J</span>
-            <span
-              className={`-ml-1.5 inline-block ${
-                isDark ? 'text-[#F472B6]' : 'text-[#9E1F63] mix-blend-multiply'
-              }`}
-            >
-              O
-            </span>
-            <span
-              className={`-ml-2 inline-block ${
-                isDark ? 'text-[#FB923C]' : 'text-[#F57E25] mix-blend-multiply'
-              }`}
-            >
-              O
-            </span>
-            <span className={`-ml-1 ${isDark ? 'text-[#60A5FA]' : 'text-[#0B4EA2]'}`}>D</span>
-          </span>
+          <OriginalJoodMark isDark={isDark} className="h-auto w-full" />
 
           <p
             dir="rtl"
-            className={`mt-1.5 text-[12.5px] leading-tight font-bold whitespace-nowrap ${
-              isDark ? 'text-slate-200' : 'text-slate-700'
+            className={`font-arabic mt-2.5 w-full text-center text-[11.2px] leading-none font-bold whitespace-nowrap ${
+              isDark ? 'text-slate-100' : 'text-[#1D2025]'
             }`}
           >
-            برنامج جود للامتيازات
+            برنامــــج جــــود للامتيــــــازات
           </p>
           <p
-            className={`mt-0.5 text-[9.5px] font-bold tracking-[0.2em] whitespace-nowrap uppercase ${
-              isDark ? 'text-slate-300' : 'text-slate-600'
+            className={`mt-1 w-full text-center text-[8.8px] leading-none font-semibold tracking-[0.115em] whitespace-nowrap uppercase ${
+              isDark ? 'text-slate-300' : 'text-[#2E3138]'
             }`}
           >
             JOOD PRIVILEGE PROGRAM
           </p>
-
-          <div
-            className={`mt-2 h-[3px] w-28 overflow-hidden rounded-full ${
-              isDark ? 'bg-white/15' : 'bg-slate-200/80'
-            }`}
-          >
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#F57E25] via-[#9E1F63] to-[#0B4EA2]"
-              initial={{ scaleX: 0, originX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 0.85, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            />
-          </div>
         </motion.div>
 
         {title || subtitle ? (
@@ -1422,6 +1407,7 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
 }) => {
   const isDark = theme === 'dark';
   const isAr = language === 'ar';
+  const uid = useId().replace(/:/g, '');
 
   return (
     <div
@@ -1431,55 +1417,25 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onExplore();
       }}
-      className={`group relative mt-3.5 cursor-pointer overflow-hidden rounded-[24px] border p-4 backdrop-blur-xl transition active:scale-[0.99] ${
+      className={`group relative mt-3.5 cursor-pointer overflow-hidden rounded-[22px] border p-4 transition active:scale-[0.99] ${
         isDark
-          ? 'border-white/20 bg-gradient-to-br from-[#0E2452]/75 via-[#13295E]/70 to-[#231942]/75 shadow-[0_14px_32px_rgba(2,8,23,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] hover:border-[#F57E25]/50'
-          : 'border-white/85 bg-gradient-to-br from-white/70 via-[#F7FAFF]/60 to-[#FFF3E3]/70 shadow-[0_14px_32px_rgba(11,78,162,0.1),inset_0_1px_0_rgba(255,255,255,0.95)] hover:border-[#F57E25]/45'
+          ? 'border-white/15 bg-[#0E2452]/90 shadow-[0_12px_28px_rgba(2,8,23,0.45)] hover:border-white/25'
+          : 'border-[#ECECF0] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.055)] hover:border-[#DCE3EE]'
       }`}
     >
-      {/* Subtle diagonal glass sheen sweep */}
-      <motion.div
-        className={`pointer-events-none absolute inset-y-0 -left-24 w-20 -skew-x-18 bg-gradient-to-r from-transparent to-transparent ${
-          isDark ? 'via-white/15' : 'via-white/75'
-        }`}
-        animate={{ left: ['-25%', '130%'] }}
-        transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 3.4, ease: 'easeInOut' }}
-      />
-
-      {/* Light Splash-style dot matrix micro-accent */}
-      <svg
-        viewBox="0 0 70 50"
-        className={`pointer-events-none absolute bottom-1 left-2 h-12 w-16 ${
-          isDark ? 'opacity-20' : 'opacity-30'
-        }`}
-        aria-hidden="true"
-      >
-        {[0, 1, 2].map((r) =>
-          [0, 1, 2, 3].map((c) => (
-            <circle
-              key={`mb-${r}-${c}`}
-              cx={8 + c * 14}
-              cy={8 + r * 14}
-              r={1.5}
-              fill={isDark ? '#60A5FA' : '#0B4EA2'}
-            />
-          ))
-        )}
-      </svg>
-
-      {/* Top Row: Partner Tag + Animated Mall of Qatar Chromatic Bars */}
+      {/* Top Row: Partner Tag + Mall of Qatar Chromatic Bars */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[9.5px] font-bold shadow-2xs ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9.5px] font-bold ${
             isDark
               ? 'border-white/15 bg-white/10 text-white'
-              : 'border-[#F57E25]/25 bg-white/90 text-[#082B6B]'
+              : 'border-[#EAE6E0] bg-white text-[#154894]'
           }`}
         >
           <motion.span
-            className="h-1.5 w-1.5 rounded-full bg-[#F57E25]"
-            animate={{ scale: [1, 1.45, 1], opacity: [0.7, 1, 0.7] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            className="h-2 w-2 rounded-full bg-[#FF7F33]"
+            animate={{ scale: [1, 1.25, 1], opacity: [0.85, 1, 0.85] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
           />
           {isAr ? 'لديك بطاقة جود!' : 'You have a JOOD card!'}
         </span>
@@ -1512,30 +1468,28 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
         </div>
       </div>
 
-      {/* Main Content Split: Editorial Left + Kinetic Shopping & % Visuals Right */}
+      {/* Main Content Split: Editorial Left + Upright Tri-Color Shopping Bags Right */}
       <div className="relative z-10 mt-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex items-baseline gap-2">
             <span
-              className={`bg-gradient-to-r bg-clip-text text-[22px] leading-none font-extrabold tracking-tight text-transparent ${
-                isDark
-                  ? 'from-[#60A5FA] via-[#F472B6] to-[#FB923C]'
-                  : 'from-[#0B4EA2] via-[#9E1F63] to-[#F57E25]'
+              className={`text-[28px] leading-none font-extrabold tracking-tight ${
+                isDark ? 'text-[#F472B6]' : 'text-[#B91272]'
               }`}
             >
               100+
             </span>
             <span
-              className={`text-[13px] font-extrabold tracking-tight ${
-                isDark ? 'text-white' : 'text-[#082B6B]'
+              className={`text-[15px] font-extrabold tracking-tight ${
+                isDark ? 'text-sky-200' : 'text-[#154894]'
               }`}
             >
               {isAr ? 'متجر' : 'Stores'}
             </span>
           </div>
           <p
-            className={`mt-1 text-[10.5px] leading-snug font-medium ${
-              isDark ? 'text-slate-300' : 'text-slate-600'
+            className={`mt-2 max-w-[165px] text-[11.5px] leading-snug font-medium ${
+              isDark ? 'text-slate-300' : 'text-[#5C6678]'
             }`}
           >
             {isAr
@@ -1549,108 +1503,165 @@ export const ModernMallOfQatarBanner: React.FC<ModernMallOfQatarBannerProps> = (
               e.stopPropagation();
               onExplore();
             }}
-            className="mt-2.5 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0B4EA2] via-[#9E1F63] to-[#E66517] px-3.5 py-1 text-[10.5px] font-bold text-white shadow-sm shadow-[#9E1F63]/20 transition hover:brightness-105 active:scale-95"
+            className="mt-3.5 inline-flex min-h-[36px] items-center gap-2 rounded-2xl bg-[#154894] px-4 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#0F3A7A] active:scale-95"
           >
             <span>{isAr ? 'استكشف الخصومات' : 'Explore Discounts'}</span>
-            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" />
           </button>
         </div>
 
-        {/* Right Stage: Floating Stylized Shopping Bags + Animated % Orbs */}
-        <div className="relative flex h-[92px] w-[108px] shrink-0 items-center justify-center">
-          {/* Soft pastel halo */}
-          <div className="absolute h-20 w-20 rounded-full bg-gradient-to-tr from-[#F57E25]/20 via-[#9E1F63]/15 to-[#0B4EA2]/15 blur-md" />
-
-          {/* Floating % Badge Top-Left */}
+        {/* Right Stage: Upright Tri-Color Shopping Bags Cluster with Official جود Badge + % Orbs */}
+        <div className="relative flex h-[108px] w-[114px] shrink-0 items-center justify-center">
+          {/* Floating Orange % Badge Top-Left */}
           <motion.div
-            className="absolute top-0 left-1 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-white bg-[#F57E25] text-[10px] font-extrabold text-white shadow-sm"
-            animate={{ y: [0, -5, 0], rotate: [-8, 6, -8] }}
+            className="absolute top-1 left-0 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-[#FF7F33] text-[10px] font-extrabold text-white shadow-xs"
+            animate={{ y: [0, -3, 0] }}
             transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
           >
             %
           </motion.div>
 
-          {/* Floating % Badge Bottom-Right */}
+          {/* Floating Blue % Badge Bottom-Right */}
           <motion.div
-            className="absolute right-0 bottom-1 z-20 flex h-5 w-5 items-center justify-center rounded-full border border-white bg-[#0B4EA2] text-[9px] font-extrabold text-white shadow-sm"
-            animate={{ y: [0, 4, 0], rotate: [10, -8, 10] }}
+            className="absolute right-0 bottom-2 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-[#154894] text-[10px] font-extrabold text-white shadow-xs"
+            animate={{ y: [0, 2.5, 0] }}
             transition={{ duration: 3.8, delay: 0.5, repeat: Infinity, ease: 'easeInOut' }}
           >
             %
           </motion.div>
 
-          {/* Animated Stylized Tri-Color Shopping Bags Cluster */}
+          {/* Upright Tri-Color Shopping Bags Cluster */}
           <motion.svg
-            viewBox="0 0 96 84"
-            className="relative z-10 h-20 w-24 overflow-visible"
-            animate={{ y: [0, -3.5, 0] }}
-            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            viewBox="0 0 112 96"
+            className="relative z-10 h-[96px] w-[112px] overflow-visible"
+            animate={{ y: [0, -2.5, 0] }}
+            transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
             aria-hidden="true"
           >
-            {/* Back Left Blue Bag */}
-            <g transform="translate(8, 22) rotate(-8 16 24)">
-              <path
-                d="M10 10C10 3 22 3 22 10"
-                fill="none"
-                stroke="#0B4EA2"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-              <rect x="4" y="10" width="24" height="30" rx="5" fill="#0B4EA2" />
-              <rect x="4" y="10" width="24" height="7" rx="3" fill="#1D64C2" opacity="0.55" />
-            </g>
-
-            {/* Back Right Orange Bag */}
-            <g transform="translate(56, 20) rotate(9 16 24)">
-              <path
-                d="M10 10C10 3 22 3 22 10"
-                fill="none"
-                stroke="#F57E25"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-              <rect x="4" y="10" width="24" height="30" rx="5" fill="#F57E25" />
-              <rect x="4" y="10" width="24" height="7" rx="3" fill="#FDBA74" opacity="0.45" />
-            </g>
-
-            {/* Center Front Magenta Premium JOOD Bag */}
-            <g transform="translate(30, 14)">
-              <path
-                d="M11 12C11 3 25 3 25 12"
-                fill="none"
-                stroke="#082B6B"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-              />
-              <rect
-                x="2"
-                y="12"
-                width="32"
-                height="40"
-                rx="6.5"
-                fill="url(#joodBagGrad)"
-                stroke="#FFFFFF"
-                strokeWidth="1.5"
-              />
-              <text
-                x="18"
-                y="36"
-                textAnchor="middle"
-                fill="#FFFFFF"
-                fontSize="8.5"
-                fontWeight="800"
-                letterSpacing="-0.3"
-              >
-                JOOD
-              </text>
-            </g>
-
             <defs>
-              <linearGradient id="joodBagGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#9E1F63" />
-                <stop offset="100%" stopColor="#F57E25" />
-              </linearGradient>
+              <mask id={`moq-dal-mask-${uid}`} maskUnits="userSpaceOnUse" x="-75" y="-35" width="150" height="85">
+                <path
+                  d={ORIGINAL_DAL_PATH}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </mask>
+              <mask id={`moq-waw-mask-${uid}`} maskUnits="userSpaceOnUse" x="-75" y="-35" width="150" height="85">
+                <path
+                  d={ORIGINAL_WAW_LOOP_PATH}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d={ORIGINAL_WAW_TAIL_PATH}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </mask>
             </defs>
+
+            {/* Back Left Solid Cobalt Blue Bag */}
+            <g>
+              <path
+                d="M22 33 C22 19, 41 19, 41 33"
+                fill="none"
+                stroke="#0066CC"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+              />
+              <rect x="13" y="31" width="38" height="47" rx="5.5" fill="#0066CC" />
+            </g>
+
+            {/* Back Right Solid Warm Orange Bag */}
+            <g>
+              <path
+                d="M71 33 C71 19, 90 19, 90 33"
+                fill="none"
+                stroke="#FF7F33"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+              />
+              <rect x="61" y="31" width="38" height="47" rx="5.5" fill="#FF7F33" />
+            </g>
+
+            {/* Center Front Solid Magenta JOOD Bag */}
+            <g>
+              <path
+                d="M44 25 C44 10, 68 10, 68 25"
+                fill="none"
+                stroke="#B12379"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+              <rect x="33" y="23" width="46" height="51" rx="6" fill="#B12379" />
+
+              {/* Crisp White Card Label inside Center Bag */}
+              <rect x="41" y="38.5" width="30" height="20" rx="3.2" fill="#FFFFFF" />
+
+              {/* Official Mini Arabic جود Mark centered inside White Tag */}
+              <g transform="translate(56, 47.4) scale(0.165)">
+                <path
+                  d={ORIGINAL_DAL_PATH}
+                  fill="none"
+                  stroke="#0142A5"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d={ORIGINAL_WAW_LOOP_PATH}
+                  fill="none"
+                  stroke="#B9056F"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d={ORIGINAL_WAW_TAIL_PATH}
+                  fill="none"
+                  stroke="#B9056F"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d={ORIGINAL_JEEM_PATH}
+                  fill="none"
+                  stroke="#FD7112"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx={ORIGINAL_DOT_CX} cy={ORIGINAL_DOT_CY} r={ORIGINAL_DOT_R} fill="#FD7112" />
+                <path
+                  d={ORIGINAL_WAW_LOOP_PATH}
+                  fill="none"
+                  stroke="#8F0367"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  mask={`url(#moq-dal-mask-${uid})`}
+                />
+                <path
+                  d={ORIGINAL_JEEM_PATH}
+                  fill="none"
+                  stroke="#BF0329"
+                  strokeWidth={ORIGINAL_STROKE_WIDTH}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  mask={`url(#moq-waw-mask-${uid})`}
+                />
+              </g>
+            </g>
           </motion.svg>
         </div>
       </div>

@@ -120,7 +120,7 @@ export interface OurOfferCategoryConfig {
   id: string;
   label: string;
   labelAr: string;
-  iconKey: 'near-me' | 'exclusive' | 'limited' | 'recent' | 'saved' | 'custom';
+  iconKey: 'near-me' | 'exclusive' | 'limited' | 'recent' | 'most-visited' | 'saved' | 'custom';
   /** Dynamic icon URL uploaded from Admin Portal (optional; falls back to iconKey). */
   iconUrl?: string;
   accentLight: string;
@@ -135,9 +135,9 @@ export const OUR_OFFERS_CATEGORIES: OurOfferCategoryConfig[] = [
     label: 'Near Me',
     labelAr: 'قريب مني',
     iconKey: 'near-me',
-    accentLight: '#0B4EA2',
+    accentLight: '#154894',
     accentDark: '#60A5FA',
-    badgeBgLight: 'bg-[#EFF5FF]',
+    badgeBgLight: 'bg-white',
     badgeBgDark: 'bg-[#0B4EA2]/25',
   },
   {
@@ -145,9 +145,9 @@ export const OUR_OFFERS_CATEGORIES: OurOfferCategoryConfig[] = [
     label: 'Exclusive',
     labelAr: 'حصري',
     iconKey: 'exclusive',
-    accentLight: '#0B4EA2',
+    accentLight: '#154894',
     accentDark: '#93C5FD',
-    badgeBgLight: 'bg-sky-50',
+    badgeBgLight: 'bg-white',
     badgeBgDark: 'bg-sky-500/20',
   },
   {
@@ -155,29 +155,29 @@ export const OUR_OFFERS_CATEGORIES: OurOfferCategoryConfig[] = [
     label: 'Limited',
     labelAr: 'محدودة',
     iconKey: 'limited',
-    accentLight: '#F57E25',
-    accentDark: '#F57E25',
-    badgeBgLight: 'bg-[#FFF5EE]',
-    badgeBgDark: 'bg-[#F57E25]/22',
+    accentLight: '#154894',
+    accentDark: '#93C5FD',
+    badgeBgLight: 'bg-white',
+    badgeBgDark: 'bg-[#0B4EA2]/25',
   },
   {
     id: 'recent',
     label: 'Recently',
     labelAr: 'حديثاً',
     iconKey: 'recent',
-    accentLight: '#9E1F63',
-    accentDark: '#F472B6',
-    badgeBgLight: 'bg-[#FDF2F8]',
-    badgeBgDark: 'bg-[#9E1F63]/22',
+    accentLight: '#154894',
+    accentDark: '#93C5FD',
+    badgeBgLight: 'bg-white',
+    badgeBgDark: 'bg-[#0B4EA2]/25',
   },
   {
-    id: 'saved',
-    label: 'Saved',
-    labelAr: 'المحفوظة',
-    iconKey: 'saved',
-    accentLight: '#0B4EA2',
+    id: 'most-visited',
+    label: 'Most Visited',
+    labelAr: 'الأكثر زيارة',
+    iconKey: 'most-visited',
+    accentLight: '#154894',
     accentDark: '#60A5FA',
-    badgeBgLight: 'bg-[#EEF4FF]',
+    badgeBgLight: 'bg-white',
     badgeBgDark: 'bg-[#0B4EA2]/25',
   },
 ];
