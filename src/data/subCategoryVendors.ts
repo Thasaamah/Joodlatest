@@ -8,6 +8,7 @@ export interface VendorOfferItem {
   savingsAr: string;
   validity: string;
   validityAr: string;
+  branchIds?: string[];
 }
 
 export interface VendorBranchLocation {
@@ -116,6 +117,7 @@ const CURATED_SUB_SUB_VENDORS: Record<string, SubCategoryVendor[]> = {
           savingsAr: 'وفر 120 ر.ق',
           validity: 'Valid till 30 Jun 2027',
           validityAr: 'ساري حتى 30 يونيو 2027',
+          branchIds: ['dl-waab'],
         },
         {
           id: 'dl-off-3',
@@ -125,6 +127,7 @@ const CURATED_SUB_SUB_VENDORS: Record<string, SubCategoryVendor[]> = {
           savingsAr: 'وفر 95 ر.ق',
           validity: 'Limited offer · 14 days left',
           validityAr: 'عرض محدود · متبقٍ 14 يوماً',
+          branchIds: ['dl-pearl'],
         },
       ],
     },

@@ -1800,6 +1800,19 @@ export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
             <stop offset="0%" stopColor="#EDC29C" />
             <stop offset="100%" stopColor="#ECC19B" />
           </linearGradient>
+          <linearGradient id={`joodBadgeBg-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="65%" stopColor="#F3F6FA" />
+            <stop offset="100%" stopColor="#DCE4EE" />
+          </linearGradient>
+          <linearGradient id={`joodStrapClip-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#E2E8F0" />
+            <stop offset="50%" stopColor="#94A3B8" />
+            <stop offset="100%" stopColor="#475569" />
+          </linearGradient>
+          <clipPath id={`joodBadgeClip-${uid}`}>
+            <rect x="56.2" y="100.4" width="10" height="10.4" rx="1.7" />
+          </clipPath>
         </defs>
 
         {/* Left eye natural blink */}
@@ -1891,6 +1904,150 @@ export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
             strokeLinecap="round"
           />
         </motion.g>
+
+        {/* Refined JOOD Privilege Program lanyard & crisp ID badge */}
+        <g aria-hidden="true">
+          {/* Soft draped shadow behind straps */}
+          <path
+            d="M52.8 84.3 L60.1 98.2 M66.2 83.2 L62.0 98.2"
+            fill="none"
+            stroke="rgba(15, 23, 42, 0.28)"
+            strokeWidth="4.2"
+            strokeLinecap="round"
+          />
+          {/* Left strap base (deep royal blue) */}
+          <path
+            d="M52.8 84.2 L60.1 98.2"
+            fill="none"
+            stroke="#0B4EA2"
+            strokeWidth="3.2"
+            strokeLinecap="butt"
+          />
+          {/* Left strap brand accent stripes (magenta + orange) */}
+          <path
+            d="M54.8 88.0 L56.1 90.5"
+            fill="none"
+            stroke="#9B145C"
+            strokeWidth="3.2"
+          />
+          <path
+            d="M57.2 92.6 L58.3 94.7"
+            fill="none"
+            stroke="#F37021"
+            strokeWidth="3.2"
+          />
+          {/* Right strap base (magenta) */}
+          <path
+            d="M66.2 83.0 L62.0 98.2"
+            fill="none"
+            stroke="#9B145C"
+            strokeWidth="3.2"
+            strokeLinecap="butt"
+          />
+          {/* Right strap brand accent stripes (blue + orange) */}
+          <path
+            d="M65.0 87.3 L64.3 89.9"
+            fill="none"
+            stroke="#0B4EA2"
+            strokeWidth="3.2"
+          />
+          <path
+            d="M63.6 92.4 L63.0 94.6"
+            fill="none"
+            stroke="#F37021"
+            strokeWidth="3.2"
+          />
+
+          {/* Subtle white edge highlight on straps */}
+          <path
+            d="M53.2 84.0 L60.5 98.0 M65.8 83.0 L61.6 98.0"
+            fill="none"
+            stroke="rgba(255,255,255,0.28)"
+            strokeWidth="0.6"
+            strokeLinecap="round"
+          />
+
+          {/* Metallic silver ring & swivel clasp */}
+          <rect
+            x="59.3"
+            y="96.6"
+            width="3.6"
+            height="3.2"
+            rx="1.1"
+            transform="rotate(6 61.1 98.2)"
+            fill={`url(#joodStrapClip-${uid})`}
+            stroke="#334155"
+            strokeWidth="0.35"
+          />
+          <rect
+            x="60.15"
+            y="98.9"
+            width="1.9"
+            height="2.1"
+            rx="0.6"
+            transform="rotate(6 61.1 99.95)"
+            fill={`url(#joodStrapClip-${uid})`}
+            stroke="#334155"
+            strokeWidth="0.3"
+          />
+
+          {/* Crisp JOOD Privilege Program Mini ID Card Badge */}
+          <g transform="rotate(6 61.2 105.6)">
+            {/* Card drop shadow */}
+            <rect
+              x="56.35"
+              y="100.75"
+              width="10"
+              height="10.4"
+              rx="1.7"
+              fill="rgba(15, 23, 42, 0.34)"
+            />
+            {/* Card base + clipped JOOD card artwork */}
+            <g clipPath={`url(#joodBadgeClip-${uid})`}>
+              <rect
+                x="56.2"
+                y="100.4"
+                width="10"
+                height="10.4"
+                fill={`url(#joodBadgeBg-${uid})`}
+              />
+              {/* Royal Blue top-left arc */}
+              <path
+                d="M55.6 100.0 L61.4 100.0 Q57.4 101.6 55.6 105.4 Z"
+                fill="#0B4EA2"
+              />
+              {/* Magenta ribbon curving beside blue arc */}
+              <path
+                d="M61.4 100.0 L62.9 100.0 Q58.3 102.0 56.2 106.5 L55.6 105.4 Q57.4 101.6 61.4 100.0 Z"
+                fill="#9B145C"
+              />
+              {/* Vibrant Orange bottom-right corner arc */}
+              <path
+                d="M66.8 106.4 Q63.2 107.6 62.6 111.4 L66.8 111.4 Z"
+                fill="#F37021"
+              />
+              {/* Tiny QF deep green emblem dot on top right */}
+              <circle cx="64.0" cy="102.6" r="1.05" fill="#004731" />
+              <rect x="62.8" y="103.9" width="2.4" height="0.45" rx="0.22" fill="#004731" />
+              {/* Subtle member ID bars on lower left */}
+              <rect x="57.4" y="107.2" width="4.4" height="0.7" rx="0.35" fill="#082B6B" opacity="0.82" />
+              <rect x="57.4" y="108.5" width="3.0" height="0.55" rx="0.27" fill="#64748B" opacity="0.75" />
+            </g>
+            {/* Slot punch hole at top center of badge */}
+            <rect x="59.95" y="101.15" width="2.5" height="0.8" rx="0.4" fill="#94A3B8" opacity="0.75" />
+            {/* Crisp silver card border */}
+            <rect
+              x="56.2"
+              y="100.4"
+              width="10"
+              height="10.4"
+              rx="1.7"
+              fill="none"
+              stroke="rgba(255,255,255,0.92)"
+              strokeWidth="0.5"
+            />
+          </g>
+        </g>
 
         {/* Subtle mood-aware sparkles */}
         {showSparkles ? (

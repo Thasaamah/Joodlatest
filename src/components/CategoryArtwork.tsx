@@ -217,40 +217,34 @@ export const CategoryLineIconBox: React.FC<{
   isDark?: boolean;
   size?: 'grid' | 'rail';
 }> = ({ id, active, isDark = false, size = 'grid' }) => {
-  const gradId = `cat-grad-${id.replace(/\s+/g, '-')}-${size}`;
-  const boxClass =
-    size === 'rail'
-      ? 'h-[38px] w-[38px] rounded-[12px]'
-      : 'h-[44px] w-[44px] rounded-[14px]';
-  const iconClass = size === 'rail' ? 'h-[20px] w-[20px]' : 'h-[22px] w-[22px]';
+  const reactId = React.useId().replace(/:/g, '');
+  const gradId = `cat-grad-${reactId}`;
+  const iconClass = size === 'rail' ? 'h-[30px] w-[30px]' : 'h-[44px] w-[44px]';
+  const strokeWidth = active ? 2.05 : isDark ? 2.0 : 1.85;
 
   return (
-    <span
-      className={`flex shrink-0 items-center justify-center transition-all ${boxClass} ${
-        active ? 'bg-[#154894] shadow-[0_6px_14px_rgba(21,72,148,0.3)]' : ''
-      }`}
-      style={
-        active
-          ? undefined
-          : {
-              backgroundColor: isDark
-                ? CATEGORY_PASTEL_BG_DARK[id] ?? 'rgba(255,255,255,0.1)'
-                : CATEGORY_PASTEL_BG[id] ?? '#EEF4FC',
-            }
-      }
-      aria-hidden="true"
-    >
+    <span className="flex shrink-0 items-center justify-center transition-transform duration-200" aria-hidden="true">
       <svg viewBox="0 0 24 24" className={iconClass} fill="none">
         {!active ? (
           <defs>
             <linearGradient id={gradId} x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#0B4EA2" />
-              <stop offset="52%" stopColor="#B91272" />
-              <stop offset="100%" stopColor="#F57E25" />
+              {isDark ? (
+                <>
+                  <stop offset="0%" stopColor="#7DD3FC" />
+                  <stop offset="52%" stopColor="#F472B6" />
+                  <stop offset="100%" stopColor="#FDBA74" />
+                </>
+              ) : (
+                <>
+                  <stop offset="0%" stopColor="#0B4EA2" />
+                  <stop offset="52%" stopColor="#B91272" />
+                  <stop offset="100%" stopColor="#F57E25" />
+                </>
+              )}
             </linearGradient>
           </defs>
         ) : null}
-        {renderIconPaths(id, active ? '#FFFFFF' : `url(#${gradId})`, active ? 1.95 : 1.85)}
+        {renderIconPaths(id, active ? '#FFFFFF' : `url(#${gradId})`, strokeWidth)}
       </svg>
     </span>
   );
