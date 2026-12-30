@@ -206,6 +206,60 @@ const renderIconPaths = (id: string, stroke: string, strokeWidth = 1.9) => {
           <circle cx="16.3" cy="16.1" r="3" stroke={stroke} strokeWidth={strokeWidth * 0.95} />
         </>
       );
+    case 'family-all':
+      return (
+        <>
+          <circle cx="9.2" cy="8.2" r="2.8" stroke={stroke} strokeWidth={strokeWidth} />
+          <path
+            d="M3.8 18.8c0-2.9 2.4-5.2 5.4-5.2s5.4 2.3 5.4 5.2"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+          />
+          <circle cx="16.4" cy="9.2" r="2.2" stroke={stroke} strokeWidth={strokeWidth * 0.92} />
+          <path
+            d="M15.8 13.9c2.5.3 4.4 2.3 4.4 4.9"
+            stroke={stroke}
+            strokeWidth={strokeWidth * 0.92}
+            strokeLinecap="round"
+          />
+        </>
+      );
+    case 'family-spouse':
+      return (
+        <path
+          d="M12 19.6S4.2 15 4.2 9.4C4.2 6.8 6.2 4.8 8.7 4.8c1.5 0 2.6.8 3.3 1.9.7-1.1 1.8-1.9 3.3-1.9 2.5 0 4.5 2 4.5 4.6 0 5.6-7.8 10.2-7.8 10.2Z"
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          strokeLinejoin="round"
+        />
+      );
+    case 'family-kids':
+      return (
+        <path
+          d="m12 4.5 2.25 4.56 5.03.73-3.64 3.55.86 5.01L12 16l-4.5 2.35.86-5.01-3.64-3.55 5.03-.73L12 4.5Z"
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          strokeLinejoin="round"
+        />
+      );
+    case 'family-parents':
+      return (
+        <>
+          <path
+            d="M4.2 11.2 12 4.5l7.8 6.7V18.8a1.2 1.2 0 0 1-1.2 1.2H5.4a1.2 1.2 0 0 1-1.2-1.2v-7.6Z"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeLinejoin="round"
+          />
+          <path
+            d="M9.5 20v-5.6a1.1 1.1 0 0 1 1.1-1.1h2.8a1.1 1.1 0 0 1 1.1 1.1V20"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeLinejoin="round"
+          />
+        </>
+      );
     default:
       return <circle cx="12" cy="12" r="7" stroke={stroke} strokeWidth={strokeWidth} />;
   }

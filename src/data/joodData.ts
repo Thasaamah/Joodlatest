@@ -7,7 +7,8 @@ export type ScreenId =
   | 'offers'
   | 'favorites'
   | 'alerts'
-  | 'profile';
+  | 'profile'
+  | 'family';
 
 export interface OfferBranch {
   id: string;

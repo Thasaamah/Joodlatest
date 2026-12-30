@@ -143,11 +143,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <div
               className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border ${
                 isDark
-                  ? 'border-[#38BDF8]/25 bg-[#0B4EA2]/25'
+                  ? 'border-sky-400/35 bg-sky-500/20'
                   : 'border-[#0B4EA2]/15 bg-[#EFF5FF]'
               }`}
             >
-              <Download className="h-4 w-4 text-[#0B4EA2]" />
+              <Download className={`h-4 w-4 ${isDark ? 'text-sky-300' : 'text-[#0B4EA2]'}`} />
             </div>
             <div className="min-w-0">
               <p className={`text-[12px] font-bold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>

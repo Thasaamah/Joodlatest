@@ -9,7 +9,7 @@ export default function App() {
   const [selectedOfferId, setSelectedOfferId] = useState<string>('caribou-coffee');
 
   return (
-    <main className="flex min-h-[100dvh] w-full items-center justify-center bg-gradient-to-br from-[#DCEAFF] via-[#F9E8F3] to-[#FFEAD8] sm:p-4">
+    <main className="fixed inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-[#EBF3FF] sm:static sm:min-h-[100dvh] sm:overflow-visible sm:bg-gradient-to-br sm:from-[#DCEAFF] sm:via-[#F9E8F3] sm:to-[#FFEAD8] sm:p-4">
       <MobileAppPrototype
         currentScreen={currentScreen}
         onNavigate={setCurrentScreen}

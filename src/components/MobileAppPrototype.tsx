@@ -116,10 +116,12 @@ import {
   Store,
   Sun,
   Tag,
+  Trash2,
   TrendingUp,
   Trophy,
   Truck,
   User,
+  UserPlus,
   Users,
   Utensils,
   Wallet,
@@ -225,6 +227,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const livePopupIndexRef = useRef(0);
   const autoPoppedOnAlertsRef = useRef(false);
   const livePopupTimerRef = useRef<number | null>(null);
+  const [profileCardDesignIdx, setProfileCardDesignIdx] = useState<0 | 1 | 2>(0);
+  const profileCardScrollRef = useRef<HTMLDivElement | null>(null);
   const homeVendorsScrollRef = useRef<HTMLDivElement | null>(null);
   const homeVendorsDragRef = useRef({
     active: false,
@@ -259,7 +263,92 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const [showAiFinder, setShowAiFinder] = useState(false);
   const [offerReturnScreen, setOfferReturnScreen] = useState<ScreenId>('home');
   const [offerOpenedFromAiJood, setOfferOpenedFromAiJood] = useState(false);
-  const [showFamilySheet, setShowFamilySheet] = useState(false);
+  type FamilyRelationship = 'Wife' | 'Husband' | 'Daughter' | 'Son' | 'Father' | 'Mother' | 'Sibling';
+  type FamilyGroupFilter = 'all' | 'spouse' | 'kids' | 'parents';
+  interface FamilyMemberItem {
+    id: string;
+    fullName: string;
+    relationship: FamilyRelationship;
+    memberId: string;
+    phone: string;
+    email: string;
+    joinedDate: string;
+    status: 'Active' | 'Paused';
+  }
+  const DEFAULT_FAMILY_MEMBERS: FamilyMemberItem[] = [
+    {
+      id: 'fam-amina',
+      fullName: 'Amina Khalid',
+      relationship: 'Wife',
+      memberId: 'JD-204817-F1',
+      phone: '+974 5518 4209',
+      email: 'amina.khalid@mail.com',
+      joinedDate: 'Mar 2024',
+      status: 'Active',
+    },
+    {
+      id: 'fam-sara',
+      fullName: 'Sara Khalid',
+      relationship: 'Daughter',
+      memberId: 'JD-204817-F2',
+      phone: '+974 5527 6340',
+      email: 'sara.khalid@mail.com',
+      joinedDate: 'Mar 2024',
+      status: 'Active',
+    },
+    {
+      id: 'fam-omar',
+      fullName: 'Omar Khalid',
+      relationship: 'Son',
+      memberId: 'JD-204817-F3',
+      phone: '+974 5541 9085',
+      email: 'omar.khalid@mail.com',
+      joinedDate: 'Jun 2024',
+      status: 'Active',
+    },
+    {
+      id: 'fam-youssef',
+      fullName: 'Youssef Nasser',
+      relationship: 'Father',
+      memberId: 'JD-204817-F4',
+      phone: '+974 5562 1173',
+      email: 'youssef.nasser@mail.com',
+      joinedDate: 'Mar 2024',
+      status: 'Active',
+    },
+    {
+      id: 'fam-nadia',
+      fullName: 'Nadia Salem',
+      relationship: 'Mother',
+      memberId: 'JD-204817-F5',
+      phone: '+974 5579 3412',
+      email: 'nadia.salem@mail.com',
+      joinedDate: 'Mar 2024',
+      status: 'Active',
+    },
+  ];
+  const [familyMembers, setFamilyMembers] = useState<FamilyMemberItem[]>(() => {
+    try {
+      const saved = window.localStorage.getItem('jood_family_members_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved) as FamilyMemberItem[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore storage access restrictions
+    }
+    return DEFAULT_FAMILY_MEMBERS;
+  });
+  const [familyGroupFilter, setFamilyGroupFilter] = useState<FamilyGroupFilter>('all');
+  const [expandedFamilyId, setExpandedFamilyId] = useState<string | null>(null);
+  const [confirmRemoveFamilyId, setConfirmRemoveFamilyId] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('jood_family_members_v2', JSON.stringify(familyMembers));
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [familyMembers]);
   const [showGamesSheet, setShowGamesSheet] = useState(false);
   const [bonusWon, setBonusWon] = useState<string | null>(null);
   const [appLanguage, setAppLanguage] = useState<'en' | 'ar'>('en');
@@ -407,9 +496,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   useEffect(() => {
     if (!isPrimeMember) {
       setShowSupportSheet(false);
-      setShowFamilySheet(false);
+      if (currentScreen === 'family') {
+        onNavigate('profile');
+      }
     }
-  }, [isPrimeMember]);
+  }, [isPrimeMember, currentScreen, onNavigate]);
 
   const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
   const isAndroidPhone = /Android/i.test(userAgent);
@@ -432,6 +523,18 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
   const screenMeshClass = isDark
     ? 'bg-gradient-to-br from-[#051029] via-[#0B1E47] to-[#1A1138] text-white'
     : 'bg-gradient-to-br from-[#EBF3FF] via-[#FCF0F8] to-[#FFF2E5] text-slate-900';
+
+  useEffect(() => {
+    const bgHex = isDark ? '#051029' : '#EBF3FF';
+    document.documentElement.style.backgroundColor = bgHex;
+    document.body.style.backgroundColor = bgHex;
+    const themeMeta =
+      document.getElementById('app-theme-color') ||
+      document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', bgHex);
+    }
+  }, [isDark]);
 
   const glassCardClass = isDark
     ? 'border-white/18 bg-white/[0.08] backdrop-blur-xl shadow-[0_14px_32px_-8px_rgba(2,6,23,0.55),inset_0_1px_0_rgba(255,255,255,0.18)]'
@@ -1442,6 +1545,90 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     );
   };
 
+  /**
+   * Profile-only card design variants for side-by-side comparison.
+   * Design 1 keeps the existing renderDigitalIdCard() untouched.
+   * Design 2 matches attachment 1 (clean sweeping layered ribbon + gold edge line + white ID pill).
+   * Design 3 matches attachment 2 (luminous flowing aurora silk waves + frosted glass ID pill).
+   */
+  const renderProfileCardVariant = (variant: 2 | 3) => {
+    const isAurora = variant === 3;
+    const handleCopyId = (e: React.MouseEvent<HTMLButtonElement>) => {
+      e.stopPropagation();
+      navigator.clipboard?.writeText(activeProfile.memberId);
+      showToast(
+        isAr
+          ? `تم نسخ المعرّف: ${activeProfile.memberId}`
+          : `Copied ID: ${activeProfile.memberId}`
+      );
+    };
+
+    return (
+      <div
+        dir="ltr"
+        role="button"
+        tabIndex={0}
+        onClick={() => onNavigate('digital-card')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') onNavigate('digital-card');
+        }}
+        className={`@container relative w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/90 select-none transition active:scale-[0.99] ${
+          isAurora
+            ? 'aspect-[692/338] bg-[#F4F5FB] shadow-[0_14px_30px_rgba(37,56,120,0.16)]'
+            : 'aspect-[695/338] bg-[#FFFFFF] shadow-[0_14px_30px_rgba(15,23,42,0.12)]'
+        }`}
+      >
+        {/* Pixel-exact approved card artwork (Design 2 & Design 3 preserved verbatim) */}
+        <img
+          src={
+            isAurora
+              ? '/assets/jood-card-design-3-bg.png'
+              : '/assets/jood-card-design-2-bg.png'
+          }
+          alt={isAr ? 'بطاقة عضوية جود' : 'JOOD Privilege Program Membership Card'}
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
+
+        {/* Member Details Stack */}
+        <div
+          className={`pointer-events-none absolute right-[36%] left-[4.2%] ${
+            isAurora ? 'top-[45.0%]' : 'top-[43.8%]'
+          }`}
+        >
+          <p className="truncate text-[5.5cqw] leading-[1.08] font-extrabold tracking-[-0.02em] text-[#082B6B]">
+            {activeProfile.fullName}
+          </p>
+          {activeProfile.designation ? (
+            <p className="mt-[1.15cqw] truncate text-[3.0cqw] leading-[1.2] font-semibold text-[#1E3A5F]">
+              {activeProfile.designation}
+            </p>
+          ) : null}
+          {activeProfile.department ? (
+            <p className="mt-[0.55cqw] truncate text-[2.6cqw] leading-[1.2] font-medium text-[#526581]">
+              {activeProfile.department}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Member ID Pill Badge with tap-to-copy (same dynamic sizing & placement as Design 2) */}
+        <button
+          type="button"
+          onClick={handleCopyId}
+          aria-label={isAr ? 'نسخ رقم العضوية' : 'Copy Member ID'}
+          className={`absolute bottom-[7.5%] left-[4.2%] inline-flex items-center gap-[1.8cqw] rounded-full px-[3.3cqw] py-[1.65cqw] text-[3.15cqw] leading-none font-bold tracking-[0.01em] text-[#0F1E3D] tabular-nums whitespace-nowrap transition active:scale-[0.96] ${
+            isAurora
+              ? 'border border-white/85 bg-white/55 shadow-[0_2px_10px_rgba(15,23,42,0.06)] backdrop-blur-md hover:bg-white/75'
+              : 'border border-slate-200/60 bg-[#FAFBFD] shadow-[0_2px_8px_rgba(15,23,42,0.04)] hover:bg-white'
+          }`}
+        >
+          <span>ID - {activeProfile.memberId}</span>
+          <Copy className="h-[3.1cqw] w-[3.1cqw] shrink-0 text-[#475569]" strokeWidth={2.2} />
+        </button>
+      </div>
+    );
+  };
+
   const isDarkStatus =
     isDark ||
     currentScreen === 'offer-details' ||
@@ -1540,7 +1727,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           </button>
 
           {rightItems.map((item) => {
-            const active = currentScreen === item.id;
+            const active =
+              currentScreen === item.id ||
+              (item.id === 'profile' && currentScreen === 'family');
             return (
               <button
                 key={item.id}
@@ -8136,9 +8325,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       if (alert.offerId) {
         handleOpenOffer(alert.offerId);
       } else if (alert.category === 'family') {
-        onNavigate('profile');
         if (isPrimeMember) {
-          setShowFamilySheet(true);
+          setConfirmRemoveFamilyId(null);
+          setExpandedFamilyId(null);
+          setFamilyGroupFilter('all');
+          onNavigate('family');
+        } else {
+          onNavigate('profile');
         }
       } else {
         onNavigate('digital-card');
@@ -8464,12 +8657,19 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
             {
               id: 'family',
               label: isAr ? 'عائلة جود' : 'Family',
-              subtitle: isAr ? 'مشاركة المزايا حتى 15 فرداً' : 'Share privileges · Up to 15 members',
-              icon: <Users className="h-4 w-4 text-[#9E1F63]" />,
+              subtitle: isAr
+                ? 'إدارة أفراد العائلة والدعوات'
+                : 'Manage family members & invites',
+              icon: <Users className={`h-4 w-4 ${isDark ? 'text-pink-300' : 'text-[#9E1F63]'}`} />,
               iconBg: isDark
-                ? 'bg-[#9E1F63]/25 border-[#F472B6]/25'
+                ? 'bg-pink-500/20 border-pink-400/35'
                 : 'bg-[#FDF2F8] border-[#9E1F63]/15',
-              onClick: () => setShowFamilySheet(true),
+              onClick: () => {
+                setConfirmRemoveFamilyId(null);
+                setExpandedFamilyId(null);
+                setFamilyGroupFilter('all');
+                onNavigate('family');
+              },
             },
           ]
         : []),
@@ -8483,9 +8683,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           : isAr
             ? 'سحب جود الأسبوعي للمزايا'
             : 'Weekly JOOD Privilege Spin',
-        icon: <Gamepad2 className="h-4 w-4 text-[#F57E25]" />,
+        icon: <Gamepad2 className={`h-4 w-4 ${isDark ? 'text-orange-300' : 'text-[#F57E25]'}`} />,
         iconBg: isDark
-          ? 'bg-[#F57E25]/20 border-[#F57E25]/30'
+          ? 'bg-orange-500/20 border-orange-400/35'
           : 'bg-[#FFF5EE] border-[#F57E25]/20',
         badge: bonusWon ? (isAr ? 'تمت المطالبة' : 'Claimed') : isAr ? 'العب' : 'Play',
         badgeStyle: bonusWon
@@ -8517,9 +8717,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
               subtitle: isAr
                 ? `بريد ${SUPPORT_EMAIL} · اتصال ${SUPPORT_PHONE_DISPLAY}`
                 : `Email ${SUPPORT_EMAIL} · Call ${SUPPORT_PHONE_DISPLAY}`,
-              icon: <Headphones className="h-4 w-4 text-[#0B4EA2]" />,
+              icon: <Headphones className={`h-4 w-4 ${isDark ? 'text-sky-300' : 'text-[#0B4EA2]'}`} />,
               iconBg: isDark
-                ? 'bg-[#0B4EA2]/25 border-[#38BDF8]/25'
+                ? 'bg-sky-500/20 border-sky-400/35'
                 : 'bg-[#EFF5FF] border-[#0B4EA2]/15',
               onClick: () => {
                 setSupportOfferId('');
@@ -8539,9 +8739,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         subtitle: isAr
           ? 'اقترح علامة تجارية أو متجراً لإضافته لبرنامج جود'
           : 'Suggest a brand or merchant to join JOOD',
-        icon: <Store className="h-4 w-4 text-[#9E1F63]" />,
+        icon: <Store className={`h-4 w-4 ${isDark ? 'text-pink-300' : 'text-[#9E1F63]'}`} />,
         iconBg: isDark
-          ? 'bg-[#9E1F63]/25 border-[#F472B6]/25'
+          ? 'bg-pink-500/20 border-pink-400/35'
           : 'bg-[#FDF2F8] border-[#9E1F63]/15',
         onClick: () => {
           setVendorReqSubmitted(null);
@@ -8554,13 +8754,13 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         subtitle: isAr
           ? 'صوّت للعروض والفئات القادمة في جود'
           : 'Vote on upcoming QF member privileges',
-        icon: <BarChart3 className="h-4 w-4 text-[#0B4EA2]" />,
+        icon: <BarChart3 className={`h-4 w-4 ${isDark ? 'text-sky-300' : 'text-[#0B4EA2]'}`} />,
         iconBg: isDark
-          ? 'bg-[#0B4EA2]/25 border-[#38BDF8]/25'
+          ? 'bg-sky-500/20 border-sky-400/35'
           : 'bg-[#EFF5FF] border-[#0B4EA2]/15',
         badge: isAr ? '3 استطلاعات' : '3 Live',
         badgeStyle: isDark
-          ? 'bg-[#0B4EA2]/35 text-[#93C5FD]'
+          ? 'bg-sky-500/25 text-sky-200'
           : 'bg-[#EFF5FF] text-[#0B4EA2]',
         onClick: () => setShowOfferPollsSheet(true),
       },
@@ -8571,9 +8771,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         subtitle: isAr
           ? 'نظرة عامة ومشتريات مؤسسة قطر'
           : 'Program overview & Qatar Foundation Procurement',
-        icon: <Info className="h-4 w-4 text-[#0E4D3A]" />,
+        icon: <Info className={`h-4 w-4 ${isDark ? 'text-emerald-300' : 'text-[#0E4D3A]'}`} />,
         iconBg: isDark
-          ? 'bg-emerald-900/40 border-emerald-500/25'
+          ? 'bg-emerald-500/20 border-emerald-400/35'
           : 'bg-[#ECFDF5] border-[#0E4D3A]/15',
         onClick: () => setProfileDocSheet('about'),
       },
@@ -8583,9 +8783,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         subtitle: isAr
           ? 'كيف نحمي بيانات عضويتك في مؤسسة قطر'
           : 'How your QF member data is protected',
-        icon: <ShieldCheck className="h-4 w-4 text-[#9E1F63]" />,
+        icon: <ShieldCheck className={`h-4 w-4 ${isDark ? 'text-pink-300' : 'text-[#9E1F63]'}`} />,
         iconBg: isDark
-          ? 'bg-[#9E1F63]/25 border-[#F472B6]/25'
+          ? 'bg-pink-500/20 border-pink-400/35'
           : 'bg-[#FDF2F8] border-[#9E1F63]/15',
         onClick: () => setProfileDocSheet('privacy'),
       },
@@ -8595,9 +8795,9 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         subtitle: isAr
           ? 'إرشادات العضوية واسترداد العروض'
           : 'Membership guidelines & merchant redemption',
-        icon: <FileText className="h-4 w-4 text-[#F57E25]" />,
+        icon: <FileText className={`h-4 w-4 ${isDark ? 'text-orange-300' : 'text-[#F57E25]'}`} />,
         iconBg: isDark
-          ? 'bg-[#F57E25]/20 border-[#F57E25]/30'
+          ? 'bg-orange-500/20 border-orange-400/35'
           : 'bg-[#FFF5EE] border-[#F57E25]/20',
         onClick: () => setProfileDocSheet('terms'),
       },
@@ -8675,9 +8875,77 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         </div>
 
         <div className="no-scrollbar relative z-10 flex-1 space-y-4 overflow-x-clip overflow-y-auto px-4 pt-2 pb-5">
-          {/* 1. Top Executive Digital ID Card + Single Device-Aware Add to Wallet Action */}
+          {/* 1. Top Executive Digital ID Card Carousel (Profile Only: Design 1 / Design 2 / Design 3) */}
           <div className="space-y-2.5">
-            {renderDigitalIdCard({ interactive: true })}
+            <div className="space-y-2">
+              <div
+                ref={profileCardScrollRef}
+                dir="ltr"
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  const step = el.clientWidth + 12;
+                  if (step > 12) {
+                    const nextIdx = Math.max(
+                      0,
+                      Math.min(2, Math.round(el.scrollLeft / step))
+                    ) as 0 | 1 | 2;
+                    if (nextIdx !== profileCardDesignIdx) {
+                      setProfileCardDesignIdx(nextIdx);
+                    }
+                  }
+                }}
+                className="no-scrollbar flex w-full snap-x snap-mandatory items-center gap-3 overflow-x-auto scroll-smooth pb-3 -mb-1"
+              >
+                <div className="w-full shrink-0 snap-center">
+                  {renderDigitalIdCard({ interactive: true })}
+                </div>
+                <div className="w-full shrink-0 snap-center">
+                  {renderProfileCardVariant(2)}
+                </div>
+                <div className="w-full shrink-0 snap-center">
+                  {renderProfileCardVariant(3)}
+                </div>
+              </div>
+
+              {/* Minimal Design Switcher Dots (Swipe or Tap to Compare) */}
+              <div className="flex items-center justify-center gap-2">
+                {([0, 1, 2] as const).map((idx) => {
+                  const isActive = profileCardDesignIdx === idx;
+                  return (
+                    <button
+                      key={`card-design-dot-${idx}`}
+                      type="button"
+                      onClick={() => {
+                        setProfileCardDesignIdx(idx);
+                        const el = profileCardScrollRef.current;
+                        if (el) {
+                          el.scrollTo({
+                            left: idx * (el.clientWidth + 12),
+                            behavior: 'smooth',
+                          });
+                        }
+                      }}
+                      aria-label={
+                        isAr ? `تصميم البطاقة ${idx + 1}` : `Card design ${idx + 1}`
+                      }
+                      className={`inline-flex items-center gap-1 rounded-full transition-all ${
+                        isActive
+                          ? 'bg-[#154894] px-2.5 py-1 text-[9.5px] font-bold text-white shadow-xs'
+                          : isDark
+                            ? 'h-2 w-2 bg-white/30 hover:bg-white/55'
+                            : 'h-2 w-2 bg-slate-300 hover:bg-slate-400'
+                      }`}
+                    >
+                      {isActive ? (
+                        <span>
+                          {isAr ? `تصميم ${idx + 1}` : `Design ${idx + 1}`}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <button
               type="button"
@@ -8746,11 +9014,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   <div
                     className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border ${
                       isDark
-                        ? 'border-[#38BDF8]/25 bg-[#0B4EA2]/25'
+                        ? 'border-sky-400/35 bg-sky-500/20'
                         : 'border-[#0B4EA2]/15 bg-[#EFF5FF]'
                     }`}
                   >
-                    <Globe className="h-4 w-4 text-[#0B4EA2]" />
+                    <Globe className={`h-4 w-4 ${isDark ? 'text-sky-300' : 'text-[#0B4EA2]'}`} />
                   </div>
                   <div className="min-w-0">
                     <p
@@ -8813,11 +9081,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   <div
                     className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border ${
                       isDark
-                        ? 'border-[#F57E25]/30 bg-[#F57E25]/20'
+                        ? 'border-orange-400/35 bg-orange-500/20'
                         : 'border-[#F57E25]/20 bg-[#FFF5EE]'
                     }`}
                   >
-                    <Palette className="h-4 w-4 text-[#F57E25]" />
+                    <Palette className={`h-4 w-4 ${isDark ? 'text-orange-300' : 'text-[#F57E25]'}`} />
                   </div>
                   <div className="min-w-0">
                     <p
@@ -8855,7 +9123,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                           : 'text-slate-600'
                     }`}
                   >
-                    <Sun className="h-3 w-3 text-[#F57E25]" />
+                    <Sun className={`h-3 w-3 ${isDark ? 'text-amber-300' : 'text-[#F57E25]'}`} />
                     <span>{isAr ? 'فاتح' : 'Light'}</span>
                   </button>
                   <button
@@ -8882,11 +9150,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   <div
                     className={`flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border ${
                       isDark
-                        ? 'border-[#F472B6]/25 bg-[#9E1F63]/25'
+                        ? 'border-pink-400/35 bg-pink-500/20'
                         : 'border-[#9E1F63]/15 bg-[#FDF2F8]'
                     }`}
                   >
-                    <Mail className="h-4 w-4 text-[#9E1F63]" />
+                    <Mail className={`h-4 w-4 ${isDark ? 'text-pink-300' : 'text-[#9E1F63]'}`} />
                   </div>
                   <div className="min-w-0">
                     <p
@@ -9209,12 +9477,720 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
     );
   };
 
+  const renderFamily = () => {
+    const relationLabelAr: Record<FamilyRelationship, string> = {
+      Wife: 'زوجة',
+      Husband: 'زوج',
+      Daughter: 'ابنة',
+      Son: 'ابن',
+      Father: 'الأب',
+      Mother: 'الأم',
+      Sibling: 'أخ / أخت',
+    };
+
+    const getGroupForRelation = (rel: FamilyRelationship): Exclude<FamilyGroupFilter, 'all'> => {
+      if (rel === 'Wife' || rel === 'Husband') return 'spouse';
+      if (rel === 'Daughter' || rel === 'Son') return 'kids';
+      return 'parents';
+    };
+
+    const getRelationStyle = (rel: FamilyRelationship) => {
+      switch (rel) {
+        case 'Wife':
+        case 'Husband':
+          return isDark
+            ? {
+                avatar: 'bg-pink-500/25 text-pink-200 ring-pink-400/35',
+                pill: 'bg-pink-500/20 text-pink-200 border-pink-400/30',
+              }
+            : {
+                avatar: 'bg-[#FDF2F8] text-[#9E1F63] ring-[#9E1F63]/20',
+                pill: 'bg-[#FDF2F8] text-[#9E1F63] border-[#9E1F63]/15',
+              };
+        case 'Daughter':
+          return isDark
+            ? {
+                avatar: 'bg-violet-500/25 text-violet-200 ring-violet-400/35',
+                pill: 'bg-violet-500/20 text-violet-200 border-violet-400/30',
+              }
+            : {
+                avatar: 'bg-violet-50 text-violet-700 ring-violet-200',
+                pill: 'bg-violet-50 text-violet-700 border-violet-200',
+              };
+        case 'Son':
+          return isDark
+            ? {
+                avatar: 'bg-sky-500/25 text-sky-200 ring-sky-400/35',
+                pill: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
+              }
+            : {
+                avatar: 'bg-[#EEF5FF] text-[#154894] ring-[#154894]/18',
+                pill: 'bg-[#EEF5FF] text-[#154894] border-[#154894]/15',
+              };
+        case 'Father':
+          return isDark
+            ? {
+                avatar: 'bg-emerald-500/25 text-emerald-200 ring-emerald-400/35',
+                pill: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
+              }
+            : {
+                avatar: 'bg-[#ECFDF5] text-[#0E4D3A] ring-[#0E4D3A]/20',
+                pill: 'bg-[#ECFDF5] text-[#0E4D3A] border-[#0E4D3A]/15',
+              };
+        case 'Mother':
+          return isDark
+            ? {
+                avatar: 'bg-amber-500/25 text-amber-200 ring-amber-400/35',
+                pill: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
+              }
+            : {
+                avatar: 'bg-[#FFF5EE] text-[#C25A0E] ring-[#F57E25]/25',
+                pill: 'bg-[#FFF5EE] text-[#C25A0E] border-[#F57E25]/20',
+              };
+        default:
+          return isDark
+            ? {
+                avatar: 'bg-slate-600/40 text-slate-100 ring-white/20',
+                pill: 'bg-white/10 text-slate-200 border-white/15',
+              }
+            : {
+                avatar: 'bg-slate-100 text-slate-700 ring-slate-200',
+                pill: 'bg-slate-100 text-slate-700 border-slate-200',
+              };
+      }
+    };
+
+    const getInitials = (fullName: string) => {
+      const parts = fullName.trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'FM';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    };
+
+    const familyNavItems: {
+      id: FamilyGroupFilter;
+      iconId: string;
+      label: string;
+      subtitle: string;
+    }[] = [
+      {
+        id: 'all',
+        iconId: 'family-all',
+        label: isAr ? 'الكل' : 'All',
+        subtitle: isAr
+          ? 'مزايا مشتركة لجميع أفراد عائلتك'
+          : 'Shared privileges for your family',
+      },
+      {
+        id: 'spouse',
+        iconId: 'family-spouse',
+        label: isAr ? 'الزوج/ة' : 'Spouse',
+        subtitle: isAr
+          ? 'مزايا جود للزوج أو الزوجة'
+          : 'JOOD access for your spouse',
+      },
+      {
+        id: 'kids',
+        iconId: 'family-kids',
+        label: isAr ? 'الأبناء' : 'Kids',
+        subtitle: isAr
+          ? 'مزايا جود للأبناء والبنات'
+          : 'JOOD access for daughters & sons',
+      },
+      {
+        id: 'parents',
+        iconId: 'family-parents',
+        label: isAr ? 'الوالدان' : 'Parents',
+        subtitle: isAr
+          ? 'مزايا جود للوالدين والأقارب'
+          : 'JOOD access for parents & kin',
+      },
+    ];
+
+    const groupCounts: Record<FamilyGroupFilter, number> = {
+      all: familyMembers.length,
+      spouse: familyMembers.filter((m) => getGroupForRelation(m.relationship) === 'spouse').length,
+      kids: familyMembers.filter((m) => getGroupForRelation(m.relationship) === 'kids').length,
+      parents: familyMembers.filter((m) => getGroupForRelation(m.relationship) === 'parents').length,
+    };
+
+    const visibleMembers =
+      familyGroupFilter === 'all'
+        ? familyMembers
+        : familyMembers.filter((m) => getGroupForRelation(m.relationship) === familyGroupFilter);
+
+    const activeNav = familyNavItems.find((item) => item.id === familyGroupFilter) ?? familyNavItems[0];
+
+    const handleInviteFamily = () => {
+      const inviteUrl = `https://jood.qf.org.qa/family-invite/${activeProfile.memberId}`;
+      navigator.clipboard?.writeText(inviteUrl).catch(() => {});
+      showToast(isAr ? 'تم نسخ رابط دعوة العائلة' : 'Family invite link copied');
+    };
+
+    const handleRemoveMember = (member: FamilyMemberItem) => {
+      setFamilyMembers((prev) => prev.filter((item) => item.id !== member.id));
+      setConfirmRemoveFamilyId(null);
+      if (expandedFamilyId === member.id) setExpandedFamilyId(null);
+      showToast(
+        isAr ? `تمت إزالة ${member.fullName}` : `${member.fullName} removed`
+      );
+    };
+
+    const handleToggleMemberStatus = (member: FamilyMemberItem) => {
+      const nextStatus = member.status === 'Active' ? 'Paused' : 'Active';
+      setFamilyMembers((prev) =>
+        prev.map((item) =>
+          item.id === member.id ? { ...item, status: nextStatus } : item
+        )
+      );
+      showToast(
+        isAr
+          ? nextStatus === 'Active'
+            ? `تم تفعيل بطاقة ${member.fullName}`
+            : `تم إيقاف بطاقة ${member.fullName} مؤقتاً`
+          : nextStatus === 'Active'
+            ? `${member.fullName} pass activated`
+            : `${member.fullName} pass paused`
+      );
+    };
+
+    return (
+      <motion.div
+        initial={{ opacity: 0, x: isAr ? -22 : 22 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        className={`relative flex h-full flex-col overflow-clip transition-colors duration-300 ${screenMeshClass}`}
+      >
+        {renderGlassOrbs()}
+        <svg
+          viewBox="0 0 90 70"
+          className={`pointer-events-none absolute top-9 right-1 h-20 w-24 ${
+            isDark ? 'opacity-25' : 'opacity-35'
+          }`}
+          aria-hidden="true"
+        >
+          {[0, 1, 2, 3].map((r) =>
+            [0, 1, 2, 3, 4].map((c) => (
+              <rect
+                key={`fam-d-${r}-${c}`}
+                x={12 + c * 15}
+                y={8 + r * 14}
+                width={3}
+                height={3}
+                rx={0.8}
+                fill="#F57E25"
+                fillOpacity={Math.max(0.15, (c + (4 - r)) * 0.08)}
+              />
+            ))
+          )}
+        </svg>
+
+        {renderStatusBar(isDark ? 'text-white' : 'text-slate-900')}
+
+        {/* Top Bar matching Favorites / Categories / Profile */}
+        <div className="relative z-10 flex items-center justify-between px-4 pt-2 pb-1.5">
+          <button
+            type="button"
+            onClick={() => onNavigate('profile')}
+            className={`flex h-9 w-9 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
+              isDark
+                ? 'text-white hover:bg-white/20'
+                : 'text-[#082B6B] hover:border-[#0B4EA2]/35 hover:bg-white/80'
+            }`}
+            aria-label={isAr ? 'العودة للملف الشخصي' : 'Back to Profile'}
+          >
+            <ChevronLeft className="h-4.5 w-4.5 rtl:rotate-180" />
+          </button>
+
+          <h1
+            className={`text-[16.5px] font-extrabold tracking-tight ${
+              isDark ? 'text-white' : 'text-[#082B6B]'
+            }`}
+          >
+            {isAr ? 'العائلة' : 'Family'}
+          </h1>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('alerts')}
+            className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition active:scale-95 ${glassPillClass} ${
+              isDark
+                ? 'text-white hover:bg-white/20'
+                : 'text-[#082B6B] hover:border-[#0B4EA2]/35 hover:bg-white/80'
+            }`}
+            aria-label={isAr ? 'الإشعارات' : 'Notifications'}
+          >
+            <Bell className="h-4.5 w-4.5" />
+            {unreadAlertsCount > 0 ? (
+              <span
+                className={`font-mono-num absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#F57E25] px-1 text-[9.5px] leading-none font-extrabold text-white shadow-sm ring-2 rtl:-left-1 rtl:right-auto ${
+                  isDark ? 'ring-[#08173A]' : 'ring-white/90'
+                }`}
+              >
+                {unreadAlertsCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+
+        {/* Split Layout: Slim Vertical Family Side Navigation Rail (left) + Content Pane (right) */}
+        <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden pt-1">
+          {/* Left Vertical Side Navigation Rail */}
+          <div
+            className={`no-scrollbar flex w-[78px] shrink-0 flex-col gap-1.5 overflow-y-auto px-1.5 pt-2 pb-6 ${
+              isAr ? 'rounded-tl-[24px] border-l' : 'rounded-tr-[24px] border-r'
+            } ${
+              isDark
+                ? 'border-white/10 bg-[#08173A]/55 backdrop-blur-md'
+                : 'border-white/85 bg-white/68 backdrop-blur-md'
+            }`}
+          >
+            {familyNavItems.map((item) => {
+              const active = familyGroupFilter === item.id;
+              const count = groupCounts[item.id];
+              const isEmptyGroup = item.id !== 'all' && count === 0;
+
+              return (
+                <button
+                  key={`fam-rail-${item.id}`}
+                  type="button"
+                  onClick={() => {
+                    setConfirmRemoveFamilyId(null);
+                    setExpandedFamilyId(null);
+                    setFamilyGroupFilter(item.id);
+                  }}
+                  className={`relative flex w-full flex-col items-center justify-center gap-1.5 rounded-[16px] px-1 py-2.5 text-center transition active:scale-95 ${
+                    active
+                      ? ''
+                      : isEmptyGroup
+                        ? 'opacity-55 hover:opacity-90'
+                        : isDark
+                          ? 'hover:bg-white/10'
+                          : 'hover:bg-white/55'
+                  }`}
+                >
+                  {active ? (
+                    <motion.span
+                      layoutId="familyRailActiveCard"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      className="pointer-events-none absolute inset-0 rounded-[16px] bg-[#154894] shadow-[0_8px_20px_rgba(21,72,148,0.34)]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span className="relative z-10">
+                    <CategoryLineIconBox id={item.iconId} active={active} isDark={isDark} size="rail" />
+                    {count > 0 ? (
+                      <span
+                        className={`font-mono-num absolute -top-1 -right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[8.5px] leading-none font-extrabold ring-1.5 ${
+                          active
+                            ? 'bg-[#F57E25] text-white ring-[#154894]'
+                            : isDark
+                              ? 'bg-[#154894] text-white ring-[#08173A]'
+                              : 'bg-[#154894] text-white ring-white'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={`relative z-10 line-clamp-2 w-full text-center text-[9px] leading-[1.15] tracking-[-0.01em] ${
+                      active
+                        ? 'font-extrabold text-white'
+                        : isDark
+                          ? 'font-semibold text-slate-200'
+                          : 'font-semibold text-[#1E293B]'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Pane: Hero Banner + Single Invite Button + Animated Member Cards */}
+          <div className="no-scrollbar min-w-0 flex-1 space-y-3 overflow-y-auto px-3 pt-1.5 pb-6">
+            {/* Solid Blue #154894 Hero Banner */}
+            <motion.div
+              key={`fam-banner-${familyGroupFilter}`}
+              initial={{ opacity: 0.7, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="relative overflow-hidden rounded-[22px] bg-[#154894] px-4 py-3.5 text-white shadow-[0_10px_24px_rgba(21,72,148,0.28)]"
+            >
+              <div className="pointer-events-none absolute -top-2 -right-3 opacity-90 rtl:right-auto rtl:-left-3">
+                <CategoryBannerWatermark id={activeNav.iconId} />
+              </div>
+
+              <div className="relative z-10 max-w-[85%]">
+                <h2 className="truncate text-[18.5px] leading-tight font-extrabold tracking-tight text-white">
+                  {familyGroupFilter === 'all'
+                    ? isAr
+                      ? 'أفراد العائلة'
+                      : 'Family Members'
+                    : activeNav.label}
+                </h2>
+                <p className="mt-0.5 text-[10.5px] font-medium text-white/90">
+                  {activeNav.subtitle}
+                </p>
+              </div>
+            </motion.div>
+
+            {/* Single Invite Button */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              onClick={handleInviteFamily}
+              className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[16px] bg-[#154894] px-4 text-[13px] font-extrabold text-white shadow-[0_8px_20px_rgba(21,72,148,0.28)] transition hover:bg-[#103A7A]"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>{isAr ? 'دعوة فرد من العائلة' : 'Invite'}</span>
+            </motion.button>
+
+            {/* Member Cards List */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`fam-list-${familyGroupFilter}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-2.5"
+              >
+                {visibleMembers.length === 0 ? (
+                  <div
+                    className={`flex flex-col items-center justify-center rounded-[20px] border px-4 py-8 text-center ${
+                      isDark
+                        ? 'border-white/12 bg-[#0F2046]/60'
+                        : 'border-white/90 bg-white/80 shadow-xs'
+                    }`}
+                  >
+                    <div
+                      className={`mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl ${
+                        isDark ? 'bg-white/10 text-sky-300' : 'bg-[#EEF5FF] text-[#154894]'
+                      }`}
+                    >
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <p
+                      className={`text-[13px] font-extrabold ${
+                        isDark ? 'text-white' : 'text-[#082B6B]'
+                      }`}
+                    >
+                      {isAr ? 'لا يوجد أفراد في هذه الفئة' : 'No members in this group'}
+                    </p>
+                    <p
+                      className={`mt-1 text-[11px] leading-relaxed ${
+                        isDark ? 'text-slate-300' : 'text-slate-500'
+                      }`}
+                    >
+                      {isAr
+                        ? 'استخدم زر الدعوة أعلاه لمشاركة رابط الانضمام مع عائلتك.'
+                        : 'Use the Invite button above to share a join link with your family.'}
+                    </p>
+                    {familyMembers.length === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFamilyMembers(DEFAULT_FAMILY_MEMBERS);
+                          setFamilyGroupFilter('all');
+                          showToast(isAr ? 'تمت استعادة القائمة التجريبية' : 'Sample members restored');
+                        }}
+                        className={`mt-3 rounded-xl border px-3.5 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+                          isDark
+                            ? 'border-white/20 bg-white/10 text-white hover:bg-white/15'
+                            : 'border-[#154894]/20 bg-[#EEF5FF] text-[#154894] hover:bg-[#DCEBFF]'
+                        }`}
+                      >
+                        {isAr ? 'استعادة البيانات التجريبية' : 'Restore sample members'}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : (
+                  visibleMembers.map((member, idx) => {
+                    const isExpanded = expandedFamilyId === member.id;
+                    const isConfirmingRemove = confirmRemoveFamilyId === member.id;
+                    const style = getRelationStyle(member.relationship);
+                    const isPaused = member.status === 'Paused';
+
+                    return (
+                      <motion.div
+                        key={member.id}
+                        layout
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.96, y: -6 }}
+                        transition={{
+                          duration: 0.24,
+                          delay: Math.min(idx * 0.045, 0.22),
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className={`overflow-hidden rounded-[20px] border backdrop-blur-xl transition-colors ${
+                          isDark
+                            ? isExpanded
+                              ? 'border-sky-400/35 bg-[#10244E]/80 shadow-[0_10px_26px_rgba(0,0,0,0.28)]'
+                              : 'border-white/12 bg-[#0D1E42]/68 hover:border-white/22'
+                            : isExpanded
+                              ? 'border-[#154894]/28 bg-white/95 shadow-[0_10px_24px_rgba(12,35,80,0.1)]'
+                              : 'border-white/90 bg-white/84 shadow-[0_4px_14px_rgba(12,35,80,0.05)] hover:border-white'
+                        } ${isPaused ? 'opacity-75' : ''}`}
+                      >
+                        {/* Clickable Card Summary Header */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmRemoveFamilyId(null);
+                            setExpandedFamilyId(isExpanded ? null : member.id);
+                          }}
+                          className="flex w-full items-center gap-2.5 p-3 text-left rtl:text-right"
+                        >
+                          <div
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] text-[12px] font-extrabold ring-1 ${style.avatar}`}
+                          >
+                            {getInitials(member.fullName)}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <p
+                                className={`truncate text-[13px] font-extrabold tracking-tight ${
+                                  isDark ? 'text-white' : 'text-[#082B6B]'
+                                }`}
+                              >
+                                {member.fullName}
+                              </p>
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[9.5px] leading-none font-bold ${style.pill}`}
+                              >
+                                {isAr ? relationLabelAr[member.relationship] : member.relationship}
+                              </span>
+                              {isPaused ? (
+                                <span
+                                  className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[9.5px] leading-none font-bold ${
+                                    isDark
+                                      ? 'bg-amber-500/20 text-amber-200'
+                                      : 'bg-amber-50 text-amber-700'
+                                  }`}
+                                >
+                                  {isAr ? 'موقوف' : 'Paused'}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <ChevronDown
+                            className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                              isExpanded ? 'rotate-180' : ''
+                            } ${isDark ? 'text-slate-300' : 'text-slate-400'}`}
+                          />
+                        </button>
+
+                        {/* Compact Pass ID Strip */}
+                        <div
+                          className={`flex items-center justify-between border-t px-3 py-1.5 ${
+                            isDark
+                              ? 'border-white/8 bg-white/[0.03]'
+                              : 'border-slate-100 bg-slate-50/70'
+                          }`}
+                        >
+                          <span
+                            className={`font-mono-num text-[10px] font-bold tracking-tight ${
+                              isDark ? 'text-slate-300' : 'text-slate-600'
+                            }`}
+                          >
+                            ID · {member.memberId}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard?.writeText(member.memberId).catch(() => {});
+                              showToast(
+                                isAr ? 'تم نسخ رقم العضوية' : `Copied ${member.memberId}`
+                              );
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9.5px] font-bold transition active:scale-95 ${
+                              isDark
+                                ? 'text-sky-300 hover:bg-white/10'
+                                : 'text-[#154894] hover:bg-[#EEF5FF]'
+                            }`}
+                          >
+                            <Copy className="h-3 w-3" />
+                            <span>{isAr ? 'نسخ' : 'Copy'}</span>
+                          </button>
+                        </div>
+
+                        {/* Smooth Expandable Details & Actions */}
+                        <AnimatePresence initial={false}>
+                          {isExpanded ? (
+                            <motion.div
+                              key={`fam-exp-${member.id}`}
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.22, ease: 'easeOut' }}
+                              className="overflow-hidden"
+                            >
+                              <div
+                                className={`space-y-2 border-t px-3 py-2.5 ${
+                                  isDark ? 'border-white/10' : 'border-slate-100'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 ${
+                                      isDark ? 'text-slate-300' : 'text-slate-500'
+                                    }`}
+                                  >
+                                    <Phone className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="font-mono-num" dir="ltr">
+                                      {member.phone}
+                                    </span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard?.writeText(member.phone).catch(() => {});
+                                      showToast(isAr ? 'تم نسخ رقم الهاتف' : 'Phone number copied');
+                                    }}
+                                    className={`text-[10px] font-bold ${
+                                      isDark ? 'text-sky-300' : 'text-[#154894]'
+                                    }`}
+                                  >
+                                    {isAr ? 'نسخ' : 'Copy'}
+                                  </button>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-2 text-[11px]">
+                                  <span
+                                    className={`inline-flex min-w-0 items-center gap-1.5 ${
+                                      isDark ? 'text-slate-300' : 'text-slate-500'
+                                    }`}
+                                  >
+                                    <Mail className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="truncate">{member.email}</span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard?.writeText(member.email).catch(() => {});
+                                      showToast(isAr ? 'تم نسخ البريد الإلكتروني' : 'Email copied');
+                                    }}
+                                    className={`shrink-0 text-[10px] font-bold ${
+                                      isDark ? 'text-sky-300' : 'text-[#154894]'
+                                    }`}
+                                  >
+                                    {isAr ? 'نسخ' : 'Copy'}
+                                  </button>
+                                </div>
+
+                                <div
+                                  className={`flex items-center gap-1.5 text-[10.5px] ${
+                                    isDark ? 'text-slate-400' : 'text-slate-500'
+                                  }`}
+                                >
+                                  <Calendar className="h-3.5 w-3.5 shrink-0" />
+                                  <span>
+                                    {isAr ? `انضم في ${member.joinedDate}` : `Joined ${member.joinedDate}`}
+                                  </span>
+                                </div>
+
+                                {isConfirmingRemove ? (
+                                  <div
+                                    className={`mt-1 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 ${
+                                      isDark
+                                        ? 'border-rose-400/30 bg-rose-500/15'
+                                        : 'border-rose-200 bg-rose-50'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`text-[10.5px] font-bold ${
+                                        isDark ? 'text-rose-200' : 'text-rose-700'
+                                      }`}
+                                    >
+                                      {isAr ? 'إزالة هذا الفرد؟' : 'Remove member?'}
+                                    </span>
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmRemoveFamilyId(null)}
+                                        className={`rounded-lg px-2 py-1 text-[10px] font-bold transition ${
+                                          isDark
+                                            ? 'bg-white/10 text-slate-200 hover:bg-white/15'
+                                            : 'bg-white text-slate-600 hover:bg-slate-100'
+                                        }`}
+                                      >
+                                        {isAr ? 'إلغاء' : 'Cancel'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveMember(member)}
+                                        className="rounded-lg bg-rose-600 px-2.5 py-1 text-[10px] font-bold text-white transition hover:bg-rose-700 active:scale-95"
+                                      >
+                                        {isAr ? 'إزالة' : 'Remove'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="mt-1 flex items-center gap-2 pt-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleMemberStatus(member)}
+                                      className={`flex-1 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold transition active:scale-95 ${
+                                        isDark
+                                          ? 'border-white/15 bg-white/8 text-slate-100 hover:bg-white/14'
+                                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                                      }`}
+                                    >
+                                      {isPaused
+                                        ? isAr
+                                          ? 'تفعيل'
+                                          : 'Activate'
+                                        : isAr
+                                          ? 'إيقاف مؤقت'
+                                          : 'Pause'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmRemoveFamilyId(member.id)}
+                                      className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold transition active:scale-95 ${
+                                        isDark
+                                          ? 'border-rose-400/30 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
+                                          : 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100'
+                                      }`}
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                      <span>{isAr ? 'إزالة' : 'Remove'}</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </motion.div>
+                          ) : null}
+                        </AnimatePresence>
+                      </motion.div>
+                    );
+                  })
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {renderBottomNav()}
+      </motion.div>
+    );
+  };
+
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className={`relative mx-auto h-[100dvh] w-full overflow-clip bg-[#082B6B] select-none sm:h-[min(812px,94dvh)] sm:w-[390px] sm:rounded-[36px] sm:border sm:border-white/75 sm:shadow-[0_28px_70px_-15px_rgba(8,25,60,0.32)] ${
-        isAr ? 'font-arabic' : ''
-      } ${pinMode ? 'cursor-crosshair' : ''}`}
+      className={`fixed inset-0 h-full w-full overflow-clip select-none sm:relative sm:mx-auto sm:h-[min(812px,94dvh)] sm:w-[390px] sm:rounded-[36px] sm:border sm:border-white/75 sm:shadow-[0_28px_70px_-15px_rgba(8,25,60,0.32)] ${
+        isDark ? 'bg-[#051029]' : 'bg-[#EBF3FF]'
+      } ${isAr ? 'font-arabic' : ''} ${pinMode ? 'cursor-crosshair' : ''}`}
       onClick={handlePhoneClickForPin}
     >
       {/* Screen Content */}
@@ -9228,6 +10204,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {currentScreen === 'favorites' && renderFavorites()}
         {currentScreen === 'alerts' && renderAlerts()}
         {currentScreen === 'profile' && renderProfile()}
+        {currentScreen === 'family' && isPrimeMember && renderFamily()}
 
         <OfflineIndicator isAr={isAr} />
 
@@ -9266,8 +10243,14 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                       if (localizedPopup.offerId) {
                         handleOpenOffer(localizedPopup.offerId);
                       } else if (localizedPopup.category === 'family') {
-                        onNavigate('profile');
-                        setShowFamilySheet(true);
+                        if (isPrimeMember) {
+                          setConfirmRemoveFamilyId(null);
+                          setExpandedFamilyId(null);
+                          setFamilyGroupFilter('all');
+                          onNavigate('family');
+                        } else {
+                          onNavigate('profile');
+                        }
                       } else {
                         onNavigate('alerts');
                       }
@@ -10217,78 +11200,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   </div>
                 </>
               )}
-            </div>
-          </div>
-        ) : null}
-
-        {/* Family Sheet (Prime Member only) */}
-        {showFamilySheet && isPrimeMember ? (
-          <div
-            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
-            onClick={() => setShowFamilySheet(false)}
-          >
-            <div
-              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4.5 w-4.5 text-[#9E1F63]" />
-                  <h3 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                    {isAr ? 'بطاقة العائلة' : 'Family Pass'}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowFamilySheet(false)}
-                  className={`rounded-full p-1 ${
-                    isDark
-                      ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-500 hover:bg-white/70'
-                  }`}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                {isAr
-                  ? 'شارك مزايا جود مع ما يصل إلى 15 من أفراد عائلتك المؤهلين ضمن حسابك في مؤسسة قطر.'
-                  : 'Share JOOD privileges with up to 15 eligible family members under your QF account.'}
-              </p>
-              <div className="mt-3 space-y-2">
-                <div
-                  className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 ${glassSubtleClass}`}
-                >
-                  <div>
-                    <p className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      {activeProfile.fullName}
-                    </p>
-                    <p className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                      {isAr ? 'حامل البطاقة الرئيسي' : 'Primary Holder'} · {activeProfile.memberId}
-                    </p>
-                  </div>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      isDark
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-emerald-50 text-[#0E4D3A]'
-                    }`}
-                  >
-                    {activeProfile.status}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowFamilySheet(false);
-                    showToast(isAr ? 'تم نسخ رابط دعوة العائلة' : 'Family invite link copied');
-                  }}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-[#154894] text-xs font-bold text-white transition hover:bg-[#0F3A7A] active:scale-[0.98]"
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                  <span>{isAr ? 'دعوة فرد من العائلة' : 'Invite Family Member'}</span>
-                </button>
-              </div>
             </div>
           </div>
         ) : null}
