@@ -260,6 +260,63 @@ const renderIconPaths = (id: string, stroke: string, strokeWidth = 1.9) => {
           />
         </>
       );
+    case 'games-spin':
+      return (
+        <>
+          <circle cx="12" cy="12" r="8" stroke={stroke} strokeWidth={strokeWidth} />
+          <circle cx="12" cy="12" r="1.8" stroke={stroke} strokeWidth={strokeWidth * 0.9} />
+          <path
+            d="M12 4v6.2M12 13.8V20M4 12h6.2M13.8 12H20M6.34 6.34l4.38 4.38M13.28 13.28l4.38 4.38M17.66 6.34l-4.38 4.38M10.72 13.28l-4.38 4.38"
+            stroke={stroke}
+            strokeWidth={strokeWidth * 0.72}
+            strokeLinecap="round"
+          />
+        </>
+      );
+    case 'games-memory':
+      return (
+        <>
+          <rect x="3.8" y="6.2" width="10.2" height="13.2" rx="2.2" stroke={stroke} strokeWidth={strokeWidth} />
+          <path
+            d="M9.8 6.2V5.4c0-1.1.9-2 2-2h6.4c1.1 0 2 .9 2 2v9.8c0 1.1-.9 2-2 2h-4.2"
+            stroke={stroke}
+            strokeWidth={strokeWidth * 0.95}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="m8.9 10.6.7 1.4 1.5.2-1.1 1.1.3 1.5-1.4-.7-1.4.7.3-1.5-1.1-1.1 1.5-.2.7-1.4Z"
+            stroke={stroke}
+            strokeWidth={strokeWidth * 0.78}
+            strokeLinejoin="round"
+          />
+        </>
+      );
+    case 'games-scratch':
+      return (
+        <>
+          <rect x="3.5" y="6" width="17" height="12" rx="2.4" stroke={stroke} strokeWidth={strokeWidth} />
+          <path
+            d="m7.2 14.5 3.2-5 1.8 4.4 3.2-4.4 1.4 3.2"
+            stroke={stroke}
+            strokeWidth={strokeWidth * 0.95}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+    case 'games-trivia':
+      return (
+        <>
+          <path
+            d="M12 4a5.6 5.6 0 0 0-3.4 10.05c.5.39.9.98.9 1.62V16h5v-.33c0-.64.4-1.23.9-1.62A5.6 5.6 0 0 0 12 4Z"
+            stroke={stroke}
+            strokeWidth={strokeWidth}
+            strokeLinejoin="round"
+          />
+          <path d="M9.6 18.6h4.8M10.4 21h3.2" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" />
+        </>
+      );
     default:
       return <circle cx="12" cy="12" r="7" stroke={stroke} strokeWidth={strokeWidth} />;
   }

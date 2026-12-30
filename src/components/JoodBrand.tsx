@@ -1777,9 +1777,9 @@ export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
         ease: 'easeInOut',
       }}
     >
-      {/* Main head + hijab + glasses + torso layer */}
+      {/* Main head + hijab + torso layer (glasses-free for crisp custom vector frames) */}
       <img
-        src="/assets/jood-ai-body.png"
+        src="/assets/jood-ai-body-clean.png"
         alt=""
         draggable={false}
         className="pointer-events-none absolute inset-0 h-full w-full object-contain"
@@ -1813,6 +1813,28 @@ export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
           <clipPath id={`joodBadgeClip-${uid}`}>
             <rect x="56.2" y="100.4" width="10" height="10.4" rx="1.7" />
           </clipPath>
+          <linearGradient id={`joodGlassFrame-${uid}`} x1="10" y1="22" x2="102" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#0B4EA2" />
+            <stop offset="34%" stopColor="#1D64C2" />
+            <stop offset="56%" stopColor="#B91272" />
+            <stop offset="82%" stopColor="#E94D4E" />
+            <stop offset="100%" stopColor="#F57E25" />
+          </linearGradient>
+          <linearGradient id={`joodGlassRimHi-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.68)" />
+            <stop offset="45%" stopColor="rgba(255,255,255,0.12)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.0)" />
+          </linearGradient>
+          <linearGradient id={`joodLensTint-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.22" />
+            <stop offset="55%" stopColor="#F8FAFC" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="#FCE7F3" stopOpacity="0.16" />
+          </linearGradient>
+          <linearGradient id={`joodBridgeMetal-${uid}`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#FDE68A" />
+            <stop offset="50%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#FDBA74" />
+          </linearGradient>
         </defs>
 
         {/* Left eye natural blink */}
@@ -1904,6 +1926,138 @@ export const JoodRoboMascot: React.FC<JoodRoboMascotProps> = ({
             strokeLinecap="round"
           />
         </motion.g>
+
+        {/* New Slim Modern Rounded Cat-Eye Glasses */}
+        <g aria-hidden="true">
+          {/* Subtle slim temple arms tucking into hijab */}
+          <path
+            d="M27.2 38.2 L19.8 39.2 M85.6 34.6 L92.6 34.0"
+            fill="none"
+            stroke={`url(#joodGlassFrame-${uid})`}
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+
+          {/* Left round-oval lens + soft AR tint + delicate wingtip */}
+          <g transform="rotate(-5.0 40.5 41.5)">
+            <ellipse
+              cx="40.5"
+              cy="41.5"
+              rx="13.6"
+              ry="12.0"
+              fill={`url(#joodLensTint-${uid})`}
+            />
+            <path
+              d="M32.4 36.2 Q36.0 32.6 41.2 32.4"
+              fill="none"
+              stroke="rgba(255,255,255,0.78)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M33.2 38.8 L35.8 36.2"
+              fill="none"
+              stroke="rgba(255,255,255,0.52)"
+              strokeWidth="0.95"
+              strokeLinecap="round"
+            />
+            {/* Sleek thin rounded frame */}
+            <ellipse
+              cx="40.5"
+              cy="41.5"
+              rx="13.6"
+              ry="12.0"
+              fill="none"
+              stroke={`url(#joodGlassFrame-${uid})`}
+              strokeWidth="2.55"
+            />
+            {/* Subtle sculpted cat-eye brow flick on outer upper corner */}
+            <path
+              d="M26.9 38.2 Q25.0 35.4 28.8 34.4 Q31.8 31.0 37.8 29.8"
+              fill="none"
+              stroke={`url(#joodGlassFrame-${uid})`}
+              strokeWidth="2.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Top specular sheen */}
+            <path
+              d="M31.6 32.0 Q40.5 28.0 49.4 32.0"
+              fill="none"
+              stroke="rgba(255,255,255,0.55)"
+              strokeWidth="0.75"
+              strokeLinecap="round"
+            />
+            {/* Tiny metallic hinge dot */}
+            <circle cx="27.3" cy="36.3" r="1.05" fill={`url(#joodBridgeMetal-${uid})`} />
+          </g>
+
+          {/* Right round-oval lens + soft AR tint + delicate wingtip */}
+          <g transform="rotate(-5.0 72.2 38.8)">
+            <ellipse
+              cx="72.2"
+              cy="38.8"
+              rx="13.6"
+              ry="12.0"
+              fill={`url(#joodLensTint-${uid})`}
+            />
+            <path
+              d="M64.1 33.5 Q67.7 29.9 72.9 29.7"
+              fill="none"
+              stroke="rgba(255,255,255,0.78)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M64.9 36.1 L67.5 33.5"
+              fill="none"
+              stroke="rgba(255,255,255,0.52)"
+              strokeWidth="0.95"
+              strokeLinecap="round"
+            />
+            {/* Sleek thin rounded frame */}
+            <ellipse
+              cx="72.2"
+              cy="38.8"
+              rx="13.6"
+              ry="12.0"
+              fill="none"
+              stroke={`url(#joodGlassFrame-${uid})`}
+              strokeWidth="2.55"
+            />
+            {/* Subtle sculpted cat-eye brow flick on outer upper corner */}
+            <path
+              d="M85.8 35.5 Q87.7 32.7 83.9 31.7 Q80.9 28.3 74.9 27.1"
+              fill="none"
+              stroke={`url(#joodGlassFrame-${uid})`}
+              strokeWidth="2.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Top specular sheen */}
+            <path
+              d="M63.3 29.3 Q72.2 25.3 81.1 29.3"
+              fill="none"
+              stroke="rgba(255,255,255,0.55)"
+              strokeWidth="0.75"
+              strokeLinecap="round"
+            />
+            {/* Tiny metallic hinge dot */}
+            <circle cx="85.4" cy="33.6" r="1.05" fill={`url(#joodBridgeMetal-${uid})`} />
+          </g>
+
+          {/* Delicate arched champagne-gold nose bridge */}
+          <path
+            d="M53.9 40.2 Q56.3 37.6 58.8 39.8"
+            fill="none"
+            stroke={`url(#joodBridgeMetal-${uid})`}
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+          {/* Subtle inner metallic nose pad glints */}
+          <circle cx="53.6" cy="40.2" r="0.85" fill={`url(#joodBridgeMetal-${uid})`} />
+          <circle cx="59.0" cy="39.8" r="0.85" fill={`url(#joodBridgeMetal-${uid})`} />
+        </g>
 
         {/* Refined JOOD Privilege Program lanyard & crisp ID badge */}
         <g aria-hidden="true">

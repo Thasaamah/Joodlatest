@@ -43,6 +43,7 @@ import {
   CategoryLineIconBox,
   getCategoryShortLabel,
 } from './CategoryArtwork';
+import { JoodGamesScreen } from './JoodGamesScreen';
 import {
   clearJoodSession,
   formatNameFromEmail,
@@ -349,7 +350,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
       // Ignore storage quota restrictions
     }
   }, [familyMembers]);
-  const [showGamesSheet, setShowGamesSheet] = useState(false);
   const [bonusWon, setBonusWon] = useState<string | null>(null);
   const [appLanguage, setAppLanguage] = useState<'en' | 'ar'>('en');
   const [appTheme, setAppTheme] = useState<'light' | 'dark'>('light');
@@ -1729,7 +1729,8 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           {rightItems.map((item) => {
             const active =
               currentScreen === item.id ||
-              (item.id === 'profile' && currentScreen === 'family');
+              (item.id === 'profile' &&
+                (currentScreen === 'family' || currentScreen === 'games'));
             return (
               <button
                 key={item.id}
@@ -8678,11 +8679,11 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         label: isAr ? 'ألعاب ومكافآت جود' : 'JOOD Games',
         subtitle: bonusWon
           ? isAr
-            ? 'تم فتح مكافأة القهوة الإضافية'
-            : 'Bonus coffee perk unlocked'
+            ? 'تم فتح مكافأة · استكشف 4 ألعاب'
+            : 'Reward unlocked · 4 mini-games'
           : isAr
-            ? 'سحب جود الأسبوعي للمزايا'
-            : 'Weekly JOOD Privilege Spin',
+            ? 'العجلة، الذاكرة، امسح واربح، والمسابقة'
+            : 'Spin, Match, Scratch & Quick Quiz',
         icon: <Gamepad2 className={`h-4 w-4 ${isDark ? 'text-orange-300' : 'text-[#F57E25]'}`} />,
         iconBg: isDark
           ? 'bg-orange-500/20 border-orange-400/35'
@@ -8695,7 +8696,7 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
           : isDark
             ? 'bg-[#F57E25]/25 text-[#FDBA74]'
             : 'bg-[#FFF3E8] text-[#F57E25]',
-        onClick: () => setShowGamesSheet(true),
+        onClick: () => onNavigate('games'),
       },
     ];
 
@@ -10205,6 +10206,23 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
         {currentScreen === 'alerts' && renderAlerts()}
         {currentScreen === 'profile' && renderProfile()}
         {currentScreen === 'family' && isPrimeMember && renderFamily()}
+        {currentScreen === 'games' && (
+          <JoodGamesScreen
+            isDark={isDark}
+            isAr={isAr}
+            screenMeshClass={screenMeshClass}
+            glassPillClass={glassPillClass}
+            unreadAlertsCount={unreadAlertsCount}
+            bonusWon={bonusWon}
+            onUnlockBonus={(rewardText) => setBonusWon(rewardText)}
+            onBack={() => onNavigate('profile')}
+            onOpenAlerts={() => onNavigate('alerts')}
+            showToast={showToast}
+            renderGlassOrbs={renderGlassOrbs}
+            renderStatusBar={renderStatusBar}
+            renderBottomNav={renderBottomNav}
+          />
+        )}
 
         <OfflineIndicator isAr={isAr} />
 
@@ -11200,72 +11218,6 @@ export const MobileAppPrototype: React.FC<MobileAppPrototypeProps> = ({
                   </div>
                 </>
               )}
-            </div>
-          </div>
-        ) : null}
-
-        {/* JOOD Games / Bonus Privilege Sheet */}
-        {showGamesSheet ? (
-          <div
-            className="absolute inset-0 z-40 flex items-end bg-black/45 backdrop-blur-sm"
-            onClick={() => setShowGamesSheet(false)}
-          >
-            <div
-              className={`w-full rounded-t-[28px] p-5 ${glassSheetClass}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Gamepad2 className="h-4.5 w-4.5 text-[#F57E25]" />
-                  <h3 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                    {isAr ? 'عجلة مكافآت جود' : 'JOOD Privilege Spin'}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowGamesSheet(false)}
-                  className={`rounded-full p-1 ${
-                    isDark
-                      ? 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      : 'text-slate-500 hover:bg-white/70'
-                  }`}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <p className={`mt-1.5 text-[11px] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                {isAr
-                  ? 'جرب السحب الأسبوعي للأعضاء للحصول على مكافأة فورية للضيافة أو القهوة.'
-                  : 'Try your weekly member spin for an instant bonus dining or coffee perk.'}
-              </p>
-              <div
-                className={`mt-3 rounded-2xl border p-4 text-center ${glassSubtleClass}`}
-              >
-                <p className={`text-xs font-bold ${isDark ? 'text-white' : 'text-[#082B6B]'}`}>
-                  {bonusWon
-                    ? isAr
-                      ? 'تم فتح المكافأة: معجنات مجانية في كاريبو كوفي!'
-                      : 'Bonus Unlocked: Free Pastry at Caribou Coffee!'
-                    : isAr
-                      ? 'اضغط أدناه للكشف عن امتياز اليوم الإضافي'
-                      : 'Tap below to reveal today’s bonus privilege'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBonusWon('Bonus Unlocked: Free Pastry at Caribou Coffee!');
-                    showToast(
-                      isAr ? 'تمت إضافة المكافأة إلى حساب جود' : 'Bonus reward added to My JOOD'
-                    );
-                  }}
-                  className="mt-3 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#154894] px-5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0F3A7A] active:scale-[0.98]"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>
-                    {bonusWon ? (isAr ? 'تمت المطالبة' : 'Claimed') : isAr ? 'أدر واربح' : 'Spin & Unlock'}
-                  </span>
-                </button>
-              </div>
             </div>
           </div>
         ) : null}
